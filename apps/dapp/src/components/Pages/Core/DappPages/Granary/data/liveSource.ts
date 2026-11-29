@@ -557,17 +557,29 @@ export const createLiveSource = ({
 
     async getWishes(account) {
       if (!indexer || !wellDeployed) return [];
-      const N = (await pinned()).block.number;
-      const rows = await indexer.myWishes(N, account.toLowerCase());
+      const m = await pinned();
+      const N = m.block.number;
+      const me = account.toLowerCase();
+      // your positions: the fills counted against each wish, as in getPairs
+      const [rows, positions] = await Promise.all([
+        indexer.myWishes(N, me),
+        indexer.myPositions(N, me),
+      ]);
       return rows.flatMap((w): Wish[] => {
         const give = tokenOf(w.fromToken);
         const get = tokenOf(w.toToken);
         if (!give || !get) return [];
+        const counted = m.hasIndexingErrors
+          ? undefined
+          : demandByPair([w], positions, m.block.timestamp, tokenOf).get(
+              `${w.fromToken}${w.toToken.slice(2)}`.toLowerCase()
+            ) ?? ZERO;
         return [
           {
             give: give.symbol,
             get: get.symbol,
             amount: fromUnits(w.fromAmount, give.decimals),
+            counted,
             expiresAt: toDate(w.expiresAt),
             isNew: madeThisSession.has(
               wishKey(account, give.symbol, get.symbol)

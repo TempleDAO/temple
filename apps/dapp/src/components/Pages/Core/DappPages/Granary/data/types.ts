@@ -79,6 +79,10 @@ export type Wish = {
   give: Token;
   get: Token;
   amount: Amount;
+  // what it counts for in the pair's wish total: the amount less what you've
+  // bought in the pair's auctions since setting it. Undefined while the
+  // indexer reports errors.
+  counted?: Amount;
   expiresAt: Date;
   // made during this session (client-only, spec §7.5)
   isNew?: boolean;
