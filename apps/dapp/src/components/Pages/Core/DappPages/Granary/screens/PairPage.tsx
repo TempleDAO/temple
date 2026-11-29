@@ -369,7 +369,7 @@ const PositionCard = ({ a }: { a: Auction }) => {
   return (
     <Card>
       <Row>
-        <H4>Your deposit in #{a.number}</H4>
+        <H4>Your Deposit in Auction #{a.number}</H4>
         <V>
           {fmt(pos.deposit)} {a.bidToken}
         </V>
@@ -461,7 +461,7 @@ const RunningCard = ({ a, phase }: { a: Auction; phase: Phase }) => {
       </Note>
       {phase === 'Fulfillment' && (
         <Row>
-          <K>Your deposit in #{a.number}</K>
+          <K>Your Deposit in Auction #{a.number}</K>
           <V>
             {pos && isPositive(pos.deposit)
               ? `${fmt(pos.deposit)} ${a.bidToken}`
@@ -558,7 +558,7 @@ const ClaimCard = ({ a, phase }: { a: Auction; phase: Phase }) => {
           )}
           {hasRefund && (
             <Row>
-              <K>Returned to you</K>
+              <K>Refunded Tokens</K>
               <V>
                 {fmt(s.refund)} {a.bidToken}
               </V>
@@ -589,13 +589,17 @@ const ClaimCard = ({ a, phase }: { a: Auction; phase: Phase }) => {
                 ? `Claims are paused by the Temple until it unpauses, or ${fmtDayTime(
                     a.claimPauseEndsAt
                   )} at the latest.`
-                : cancelled
-                ? 'Your whole deposit comes back. Nothing expires.'
-                : refundOnly
-                ? 'Nothing was filled, so your whole deposit comes back. Nothing expires.'
+                : // chosen by what the claim pays, not the rounded %
+                cancelled || refundOnly
+                ? 'The Treasury declined to provide funding. Your deposit is fully refunded and claimable with no expiry.'
                 : hasRefund
-                ? 'One claim pays both. Nothing expires.'
-                : 'Nothing expires.'}
+                ? `The Temple provided funding for ${Math.min(
+                    99,
+                    Math.max(1, fillPct(a))
+                  )}% fill, claim your pro rata ${a.fillToken} and any ${
+                    a.bidToken
+                  } refund due with no expiry.`
+                : `The Temple provided funding for 100% fill. Claim your ${a.fillToken} with no expiry.`}
             </Note>
           )}
         </>

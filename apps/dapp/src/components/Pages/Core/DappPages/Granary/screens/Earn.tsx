@@ -100,7 +100,7 @@ export const Earn = () => {
             </ListRow>
           ))}
         </div>
-        <WishFooter text="Want to swap TGLD for something with no auction?" />
+        <WishFooter text="Want to request an Auction for TGLD?" />
       </Card>
     </Stack>
   );
