@@ -55,7 +55,16 @@ import { paths } from '../paths';
 import { PageHead, PastAuctions, TxBtn, useRunning } from './common';
 
 const DURATIONS = [30, 90];
-const DEFAULT: { give: Token; get: Token } = { give: 'TGLD', get: 'wstETH' };
+// The pairs the form takes wishes for, for now. The WishingWell accepts any
+// pair; other ones show as unsupported and can't be sent.
+const WISH_PAIRS: [Token, Token][] = [
+  ['TGLD', 'USDS'],
+  ['TEMPLE', 'USDS'],
+  ['USDS', 'TEMPLE'],
+];
+const isSupported = (give: Token, get: Token) =>
+  WISH_PAIRS.some(([g, t]) => g === give && t === get);
+const DEFAULT: { give: Token; get: Token } = { give: 'TGLD', get: 'USDS' };
 
 // The one screen where the wish leads: a pair with no auction open.
 export const Wish = () => {
@@ -86,7 +95,18 @@ export const Wish = () => {
     navigate(paths.wish(g, t, params.get('amount') ?? undefined), {
       replace: true,
     });
-  const setGive = (t: Token) => go(t, t === get ? pick([], t) ?? t : get ?? t);
+  // a new give token keeps the get token if that's a supported pair,
+  // otherwise moves to one that is
+  const setGive = (t: Token) =>
+    go(
+      t,
+      get && get !== t && isSupported(t, get)
+        ? get
+        : pick(
+            WISH_PAIRS.filter(([g]) => g === t).map(([, x]) => x),
+            t
+          ) ?? t
+    );
   const setGet = (t: Token) => give && go(give, t);
 
   // no pair, or one the well doesn't take: the default pair, saying so if
@@ -247,6 +267,11 @@ const WishPanel = ({
   const typed = parseTyped(clean, decimals);
   const over = !!account && !!typed && typed.gt(balance);
   const until = addDays(wall, days);
+  const supported = isSupported(give, get);
+  // the supported pairs this app has both tokens for
+  const offered = WISH_PAIRS.filter(
+    ([g, t]) => gives.includes(g) && gives.includes(t)
+  );
 
   const cast = async () => {
     const ok = await setWish({ give, get, amount: clean, durationDays: days });
@@ -310,6 +335,15 @@ const WishPanel = ({
           </select>
         </InputBox>
       </Row>
+      {!supported && (
+        <Banner role="alert">
+          {pairName(give, get)} isn&apos;t a supported pair for wishes.
+          {offered.length > 0 &&
+            ` Supported pairs: ${offered
+              .map(([g, t]) => pairName(g, t))
+              .join(', ')}.`}
+        </Banner>
+      )}
       <Fields>
         <Field>
           <span>{current ? 'Your total wish' : "I'd give up to"}</span>
@@ -366,13 +400,28 @@ const WishPanel = ({
         </Note>
       )}
       <Row $start>
-        <TxBtn disabled={!isPositive(typed)} onClick={cast}>
-          {current ? 'Update wish' : 'Make wish'}
-        </TxBtn>
+        {supported ? (
+          <TxBtn disabled={!isPositive(typed)} onClick={cast}>
+            {current ? 'Update wish' : 'Make wish'}
+          </TxBtn>
+        ) : (
+          <Unsupported disabled>Unsupported pair</Unsupported>
+        )}
       </Row>
     </Stack>
   );
 };
+
+// greyed out rather than the dimmed copper of a disabled button
+const Unsupported = styled(Btn)`
+  &:disabled {
+    opacity: 1;
+    color: #8a7f78;
+    background: #2a2523;
+    border-color: #3a302b;
+    cursor: not-allowed;
+  }
+`;
 
 const Fields = styled.div`
   display: grid;
