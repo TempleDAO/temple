@@ -222,7 +222,9 @@ const WishPairScreen = ({
             The Temple reads the wishes when deciding which auctions to open.
           </Note>
         )}
+        {/* a new pair starts a fresh form, so a confirmation can't carry over */}
         <WishPanel
+          key={id}
           give={give}
           get={get}
           gives={tokens}
@@ -288,22 +290,41 @@ const WishPanel = ({
   // changing an active wish asks first; a new wish doesn't
   const [confirm, setConfirm] = useState<'update' | 'cancel' | null>(null);
   const [cancelled, setCancelled] = useState(false);
+  // a wish or cancel transaction is in flight: one at a time
+  const [busy, setBusy] = useState(false);
 
   const cancel = async () => {
-    if (!current || !(await revokeWish(current))) return;
-    setConfirm(null);
-    setAmount(null);
-    setCancelled(true);
+    if (!current || busy) return;
+    setBusy(true);
+    try {
+      if (!(await revokeWish(current))) return;
+      setConfirm(null);
+      setAmount(null);
+      setCancelled(true);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const cast = async () => {
-    const ok = await setWish({ give, get, amount: clean, durationDays: days });
-    if (!ok) return;
-    setConfirm(null);
-    setMade({ n: typed ?? ZERO, until });
-    setStage('well');
-    // the coin lands ~1.06s into the toss; show the result just after
-    setTimeout(() => setStage('done'), 1400);
+    if (busy) return;
+    setBusy(true);
+    try {
+      const ok = await setWish({
+        give,
+        get,
+        amount: clean,
+        durationDays: days,
+      });
+      if (!ok) return;
+      setConfirm(null);
+      setMade({ n: typed ?? ZERO, until });
+      setStage('well');
+      // the coin lands ~1.06s into the toss; show the result just after
+      setTimeout(() => setStage('done'), 1400);
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (stage === 'well' || stage === 'done')
@@ -431,12 +452,12 @@ const WishPanel = ({
           </span>
           <Row $start>
             <TxBtn
-              disabled={confirm === 'update' && !isPositive(typed)}
+              disabled={busy || (confirm === 'update' && !isPositive(typed))}
               onClick={confirm === 'cancel' ? cancel : cast}
             >
               Confirm
             </TxBtn>
-            <Btn $ghost onClick={() => setConfirm(null)}>
+            <Btn $ghost disabled={busy} onClick={() => setConfirm(null)}>
               Back
             </Btn>
           </Row>
@@ -453,7 +474,7 @@ const WishPanel = ({
               Update wish
             </TxBtn>
           ) : (
-            <TxBtn disabled={!isPositive(typed)} onClick={cast}>
+            <TxBtn disabled={busy || !isPositive(typed)} onClick={cast}>
               Make wish
             </TxBtn>
           )}
