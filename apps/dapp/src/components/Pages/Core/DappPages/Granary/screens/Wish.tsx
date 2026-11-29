@@ -14,8 +14,8 @@ import {
   auctionName,
   fmt,
   fmtDayTime,
+  fmtExact,
   fmtDayYear,
-  fmtM,
   isPositive,
   pairIdOf,
   pairName,
@@ -38,6 +38,7 @@ import {
   Banner,
   Btn,
   Card,
+  Chips,
   Field,
   H4,
   InfoBanner,
@@ -169,21 +170,21 @@ const WishPairScreen = ({
   const open = useRunning().find(
     ({ a }) => pairIdOf(a.bidToken, a.fillToken) === id
   );
+  const { account } = useGranaryWallet();
+  const mine = useMyWishes().data.find(
+    (w) => w.give === give && w.get === get && w.expiresAt > now
+  );
+  // everyone's wishes for the pair, and yours, both counted after fills; a
+  // pair nobody has wished for or auctioned isn't listed, so it's 0. Hidden
+  // while the indexer reports errors.
+  const total = pair ? pair.wishedFor : ZERO;
+  const yours = mine ? mine.counted : ZERO;
 
   return (
     <Stack>
       <PageHead
         back={[paths.auctions(), 'All auctions']}
         title={pairName(give, get)}
-        right={
-          <Note>
-            {pair?.wishedFor === undefined
-              ? null
-              : isPositive(pair.wishedFor)
-              ? `${fmtM(pair.wishedFor)} ${give} wished for`
-              : 'No wishes yet'}
-          </Note>
-        }
       />
       {unavailable && (
         <Banner>That pair isn&apos;t open for wishes. Pick one below.</Banner>
@@ -192,7 +193,19 @@ const WishPairScreen = ({
       <Card $hot>
         <Row>
           <H4>Make a wish</H4>
-          <WishChip>Wish</WishChip>
+          <Chips>
+            {total && (
+              <StatPill>
+                Total Wish: <b>{`${fmt(total)} ${give}`}</b>
+              </StatPill>
+            )}
+            {account && yours && (
+              <StatPill>
+                Your Wish: <b>{`${fmt(yours)} ${give}`}</b>
+              </StatPill>
+            )}
+            <WishChip>Wish</WishChip>
+          </Chips>
         </Row>
         {open ? (
           <Note>
@@ -250,7 +263,7 @@ const WishPanel = ({
   // the wish's expiry is now + duration on the wall clock
   const wall = useWallClock();
   const navigate = useNavigate();
-  const { setWish } = useWishActions();
+  const { setWish, revokeWish } = useWishActions();
   const { account } = useGranaryWallet();
   const balance = useWalletBalance(give).data;
   // one wish per (give, get): a new one replaces it
@@ -272,10 +285,21 @@ const WishPanel = ({
   const offered = WISH_PAIRS.filter(
     ([g, t]) => gives.includes(g) && gives.includes(t)
   );
+  // changing an active wish asks first; a new wish doesn't
+  const [confirm, setConfirm] = useState<'update' | 'cancel' | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+
+  const cancel = async () => {
+    if (!current || !(await revokeWish(current))) return;
+    setConfirm(null);
+    setAmount(null);
+    setCancelled(true);
+  };
 
   const cast = async () => {
     const ok = await setWish({ give, get, amount: clean, durationDays: days });
     if (!ok) return;
+    setConfirm(null);
     setMade({ n: typed ?? ZERO, until });
     setStage('well');
     // the coin lands ~1.06s into the toss; show the result just after
@@ -399,18 +423,81 @@ const WishPanel = ({
           until {fmtDayTime(current.expiresAt)}. It doesn&apos;t add to it.
         </Note>
       )}
-      <Row $start>
-        {supported ? (
-          <TxBtn disabled={!isPositive(typed)} onClick={cast}>
-            {current ? 'Update wish' : 'Make wish'}
-          </TxBtn>
-        ) : (
-          <Unsupported disabled>Unsupported pair</Unsupported>
-        )}
-      </Row>
+      {confirm && current ? (
+        <Confirm role="alertdialog" aria-label="Confirm your wish">
+          <span>
+            You are updating your active wish to{' '}
+            {confirm === 'cancel' ? '0' : typed ? fmtExact(typed) : '–'} {give}
+          </span>
+          <Row $start>
+            <TxBtn
+              disabled={confirm === 'update' && !isPositive(typed)}
+              onClick={confirm === 'cancel' ? cancel : cast}
+            >
+              Confirm
+            </TxBtn>
+            <Btn $ghost onClick={() => setConfirm(null)}>
+              Back
+            </Btn>
+          </Row>
+        </Confirm>
+      ) : (
+        <Row $start>
+          {!supported ? (
+            <Unsupported disabled>Unsupported pair</Unsupported>
+          ) : current ? (
+            <TxBtn
+              disabled={!isPositive(typed)}
+              onClick={() => setConfirm('update')}
+            >
+              Update wish
+            </TxBtn>
+          ) : (
+            <TxBtn disabled={!isPositive(typed)} onClick={cast}>
+              Make wish
+            </TxBtn>
+          )}
+          {/* an old wish on an unsupported pair can still be cancelled */}
+          {current && account && (
+            <Btn $ghost onClick={() => setConfirm('cancel')}>
+              Cancel wish
+            </Btn>
+          )}
+        </Row>
+      )}
+      {cancelled && !current && <Note>Wish cancelled.</Note>}
     </Stack>
   );
 };
+
+// The check before an active wish changes, in place of the buttons.
+const Confirm = styled.div`
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid ${({ theme }) => theme.palette.gold};
+  border-radius: 8px;
+  background: rgba(234, 184, 91, 0.06);
+  font-size: 14px;
+  color: ${({ theme }) => theme.palette.brandLight};
+`;
+
+// Total Wish / Your Wish, beside the WISH pill.
+const StatPill = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => theme.palette.brandDark};
+  font-size: 12px;
+  line-height: 1.35;
+  color: ${({ theme }) => theme.palette.brand};
+  b {
+    font-weight: 600;
+    color: ${({ theme }) => theme.palette.brandLight};
+  }
+`;
 
 // greyed out rather than the dimmed copper of a disabled button
 const Unsupported = styled(Btn)`
