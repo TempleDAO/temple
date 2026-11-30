@@ -45,12 +45,16 @@ test('a body that throws fails the task, and saves or posts nothing', async () =
 test('an unset reminder period fails the task before the body runs', async () => {
   const { ctx } = fakeContext();
   ctx.config.getNumber = async () => undefined;
-  const body = vi.fn();
+  let ran = false;
+  const body = async () => {
+    ran = true;
+    return taskSuccessSilent();
+  };
 
   await expect(
     runWithFindings(ctx, 'ingest:ofac-sdn', async () => true, body)
   ).rejects.toThrow('variable compliance_finding_reminder_secs is required');
-  expect(body).not.toHaveBeenCalled();
+  expect(ran).toBe(false);
 });
 
 test('reporting a run with a send failure posts its Notices, then fails the run', async () => {

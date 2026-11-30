@@ -63,17 +63,19 @@ export async function runReported<N>(
   run: () => Promise<RunReport<N>>,
   noticeText: (notice: N) => string
 ): Promise<TaskResult> {
-  const failed: unknown[] = [];
+  let failure: { error: unknown } | undefined;
   const reconciled = await runWithFindings(ctx, owner, post, async (sink) => {
     const report = await run();
     await reportRun(report, sink, (n) =>
       announce(ctx, owner, post, NOTICE_LEVEL, 'info', noticeText(n))
-    ).catch((e: unknown) => failed.push(e));
+    ).catch((error: unknown) => {
+      failure = { error };
+    });
     return report.notices.length ? taskSuccess() : taskSuccessSilent();
   }).catch((e: unknown) => {
-    throw failed.length ? aggregate([...failed, e]) : e;
+    throw failure ? aggregate([failure.error, e]) : e;
   });
-  if (failed.length) throw failed[0];
+  if (failure) throw failure.error;
   return reconciled;
 }
 
@@ -94,8 +96,8 @@ export async function runWithFindings(
   post: Post,
   body: (sink: FindingSink) => Promise<TaskResult>
 ): Promise<TaskResult> {
-  // Read before the body: a body posts its Notices, so a config error
-  // after it would leave its caller's state unsaved and repost them.
+  // Read before the body, so a missing value fails the run before it saves
+  // or posts anything.
   const reminderSecs = await compliance_finding_reminder_secs.requireValue(ctx);
   const sink = new FindingSink();
   const result = await body(sink);
@@ -147,13 +149,14 @@ export async function runWithFindings(
 }
 
 /**
- * Hands a run on: reports its Findings and paused checks to the sink, posts its Notices, then
- * throws its send failure if it has one, so the Notices of what was sent
- * are posted before the task fails.
+ * Hands a run on: reports its Findings and paused checks to the sink,
+ * posts its Notices, then throws its send failure if it has one, so the
+ * Notices of what was sent are posted before the task fails.
  *
  * A Notice that fails to post doesn't stop the rest: what it reports is
- * already on chain, so no later run makes it again. Every Notice is tried,
- * then the task fails with each error: one as thrown, several together.
+ * already saved or on chain, so no later run makes it again. Every Notice
+ * is tried, then the task fails with each error: one as thrown, several
+ * together.
  */
 export async function reportRun<N>(
   run: RunReport<N>,
