@@ -35,11 +35,7 @@ export type RunReport<N> = {
 /** Posts one message at a level. False when `webhook_url` is unset. */
 type Post = (level: NotificationLevel, text: string) => Promise<boolean>;
 
-/**
- * One compliance task run: `run` inside runWithFindings, then its Findings
- * reported and each Notice posted at NOTICE_LEVEL as `noticeText`. The task
- * succeeds loudly only when it posted.
- */
+/** One compliance task run, posting to Discord: see runReported. */
 export function runTask<N>(
   ctx: TaskContext,
   owner: FindingOwner,
@@ -47,13 +43,37 @@ export function runTask<N>(
   noticeText: (notice: N) => string
 ): Promise<TaskResult> {
   const post: Post = (level, text) => postDefconNotification(level, text, ctx);
-  return runWithFindings(ctx, owner, post, async (sink) => {
+  return runReported(ctx, owner, post, run, noticeText);
+}
+
+/**
+ * `run` inside runWithFindings, then its Findings reported and each Notice
+ * posted at NOTICE_LEVEL as `noticeText`. The task succeeds loudly only
+ * when it posted.
+ *
+ * A failed send or Notice post fails the task only after its Findings are
+ * reconciled: the run finished, so they are complete, and a broken Notice
+ * channel must not hold back the Findings that need a human.
+ */
+export async function runReported<N>(
+  ctx: TaskContext,
+  owner: FindingOwner,
+  post: Post,
+  run: () => Promise<RunReport<N>>,
+  noticeText: (notice: N) => string
+): Promise<TaskResult> {
+  const failed: unknown[] = [];
+  const reconciled = await runWithFindings(ctx, owner, post, async (sink) => {
     const report = await run();
     await reportRun(report, sink, (n) =>
       announce(ctx, owner, post, NOTICE_LEVEL, 'info', noticeText(n))
-    );
+    ).catch((e: unknown) => failed.push(e));
     return report.notices.length ? taskSuccess() : taskSuccessSilent();
+  }).catch((e: unknown) => {
+    throw failed.length ? aggregate([...failed, e]) : e;
   });
+  if (failed.length) throw failed[0];
+  return reconciled;
 }
 
 /**
@@ -73,6 +93,9 @@ export async function runWithFindings(
   post: Post,
   body: (sink: FindingSink) => Promise<TaskResult>
 ): Promise<TaskResult> {
+  // Read before the body: a body posts its Notices, so a config error
+  // after it would leave its caller's state unsaved and repost them.
+  const reminderSecs = await compliance_finding_reminder_secs.requireValue(ctx);
   const sink = new FindingSink();
   const result = await body(sink);
 
@@ -81,7 +104,7 @@ export async function runWithFindings(
     prev,
     sink.all(),
     Date.now(),
-    await compliance_finding_reminder_secs.requireValue(ctx),
+    reminderSecs,
     sink.allPaused()
   );
 
@@ -137,12 +160,15 @@ export async function reportRun<N>(
   }
   if ('sendFailure' in run) errors.unshift(run.sendFailure);
   if (errors.length === 1) throw errors[0];
-  if (errors.length > 1)
-    throw new AggregateError(
-      errors,
-      errors.map((e) => (e instanceof Error ? e.message : String(e))).join('; ')
-    );
+  if (errors.length > 1) throw aggregate(errors);
 }
+
+/** Several errors as one, its message joining theirs. */
+const aggregate = (errors: unknown[]) =>
+  new AggregateError(
+    errors,
+    errors.map((e) => (e instanceof Error ? e.message : String(e))).join('; ')
+  );
 
 /**
  * One KV key per owner. An owner's task never overlaps itself (Overlord

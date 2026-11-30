@@ -84,7 +84,7 @@ Data moves one way: **Sources → ingest → Snapshots → flag → chain → en
 1. **Add-only.** The Flagger role allows unflagging and reinstating, but the Bot does neither: every call is `setFlagged(batch, true)` or `exclude(account)`. A Source shrinking or a new Exemption never unflags anyone. They raise `UnbackedFlag` or `ExemptFlag`, and the Admin decides. An excluded account that is no longer Flagged raises `ReinstateAvailable`, and a human decides.
 2. **Absent is unknown, never empty.** A Source that has never produced a Snapshot is Absent, not `[]`. A Failing or Rejected Source keeps its last Snapshot.
 3. **Stateless reconcile.** Flag and enforce keep no record of what they sent. Each run recomputes from the Snapshots and the chain at head, and sends what's missing, so a dropped or failed transaction is retried by the next run.
-4. **Every message is a Finding or a Notice.** A Finding needs a human; it opens, reminds and resolves. A **Notice** records that something happened (a Snapshot changed, the Bot flagged a batch or excluded an account) and needs nobody.
+4. **Every message is a Finding or a Notice.** A Finding needs a human; it opens, reminds and resolves. A **Notice** records that something happened (a Snapshot changed, the Bot flagged a batch or excluded an account) and needs nobody. A Notice is posted at most once, after what it reports is saved or on chain, so a post that fails never holds back state or the next run's work.
 5. **The Flagged addresses index affects Findings only.** It never affects transactions, so an index bug can't flag or unflag anyone.
 
 ## Admin playbook
@@ -212,7 +212,7 @@ stateDiagram-v2
 - A completed run's Findings are the whole truth for its owner, except for a kind whose check it **paused**: it couldn't tell, because of another Finding it names or a Flagged addresses index backfill still under way. Those stay open, and their reminders name what paused the check (`🟠 still open (check paused by FlaggedAddressesIndexFailing)`), until a run checks them again.
 - A run that throws changes no Finding: nothing is reconciled or saved, the task fails, and Overlord's task exception handler posts the error to `error_webhook_url` on every failing run.
 - `FINDING_KINDS` (`attention/findings.ts`) is the one place each kind declares its human action, the Discord level it posts at (opened, reminded and resolved alike, so they share a thread) and its reminder period. `'default'` uses `compliance_finding_reminder_secs` (15 minutes; 0 disables those). `MissedExclusion` reminds daily: it can't resolve while the account is Flagged.
-- Every post, Finding or Notice, is logged before it is posted. A post longer than Discord's 2,000 characters is cut to fit and says how many characters it lost; the log keeps the full text. If `webhook_url` is unset, a post fails the task; for Findings that happens before anything is saved, so the next run posts again.
+- Every post, Finding or Notice, is logged before it is posted. A post longer than Discord's 2,000 characters is cut to fit and says how many characters it lost; the log keeps the full text. If `webhook_url` is unset, a post fails the task. For Findings that happens before they are saved, so the next run posts again; a Notice is not posted again ([rule 4](#rules)).
 
 ### 3. Auction phase
 
@@ -248,7 +248,7 @@ Each run is one function of an injected context, `runIngest`, `runFlag`, `runEnf
 
 `runIngest(context, config)` (`ingest/run.ts`) runs one Source. The `IngestContext` holds the persisted Source state (`readState`), the Source's `latestVersion` (if it has one) and `fetch`, and the clock (`nowMs`). `config` holds the Source's id and its Limits. The run probes (`IngestEvent.probe`), fetches only when `latestVersion` doesn't match, turns the result (or the error) into exactly one event, applies `transition`, and derives the Findings with `sourceFindings`. It returns the state it started from, the event, the next state, the `SnapshotChange` (if the Snapshot's content changed) and the Findings.
 
-`ingest/task.ts` reports the Findings, posts a Notice for a change, and only then saves the next state, so a failed post leaves the change for the next run to post again.
+`ingest/task.ts` saves the next state, then reports the Findings and posts a Notice for a change. Saving first keeps Discord off the data path: flag reads the stored Snapshot, so a post that fails (Discord down, `webhook_url` unset) must not hold it back. That Notice is lost, not posted again: Notices need nobody, and anything that needs a human is a Finding, which every run reports afresh.
 
 **Sources** are ingest's plugins (`ingest/sources/types.ts`). Each declares an id, a description, its Limits, a `fetch()`, and `versioned`: when true, it also has a cheap `latestVersion()`, which only lets ingest skip a fetch. Nothing outside ingest calls a Source.
 
@@ -384,10 +384,12 @@ Every enforce run makes this check for each Auction in Fulfillment (`SettleEarly
 
 ### Attention
 
-`attention/` owns the Finding kinds (`FINDING_KINDS`), the Finding lifecycle and Discord delivery. Every task goes through `runTask(ctx, owner, run, noticeText)`, which is two steps:
+`attention/` owns the Finding kinds (`FINDING_KINDS`), the Finding lifecycle and Discord delivery. Every task goes through `runTask(ctx, owner, run, noticeText)`, which posts to Discord through `runReported(ctx, owner, post, run, noticeText)`, the seam the tests call. That is two steps:
 
-- `runWithFindings(ctx, owner, post, body)` runs the task body with a `FindingSink`, then loads, reconciles and saves the owner's open Findings and posts what changed. A body that throws changes nothing.
-- `reportRun(run, sink, post)` hands a run's Findings and paused checks to the sink and posts its Notices (at `NOTICE_LEVEL`, defcon5), then throws its send failure if it has one. A Notice that fails to post doesn't stop the others, since what it reports is already on chain: every Notice is tried, then the run fails with each error.
+- `runWithFindings(ctx, owner, post, body)` runs the task body with a `FindingSink`, then loads, reconciles and saves the owner's open Findings and posts what changed. A body that throws changes nothing. It reads `compliance_finding_reminder_secs` before the body, so a missing value fails the run before anything is posted.
+- `reportRun(run, sink, post)` hands a run's Findings and paused checks to the sink and posts its Notices (at `NOTICE_LEVEL`, defcon5), then throws its send failure if it has one. A Notice that fails to post doesn't stop the others, since what it reports is already saved or on chain: every Notice is tried, then the run fails with each error.
+
+`runReported` holds that failure until the run's Findings are reconciled and posted: the run finished, so its Findings are complete, and a broken defcon5 channel must not hold back the defcon3 Findings that need a human. The task then fails with it.
 
 The task succeeds loudly only when it posted.
 
@@ -473,7 +475,7 @@ yarn test --run src/tasks/compliance
 
 - **No mocks.** No `vi.mock`, no spies on real modules, no module patching. A run takes a context, and the test builds it from plain data and in-memory functions.
 - A good test calls one seam and asserts on what it returns: the next Source state and events, the Findings, the Notices, what was sent. Tests don't assert on KV keys, call order inside a run, or internal helpers.
-- The seams are `runIngest`, `runFlag`, `runEnforce` and `runFlaggerCheck`, plus the pure state machines (`checkFetch`, `transition` and `sourceFindings` for Sources; `reconcileFindings` for Findings) and attention's `runWithFindings` and `reportRun`. Their test files are the detailed spec of each.
+- The seams are `runIngest`, `runFlag`, `runEnforce` and `runFlaggerCheck`, plus the pure state machines (`checkFetch`, `transition` and `sourceFindings` for Sources; `reconcileFindings` for Findings) and attention's `runWithFindings`, `reportRun` and `runReported`. Their test files are the detailed spec of each.
 - Internal helpers (the Target set and flag rules, freshness, the phase function, Depositor and attempt classification) are tested only through the runs, with three exceptions: `enforce/plan.test.ts` checks `DepositorState.from` against `PositionRead.forPhase`, since no run can show a Position the read never fetched; `scanFlaggedAddressesIndex` is tested on its own; and so is `decodeExcludeRevert`, which decodes against the generated `IFixedPriceAuction` ABI merged with `CommonEventsAndErrors` (`yarn install-abis` generates both).
 - The production context of each task (the subgraph query, the multicall, `submitAndWait`, Discord delivery) has no unit tests. The Sepolia fork runner exercises it.
 

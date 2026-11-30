@@ -3,20 +3,19 @@ import { runTask } from '../attention';
 import { listUpTo } from '../shared';
 import { IngestContext, runIngest } from './run';
 import type { ComplianceSource } from './sources';
-import type { SnapshotChange, SourceState } from './state';
+import type { SnapshotChange } from './state';
 import { readSourceState, writeSourceState } from './store';
 
 /**
- * Each run builds the production context, calls `runIngest`, hands its
- * Findings and its Notice, when the Snapshot changed, to attention, and
- * then persists the next state. Never touches the chain.
+ * Each run builds the production context, calls `runIngest`, persists the
+ * next state, and then hands its Findings and its Notice, when the Snapshot
+ * changed, to attention. Never touches the chain.
  */
 export function ingestTask(source: ComplianceSource) {
   return {
     id: `compliance-ingest-${source.id}`,
-    action: async (ctx: TaskContext) => {
-      const ingested: { next?: SourceState } = {};
-      const result = await runTask(
+    action: (ctx: TaskContext) =>
+      runTask(
         ctx,
         `ingest:${source.id}`,
         async () => {
@@ -24,22 +23,19 @@ export function ingestTask(source: ComplianceSource) {
             sourceId: source.id,
             limits: source.limits,
           });
-          ingested.next = run.next;
           ctx.logger.info(
             `${source.id}: ${run.previous.status} → ${run.next.status} (${run.event.kind})`
           );
+          // Before any post: flag reads this Snapshot, and a Notice that
+          // can't be posted must not hold it back. That Notice is lost.
+          await writeSourceState(ctx, source.id, run.next);
           return {
             findings: run.findings,
             notices: run.change ? [run.change] : [],
           };
         },
         (change) => noticeText(source.description, change)
-      );
-      // Only once the Notice is posted: a failed post leaves the old state,
-      // so the next run sees the same change and posts it again.
-      if (ingested.next) await writeSourceState(ctx, source.id, ingested.next);
-      return result;
-    },
+      ),
   };
 }
 

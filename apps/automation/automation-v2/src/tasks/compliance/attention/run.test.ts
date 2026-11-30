@@ -5,7 +5,7 @@ import {
   taskSuccessSilent,
 } from '@mountainpath9/overlord-core';
 import { Finding, FindingSink } from './findings';
-import { reportRun, RunReport, runWithFindings } from './run';
+import { reportRun, runReported, RunReport, runWithFindings } from './run';
 
 const absent: Finding = {
   kind: 'SourceAbsent',
@@ -15,15 +15,14 @@ const absent: Finding = {
 
 test('a body that throws fails the task, and saves or posts nothing', async () => {
   const touched: string[] = [];
-  const ctx = {
-    kvGet: async (key: string) => {
-      touched.push(`get ${key}`);
-      return undefined;
-    },
-    kvSet: async (key: string) => {
-      touched.push(`set ${key}`);
-    },
-  } as unknown as TaskContext;
+  const { ctx } = fakeContext();
+  ctx.kvGet = async (key: string) => {
+    touched.push(`get ${key}`);
+    return undefined;
+  };
+  ctx.kvSet = async (key: string) => {
+    touched.push(`set ${key}`);
+  };
   const thrown = new Error('replacement underpriced');
 
   await expect(
@@ -41,6 +40,17 @@ test('a body that throws fails the task, and saves or posts nothing', async () =
     )
   ).rejects.toBe(thrown);
   expect(touched).toEqual([]);
+});
+
+test('an unset reminder period fails the task before the body runs', async () => {
+  const { ctx } = fakeContext();
+  ctx.config.getNumber = async () => undefined;
+  const body = vi.fn();
+
+  await expect(
+    runWithFindings(ctx, 'ingest:ofac-sdn', async () => true, body)
+  ).rejects.toThrow('variable compliance_finding_reminder_secs is required');
+  expect(body).not.toHaveBeenCalled();
 });
 
 test('reporting a run with a send failure posts its Notices, then fails the run', async () => {
@@ -91,6 +101,38 @@ test('a Notice that fails to post leaves the rest posted, then fails the run wit
   expect(posted).toEqual(['batch 2']);
   expect(thrown).toBeInstanceOf(AggregateError);
   expect((thrown as AggregateError).errors).toEqual([failure, discordDown]);
+});
+
+test('a Notice that fails to post still lets the Findings open, then fails the run', async () => {
+  const { ctx } = fakeContext();
+  const discordDown = new Error('discord 503');
+  const posted: string[] = [];
+  const noticeChannelDown = async (level: string, text: string) => {
+    if (level === 'defcon5') throw discordDown;
+    posted.push(text.split('\n')[0]);
+    return true;
+  };
+
+  await expect(
+    runReported(
+      ctx,
+      'flag:a',
+      noticeChannelDown,
+      async () => ({ findings: [absent], notices: ['batch 1'] }),
+      (n) => n
+    )
+  ).rejects.toBe(discordDown);
+  expect(posted).toEqual(['🔴 `flag:a` **SourceAbsent** `manual`: none']);
+  // Saved as open: the next run reports it again silently.
+  posted.length = 0;
+  await runReported(
+    ctx,
+    'flag:a',
+    noticeChannelDown,
+    async () => ({ findings: [absent], notices: [] }),
+    (n: string) => n
+  );
+  expect(posted).toEqual([]);
 });
 
 test("one owner's completed run never resolves another owner's Findings", async () => {
