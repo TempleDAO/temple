@@ -151,6 +151,23 @@ test('a Publication that drops more than maxDropPerPublication is rejected and t
   ]);
 });
 
+test("a failed check keeps the error's causes, as Node's fetch hides the reason there", async () => {
+  const fetchFailed = new TypeError('fetch failed', {
+    cause: new Error('Connect Timeout Error', {
+      cause: new Error('ETIMEDOUT'),
+    }),
+  });
+  const run = await runIngest(
+    source({ state: await freshV1([A, B]), publication: fetchFailed }),
+    config
+  );
+  expect(run.next).toMatchObject({
+    status: 'failing',
+    problem:
+      'TypeError: fetch failed: Error: Connect Timeout Error: Error: ETIMEDOUT',
+  });
+});
+
 test('latestVersion throwing fails the check without fetching', async () => {
   const ctx = source({
     state: await freshV1([A, B]),

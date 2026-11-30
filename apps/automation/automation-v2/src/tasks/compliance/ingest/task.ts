@@ -1,4 +1,4 @@
-import type { TaskContext } from '@mountainpath9/overlord-core';
+import type { LogLevel, TaskContext } from '@mountainpath9/overlord-core';
 import { assertNever } from '@/tlc/assert-never';
 import { runTask } from '../attention';
 import { listUpTo } from '../shared';
@@ -28,7 +28,8 @@ export function ingestTask(source: ComplianceSource) {
             run.next.status === 'absent'
               ? null
               : Math.round((Date.now() - run.next.confirmedAtMs) / 1000);
-          ctx.logger.info(
+          ctx.logger.log(
+            logLevel(run.next),
             `${source.id}: ${run.previous.status} → ${run.next.status} (${run.event.kind}), ${snapshotLine(run.next, confirmedSecsAgo)}`,
             {
               previous: run.previous.status,
@@ -65,6 +66,21 @@ function productionIngestContext(
     fetch: () => source.fetch(ctx),
     nowMs: () => Date.now(),
   };
+}
+
+/** `warn` while the last check failed or was rejected, so it stands out in Grafana. */
+function logLevel(state: SourceState): LogLevel {
+  switch (state.status) {
+    case 'fresh':
+      return 'info';
+    case 'failing':
+    case 'rejected':
+      return 'warn';
+    case 'absent':
+      return state.problem === undefined ? 'info' : 'warn';
+    default:
+      return assertNever(state);
+  }
 }
 
 /** The stored Snapshot at a glance: its version, size and last confirmation. */

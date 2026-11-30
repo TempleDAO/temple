@@ -11,7 +11,7 @@ test('a Snapshot is saved even when its Notice cannot be posted', async () => {
     kvSet: async (key: string, value: Json) => {
       kv.set(key, value);
     },
-    logger: { info: () => {}, warn: () => {} },
+    logger: { log: () => {}, info: () => {}, warn: () => {} },
     config: {
       get: async (name: string) =>
         name === 'compliance_manual_source'

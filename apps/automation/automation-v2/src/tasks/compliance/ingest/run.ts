@@ -67,7 +67,7 @@ export async function runIngest(
     event = {
       kind: 'failed',
       atMs: nowMs,
-      error: String(e).slice(0, CHECK_ERROR_MAX_CHARS),
+      error: withCauses(e).slice(0, CHECK_ERROR_MAX_CHARS),
       ...(latest !== undefined && { version: latest }),
     };
   }
@@ -80,6 +80,19 @@ export async function runIngest(
     ...(change && { change }),
     findings: sourceFindings(config.sourceId, next, config.limits, nowMs),
   };
+}
+
+/**
+ * The error and each `cause` under it, joined. Node's fetch throws a bare
+ * "fetch failed" and puts the reason (timeout, reset, DNS) in its cause.
+ */
+function withCauses(e: unknown): string {
+  const parts: string[] = [];
+  for (let at = e; at !== undefined && parts.length < 5;) {
+    parts.push(String(at));
+    at = at instanceof Error ? at.cause : undefined;
+  }
+  return parts.join(': ');
 }
 
 /** How much of a failed check's error the Source state keeps (`problem`). */
