@@ -119,7 +119,7 @@ The Bot acts within about two minutes of a variable change: the Source's ingest 
 
 Discord is a feed, not a record. A Notice is posted at most once: if Discord is down or misconfigured, it's lost (the logs keep it). A Finding's post (opened, reminder, resolved) is retried until it goes through, but one that went through to the wrong channel or thread is never posted again. So Discord alone may never show a `resolved`.
 
-The record is Overlord KV: `compliance/findings/<owner>` holds every open Finding of that owner (`ingest:<source>`, `flag:<deployment>`, `enforce:<deployment>`, `flagger-check:<deployment>`). A resolved Finding is removed, so a key with an empty object means nothing needs attention there. The current Snapshot of each Source is in `compliance/source/<id>`.
+The record is Overlord KV: `compliance/findings/<owner>` holds every open Finding of that owner (`ingest:<source>`, `flag:<deployment>`, `enforce:<deployment>`, `flagger-check:<deployment>`). It reflects the owner's last successful run: a resolved Finding is removed, and a failing run saves nothing, so it can miss a new Finding (one whose post failed) or still list one that has since resolved. Check that the task isn't failing (`error_webhook_url`, or its recent runs in Overlord) before reading an empty object as nothing needs attention. The current Snapshot of each Source is in `compliance/source/<id>`.
 
 ```sql
 select * from kv_store
