@@ -105,15 +105,15 @@ test('the summary says what the run saw and decided, even with nothing to do', a
   );
   expect(quiet.summary).toEqual({
     atBlock: HEAD,
-    sources: [
-      { id: 'ofac-sdn', status: 'fresh', listed: 2 },
-      { id: 'manual', status: 'absent', listed: 0 },
-    ],
+    sources: {
+      'ofac-sdn': { status: 'fresh', listed: 2 },
+      manual: { status: 'absent', listed: 0 },
+    },
     exempt: 1,
-    target: 2,
+    targetSet: 2,
     alreadyFlagged: 2,
     toFlag: 0,
-    index: 'backfilling',
+    flaggedAddressesIndex: 'backfilling',
   });
 
   const failing = deployment({ sources: [source('ofac-sdn', [A])] });
@@ -122,7 +122,7 @@ test('the summary says what the run saw and decided, even with nothing to do', a
   };
   expect((await runFlag(failing, config)).summary).toMatchObject({
     toFlag: 1,
-    index: 'failing',
+    flaggedAddressesIndex: 'failing',
   });
 });
 

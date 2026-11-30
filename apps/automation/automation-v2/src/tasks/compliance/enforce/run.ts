@@ -137,12 +137,11 @@ export type EnforceRun = {
 /** What an enforce run saw and decided: the task logs it on every run. */
 export type EnforceSummary = {
   atBlock: bigint;
-  /** The Depositor index's Watermark. */
-  watermark: bigint;
+  depositorIndexWatermark: bigint;
   /** Enforced Auctions by phase at the run's time; phases with none are left out. */
   auctions: Partial<Record<AuctionPhase, number>>;
   /** The factory's Auctions pointing at another ComplianceCheck. */
-  elsewhere: number;
+  elsewhereAuctions: number;
   /** Positions in the enforced Auctions. */
   positions: number;
   /** Accounts whose state depends on a flag, read at `atBlock`, and how many are Flagged. */
@@ -328,9 +327,9 @@ export async function runEnforce(
     byPhase[phase] = (byPhase[phase] ?? 0) + 1;
   const summary: EnforceSummary = {
     atBlock: head,
-    watermark: index.watermark,
+    depositorIndexWatermark: index.watermark,
     auctions: byPhase,
-    elsewhere: index.elsewhere.length,
+    elsewhereAuctions: index.elsewhere.length,
     positions: positions.length,
     flagChecked: accounts.length,
     flagged: flagged.size,

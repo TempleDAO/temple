@@ -123,9 +123,9 @@ test('the summary says what the run saw and decided', async () => {
 
   expect((await runEnforce(context, config)).summary).toEqual({
     atBlock: 100n,
-    watermark: 90n,
+    depositorIndexWatermark: 90n,
     auctions: { Deposit: 2, Settlement: 1 },
-    elsewhere: 0,
+    elsewhereAuctions: 0,
     positions: 2,
     flagChecked: 2,
     flagged: 1,

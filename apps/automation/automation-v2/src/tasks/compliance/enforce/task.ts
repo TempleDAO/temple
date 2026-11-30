@@ -55,7 +55,7 @@ export function enforceTask(
           ctx.logger.info(summaryLine(deployment, s), {
             ...s,
             atBlock: Number(s.atBlock),
-            watermark: Number(s.watermark),
+            depositorIndexWatermark: Number(s.depositorIndexWatermark),
           });
           // Skipped attempts post nothing; the log keeps every attempt.
           for (const a of run.attempts)
@@ -153,9 +153,9 @@ function summaryLine(
   const auctions = Object.values(s.auctions).reduce((a, n) => a + n, 0);
   return (
     `enforce:${deployment.name} at block ${s.atBlock}: ` +
-    `Depositor index at ${s.watermark} (lag ${s.atBlock - s.watermark}); ` +
-    `${auctions} Auctions${phases ? ` (${phases})` : ''}, ${s.elsewhere} elsewhere; ` +
-    `${s.positions} Positions, ${s.flagChecked} checked, ${s.flagged} Flagged; ` +
+    `Depositor index at ${s.depositorIndexWatermark} (lag ${s.atBlock - s.depositorIndexWatermark}); ` +
+    `${auctions} Auctions${phases ? ` (${phases})` : ''}, ${s.elsewhereAuctions} elsewhere; ` +
+    `${s.positions} Positions, ${s.flagChecked} flag-checked, ${s.flagged} Flagged; ` +
     `${s.toExclude} to exclude`
   );
 }

@@ -109,13 +109,14 @@ export function setFlaggedData(batch: readonly LCAddress[]): Hex {
 
 /** One line per run, quiet or not: what the run saw and decided. */
 function summaryLine(deployment: ComplianceDeployment, s: FlagSummary): string {
-  const sources = s.sources
-    .map((src) => `${src.id} ${src.listed} ${src.status}`)
+  const sources = Object.entries(s.sources)
+    .map(([id, src]) => `${id} ${src.listed} ${src.status}`)
     .join(', ');
   return (
     `flag:${deployment.name} at block ${s.atBlock}: ` +
-    `Target set ${s.target} (${sources}; ${s.exempt} exempt), ` +
-    `${s.alreadyFlagged} Flagged, ${s.toFlag} to flag; index ${s.index}`
+    `Target set ${s.targetSet} (${sources}; ${s.exempt} exempt), ` +
+    `${s.alreadyFlagged} Flagged, ${s.toFlag} to flag; ` +
+    `Flagged addresses index ${s.flaggedAddressesIndex}`
   );
 }
 

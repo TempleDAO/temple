@@ -83,14 +83,17 @@ export interface FlagRun {
 /** What a flag run saw and decided: the task logs it on every run. */
 export interface FlagSummary {
   atBlock: bigint;
-  /** Each Source's status and how many addresses it lists (0 while Absent). */
-  sources: { id: string; status: SourceState['status']; listed: number }[];
+  /**
+   * By Source id, its status and how many addresses it lists (0 while
+   * Absent). An object, not an array: Loki's `| json` skips arrays.
+   */
+  sources: Record<string, { status: SourceState['status']; listed: number }>;
   exempt: number;
   /** The Target set's size, how many of it were Flagged at `atBlock`, and the rest. */
-  target: number;
+  targetSet: number;
   alreadyFlagged: number;
   toFlag: number;
-  index: 'complete' | 'backfilling' | 'failing';
+  flaggedAddressesIndex: 'complete' | 'backfilling' | 'failing';
 }
 
 /**
@@ -133,16 +136,20 @@ export async function runFlag(
   );
   const summary: FlagSummary = {
     atBlock,
-    sources: sources.map((s) => ({
-      id: s.id,
-      status: s.state.status,
-      listed: SourceState.snapshot(s.state)?.addresses.length ?? 0,
-    })),
+    sources: Object.fromEntries(
+      sources.map((s) => [
+        s.id,
+        {
+          status: s.state.status,
+          listed: SourceState.snapshot(s.state)?.addresses.length ?? 0,
+        },
+      ])
+    ),
     exempt: target.exempt.length,
-    target: target.addresses.length,
+    targetSet: target.addresses.length,
     alreadyFlagged: target.addresses.length - toFlag.length,
     toFlag: toFlag.length,
-    index: indexRead.finding
+    flaggedAddressesIndex: indexRead.finding
       ? 'failing'
       : index.complete
         ? 'complete'

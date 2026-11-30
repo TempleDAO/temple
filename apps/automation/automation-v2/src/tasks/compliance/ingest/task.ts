@@ -24,10 +24,16 @@ export function ingestTask(source: ComplianceSource) {
             sourceId: source.id,
             limits: source.limits,
           });
+          const confirmedSecsAgo =
+            run.next.status === 'absent'
+              ? null
+              : Math.round((Date.now() - run.next.confirmedAtMs) / 1000);
           ctx.logger.info(
-            `${source.id}: ${run.previous.status} → ${run.next.status} (${run.event.kind}), ${snapshotLine(run.next, Date.now())}`,
+            `${source.id}: ${run.previous.status} → ${run.next.status} (${run.event.kind}), ${snapshotLine(run.next, confirmedSecsAgo)}`,
             {
+              previous: run.previous.status,
               status: run.next.status,
+              confirmedSecsAgo,
               event: run.event.kind,
               listed: SourceState.snapshot(run.next)?.addresses.length ?? 0,
               version: SourceState.snapshot(run.next)?.version ?? null,
@@ -62,7 +68,10 @@ function productionIngestContext(
 }
 
 /** The stored Snapshot at a glance: its version, size and last confirmation. */
-function snapshotLine(state: SourceState, nowMs: number): string {
+function snapshotLine(
+  state: SourceState,
+  confirmedSecsAgo: number | null
+): string {
   switch (state.status) {
     case 'absent':
       return `no Snapshot${state.problem ? `: ${state.problem}` : ''}`;
@@ -70,9 +79,8 @@ function snapshotLine(state: SourceState, nowMs: number): string {
     case 'failing':
     case 'rejected': {
       const { version, addresses } = state.snapshot;
-      const ageSecs = Math.round((nowMs - state.confirmedAtMs) / 1000);
       return (
-        `${version ? `version ${version}, ` : ''}${addresses.length} addresses, confirmed ${ageSecs}s ago` +
+        `${version ? `version ${version}, ` : ''}${addresses.length} addresses, confirmed ${confirmedSecsAgo}s ago` +
         (state.status === 'fresh' ? '' : `: ${state.problem}`)
       );
     }
