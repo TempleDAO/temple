@@ -1,4 +1,4 @@
-import { assertNever } from '@/tlc/assert-never';
+import { assertNever } from '@/utils/assert-never';
 import type { Auction } from './subgraph';
 
 /**

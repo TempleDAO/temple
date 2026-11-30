@@ -1,5 +1,5 @@
 import type { AuctionPhase } from '@/tasks/granary/auction-phase';
-import { assertNever } from '@/tlc/assert-never';
+import { assertNever } from '@/utils/assert-never';
 import type { LCAddress } from '../shared';
 import type { DepositorPosition } from './run';
 

@@ -7,7 +7,7 @@ import {
 import { decodeErrorResult, encodeFunctionData, Hex } from 'viem';
 import { ABI as CommonEventsAndErrorsAbi } from '@/abi/CommonEventsAndErrors';
 import { ABI as FixedPriceAuctionAbi } from '@/abi/IFixedPriceAuction';
-import { assertNever } from '@/tlc/assert-never';
+import { assertNever } from '@/utils/assert-never';
 import { runTask } from '../attention';
 import { compliance_max_depositor_index_lag_blocks } from '../variables';
 import type { EnforcingDeployment } from '../config';

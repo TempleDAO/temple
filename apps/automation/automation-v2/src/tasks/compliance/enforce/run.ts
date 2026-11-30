@@ -1,5 +1,5 @@
 import type { Hex } from 'viem';
-import { assertNever } from '@/tlc/assert-never';
+import { assertNever } from '@/utils/assert-never';
 import {
   AuctionPhase,
   auctionPhaseAt,

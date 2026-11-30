@@ -8,7 +8,7 @@ import {
 } from '@mountainpath9/overlord-core';
 import { getPublicClient } from '@mountainpath9/overlord-viem';
 import { z } from 'zod';
-import { assertNever } from '@/tlc/assert-never';
+import { assertNever } from '@/utils/assert-never';
 import { createBaseApi } from '@/utils/api';
 import { connectDiscord } from '@/utils/discord';
 import { collectAuctionAnnouncements } from './auctions';

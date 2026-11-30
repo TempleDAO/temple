@@ -1,4 +1,4 @@
-import { assertNever } from '@/tlc/assert-never';
+import { assertNever } from '@/utils/assert-never';
 import type { Finding } from '../attention';
 import { SourceState } from '../ingest';
 import type { CuratedList, LCAddress } from '../shared';

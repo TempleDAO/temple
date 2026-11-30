@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Hash } from 'viem';
 import type { Json } from '@mountainpath9/overlord-core';
-import { assertNever } from '@/tlc/assert-never';
+import { assertNever } from '@/utils/assert-never';
 import { LCAddress, lcAddress } from '../shared';
 import { SourceState } from '../ingest';
 import type { FlaggedAddressesIndexRead } from './flagged-addresses-index';

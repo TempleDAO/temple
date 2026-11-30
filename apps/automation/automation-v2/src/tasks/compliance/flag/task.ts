@@ -2,7 +2,7 @@ import type { TaskContext } from '@mountainpath9/overlord-core';
 import { getPublicClient } from '@mountainpath9/overlord-viem';
 import { encodeFunctionData, type Hex } from 'viem';
 import { ABI as ComplianceCheckAbi } from '@/abi/IComplianceCheck';
-import { assertNever } from '@/tlc/assert-never';
+import { assertNever } from '@/utils/assert-never';
 import { runTask } from '../attention';
 import type { ComplianceDeployment } from '../config';
 import { explorerTxUrl } from '@/tasks/granary/shared';

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Address, isAddress } from 'viem';
-import { assertNever } from '@/tlc/assert-never';
+import { assertNever } from '@/utils/assert-never';
 import type { Finding } from '../attention';
 import { LCAddress, lcAddress, listUpTo } from '../shared';
 import type { SourceLimits } from './sources';
