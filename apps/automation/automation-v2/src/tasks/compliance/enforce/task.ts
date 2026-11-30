@@ -154,8 +154,8 @@ function summaryLine(
   return (
     `enforce:${deployment.name} at block ${s.atBlock}: ` +
     `Depositor index at ${s.depositorIndexWatermark} (lag ${s.atBlock - s.depositorIndexWatermark}); ` +
-    `${auctions} Auctions${phases ? ` (${phases})` : ''}, ${s.elsewhereAuctions} elsewhere; ` +
-    `${s.positions} Positions, ${s.flagChecked} flag-checked, ${s.flagged} Flagged; ` +
+    `${auctions} Auctions${phases ? ` (${phases})` : ''}, ${s.elsewhereAuctions} on another ComplianceCheck; ` +
+    `${s.positions} Positions, ${s.flagChecked} Depositors checked for flags, ${s.flagged} Flagged; ` +
     `${s.toExclude} to exclude`
   );
 }
