@@ -114,6 +114,18 @@ The tuning variables are in [Configuration](#configuration).
 
 The Bot acts within about two minutes of a variable change: the Source's ingest task picks it up within a minute, and the flag task acts on it in the minute after. Exclusions follow within a few minutes of a flag.
 
+#### What's open right now
+
+Discord is a feed, not a record. A Notice is posted at most once: if Discord is down or misconfigured, it's lost (the logs keep it). A Finding's post (opened, reminder, resolved) is retried until it goes through, but one that went through to the wrong channel or thread is never posted again. So Discord alone may never show a `resolved`.
+
+The record is Overlord KV: `compliance/findings/<owner>` holds every open Finding of that owner (`ingest:<source>`, `flag:<deployment>`, `enforce:<deployment>`, `flagger-check:<deployment>`). A resolved Finding is removed, so a key with an empty object means nothing needs attention there. The current Snapshot of each Source is in `compliance/source/<id>`.
+
+```sql
+select * from kv_store
+where runner_id = 'TR-BvX4QMyO3ZqWifaipYBhyzEE' -- the temple task runner; may change
+  and key like 'compliance/findings/%';
+```
+
 ### Common tasks
 
 - **Flag an address OFAC doesn't list:** add it to `compliance_manual_source` with a reason. The Bot flags it, and enforce excludes it from any Auction in its Exclusion window.
