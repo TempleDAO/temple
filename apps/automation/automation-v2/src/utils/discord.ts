@@ -156,6 +156,20 @@ async function getDiscordTarget(
   };
 }
 
+/**
+ * The task's name in bold, linked to its run on the Overlord dashboard when
+ * there is one (`<…>` stops Discord embedding a preview), then the
+ * mentions, if any.
+ */
+export function notificationHeader(
+  task: string,
+  taskUrl: string | undefined,
+  mentions: readonly string[]
+): string {
+  const name = taskUrl ? `**[${task}](<${taskUrl}>)**` : `**${task}**`;
+  return [name, ...(mentions.length ? [mentions.join(' ')] : [])].join('\n');
+}
+
 export async function postDefconNotification(
   level: NotificationLevel,
   message: string,
@@ -170,7 +184,11 @@ export async function postDefconNotification(
     ctx.logger
   );
 
-  const header = `**${ctx.getRunnerLabel()}/${ctx.getTaskLabel()}**\n${discordDefconChannel?.mentions.join(' ')}`;
+  const header = notificationHeader(
+    `${ctx.getRunnerLabel()}/${ctx.getTaskLabel()}`,
+    ctx.getDashboardTaskUrl(),
+    discordDefconChannel.mentions
+  );
 
   await discord?.postMessage({
     content: fitDiscordContent([header, message].join('\n')),

@@ -1,5 +1,24 @@
 import { expect, test } from 'vitest';
-import { DISCORD_CONTENT_MAX, fitDiscordContent } from './discord';
+import {
+  DISCORD_CONTENT_MAX,
+  fitDiscordContent,
+  notificationHeader,
+} from './discord';
+
+test('the header links the task to its run on the dashboard, when there is one', () => {
+  expect(
+    notificationHeader(
+      'temple/compliance-flag-sepolia',
+      'https://overlord.example/task/T-42',
+      ['@Tsy Ops']
+    )
+  ).toBe(
+    '**[temple/compliance-flag-sepolia](<https://overlord.example/task/T-42>)**\n@Tsy Ops'
+  );
+  expect(
+    notificationHeader('temple/compliance-ingest-manual', undefined, [])
+  ).toBe('**temple/compliance-ingest-manual**');
+});
 
 test('content Discord accepts is posted unchanged', () => {
   const content = 'x'.repeat(DISCORD_CONTENT_MAX);

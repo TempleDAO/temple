@@ -5,6 +5,7 @@ import { BigRational } from '@mountainpath9/big-rational';
 import {
   TaskContext,
   TaskResult,
+  taskSuccess,
   taskSuccessSilent,
 } from '@mountainpath9/overlord-core';
 import { getPublicClient, getWalletClient } from '@mountainpath9/overlord-viem';
@@ -52,16 +53,19 @@ export async function checkSignerBalance(
 
   await params.prevBalance.set(balance);
 
+  // A run that posts is kept (taskSuccess), so the post's task link works.
   if (becameBad) {
     const message = `Signer ${params.signerId} (${signerAddress}) has a low eth balance ${balance.toDecimalString(4)}`;
     ctx.logger.info(message);
     await postDefconNotification('defcon3', message, ctx);
+    return taskSuccess();
   }
 
   if (becameGood) {
     const message = `Signer ${params.signerId} (${signerAddress}) now has sufficient eth balance ${balance.toDecimalString(4)}`;
     ctx.logger.info(message);
     await postDefconNotification('defcon3', message, ctx);
+    return taskSuccess();
   }
 
   return taskSuccessSilent();
