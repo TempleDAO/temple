@@ -53,7 +53,6 @@ export async function checkSignerBalance(
 
   await params.prevBalance.set(balance);
 
-  // A run that posts is kept (taskSuccess), so the post's task link works.
   if (becameBad) {
     const message = `Signer ${params.signerId} (${signerAddress}) has a low eth balance ${balance.toDecimalString(4)}`;
     ctx.logger.info(message);

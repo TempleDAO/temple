@@ -4,6 +4,7 @@ import { KvPersistedValue } from '@/utils/kv';
 import {
   TaskContext,
   TaskResult,
+  taskSuccess,
   taskSuccessSilent,
 } from '@mountainpath9/overlord-core';
 
@@ -28,14 +29,20 @@ export async function checkSignersEthBalance(
   params: Params
 ): Promise<TaskResult> {
   const signers = params.signersWithPrevBalance;
+  const results: TaskResult[] = [];
   for (let _signer of signers) {
-    await checkSignerBalance(ctx, {
-      signerId: _signer.signer,
-      chainId: params.chainId,
-      minBalance: params.minBalance,
-      prevBalance: _signer.prevBalance,
-    });
+    results.push(
+      await checkSignerBalance(ctx, {
+        signerId: _signer.signer,
+        chainId: params.chainId,
+        minBalance: params.minBalance,
+        prevBalance: _signer.prevBalance,
+      })
+    );
   }
 
-  return taskSuccessSilent();
+  // A run that posted is kept, so the post's dashboard link works; a silent run is deleted.
+  return results.some((r) => r.kind === 'success')
+    ? taskSuccess()
+    : taskSuccessSilent();
 }
