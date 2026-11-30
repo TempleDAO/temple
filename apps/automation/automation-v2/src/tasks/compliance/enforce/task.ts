@@ -18,6 +18,7 @@ import type { SettleEarlyBlocker, SettleEarlyCheck } from './plan';
 import {
   EnforceContext,
   EnforceNotice,
+  EnforceSummary,
   ExcludeReverted,
   runEnforce,
 } from './run';
@@ -50,6 +51,12 @@ export function enforceTask(
               enforcedComplianceChecks,
             }
           );
+          const s = run.summary;
+          ctx.logger.info(summaryLine(deployment, s), {
+            ...s,
+            atBlock: Number(s.atBlock),
+            watermark: Number(s.watermark),
+          });
           // Skipped attempts post nothing; the log keeps every attempt.
           for (const a of run.attempts)
             ctx.logger.info(
@@ -133,6 +140,24 @@ function asExcludeReverted(e: unknown): ExcludeReverted | undefined {
   const viemError = decodeViemError(e);
   if (viemError.kind !== 'reverted') return undefined;
   return decodeExcludeRevert(viemError.data ?? '0x');
+}
+
+/** One line per run, quiet or not: what the run saw and decided. */
+function summaryLine(
+  deployment: EnforcingDeployment,
+  s: EnforceSummary
+): string {
+  const phases = Object.entries(s.auctions)
+    .map(([phase, n]) => `${n} ${phase}`)
+    .join(', ');
+  const auctions = Object.values(s.auctions).reduce((a, n) => a + n, 0);
+  return (
+    `enforce:${deployment.name} at block ${s.atBlock}: ` +
+    `Depositor index at ${s.watermark} (lag ${s.atBlock - s.watermark}); ` +
+    `${auctions} Auctions${phases ? ` (${phases})` : ''}, ${s.elsewhere} elsewhere; ` +
+    `${s.positions} Positions, ${s.flagChecked} checked, ${s.flagged} Flagged; ` +
+    `${s.toExclude} to exclude`
+  );
 }
 
 /**

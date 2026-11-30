@@ -131,6 +131,24 @@ export type EnforceRun = {
   settleEarly: SettleEarlyCheck[];
   findings: Finding[];
   notices: EnforceNotice[];
+  summary: EnforceSummary;
+};
+
+/** What an enforce run saw and decided: the task logs it on every run. */
+export type EnforceSummary = {
+  atBlock: bigint;
+  /** The Depositor index's Watermark. */
+  watermark: bigint;
+  /** Enforced Auctions by phase at the run's time; phases with none are left out. */
+  auctions: Partial<Record<AuctionPhase, number>>;
+  /** The factory's Auctions pointing at another ComplianceCheck. */
+  elsewhere: number;
+  /** Positions in the enforced Auctions. */
+  positions: number;
+  /** Accounts whose state depends on a flag, read at `atBlock`, and how many are Flagged. */
+  flagChecked: number;
+  flagged: number;
+  toExclude: number;
 };
 
 export const ExcludeAttempt = {
@@ -305,7 +323,21 @@ export async function runEnforce(
     }
   }
 
-  return { attempts, settleEarly, findings, notices };
+  const byPhase: Partial<Record<AuctionPhase, number>> = {};
+  for (const { phase } of auctions.values())
+    byPhase[phase] = (byPhase[phase] ?? 0) + 1;
+  const summary: EnforceSummary = {
+    atBlock: head,
+    watermark: index.watermark,
+    auctions: byPhase,
+    elsewhere: index.elsewhere.length,
+    positions: positions.length,
+    flagChecked: accounts.length,
+    flagged: flagged.size,
+    toExclude: toExclude.length,
+  };
+
+  return { attempts, settleEarly, findings, notices, summary };
 }
 
 /** One `exclude`, caught on its own so a failure never stops the run. */

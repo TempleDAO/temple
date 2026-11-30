@@ -19,7 +19,7 @@ import {
   FLAGGED_ADDRESSES_INDEX_SCAN,
   productionFlaggedAddressesIndexContext,
 } from './flagged-addresses-index-store';
-import { FlagContext, FlagNotice, runFlag } from './run';
+import { FlagContext, FlagNotice, FlagSummary, runFlag } from './run';
 
 /**
  * Each run builds the production context, calls `runFlag`, and hands its
@@ -32,10 +32,18 @@ export function flagTask(deployment: ComplianceDeployment) {
       runTask(
         ctx,
         `flag:${deployment.name}`,
-        async () =>
-          runFlag(await productionFlagContext(ctx, deployment), {
-            maxFlagBatch: await compliance_max_flag_batch.requireValue(ctx),
-          }),
+        async () => {
+          const run = await runFlag(
+            await productionFlagContext(ctx, deployment),
+            { maxFlagBatch: await compliance_max_flag_batch.requireValue(ctx) }
+          );
+          const s = run.summary;
+          ctx.logger.info(summaryLine(deployment, s), {
+            ...s,
+            atBlock: Number(s.atBlock),
+          });
+          return run;
+        },
         (n) => noticeText(deployment, n)
       ),
   };
@@ -97,6 +105,18 @@ export function setFlaggedData(batch: readonly LCAddress[]): Hex {
     functionName: 'setFlagged',
     args: [batch, true],
   });
+}
+
+/** One line per run, quiet or not: what the run saw and decided. */
+function summaryLine(deployment: ComplianceDeployment, s: FlagSummary): string {
+  const sources = s.sources
+    .map((src) => `${src.id} ${src.listed} ${src.status}`)
+    .join(', ');
+  return (
+    `flag:${deployment.name} at block ${s.atBlock}: ` +
+    `Target set ${s.target} (${sources}; ${s.exempt} exempt), ` +
+    `${s.alreadyFlagged} Flagged, ${s.toFlag} to flag; index ${s.index}`
+  );
 }
 
 function noticeText(deployment: ComplianceDeployment, n: FlagNotice): string {

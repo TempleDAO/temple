@@ -93,6 +93,39 @@ test('flags the Target set that is not yet Flagged, and nothing else', async () 
   expect(ctx.sent).toEqual([[A, C]]);
 });
 
+test('the summary says what the run saw and decided, even with nothing to do', async () => {
+  const quiet = await runFlag(
+    deployment({
+      sources: [source('ofac-sdn', [A, B]), source('manual')],
+      exempt: { [C]: 'legal review' },
+      flagged: [A, B],
+      index: { complete: false },
+    }),
+    config
+  );
+  expect(quiet.summary).toEqual({
+    atBlock: HEAD,
+    sources: [
+      { id: 'ofac-sdn', status: 'fresh', listed: 2 },
+      { id: 'manual', status: 'absent', listed: 0 },
+    ],
+    exempt: 1,
+    target: 2,
+    alreadyFlagged: 2,
+    toFlag: 0,
+    index: 'backfilling',
+  });
+
+  const failing = deployment({ sources: [source('ofac-sdn', [A])] });
+  failing.readFlaggedAddressesIndex = async () => {
+    throw new Error('range too large');
+  };
+  expect((await runFlag(failing, config)).summary).toMatchObject({
+    toFlag: 1,
+    index: 'failing',
+  });
+});
+
 test('an Exemption keeps a Listed address out of the Target set', async () => {
   const ctx = deployment({
     sources: [source('ofac-sdn', [A, B])],

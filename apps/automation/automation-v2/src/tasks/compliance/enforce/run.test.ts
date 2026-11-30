@@ -111,6 +111,28 @@ function chain(opts: {
   return { context, sent };
 }
 
+test('the summary says what the run saw and decided', async () => {
+  const deposit1 = auction(1, 'Deposit');
+  const deposit2 = auction(2, 'Deposit');
+  const settled = auction(3, 'Settlement');
+  const { context } = chain({
+    auctions: [deposit1, deposit2, settled],
+    positions: [deposit(deposit1, ALICE), deposit(deposit2, BOB)],
+    flagged: [ALICE],
+  });
+
+  expect((await runEnforce(context, config)).summary).toEqual({
+    atBlock: 100n,
+    watermark: 90n,
+    auctions: { Deposit: 2, Settlement: 1 },
+    elsewhere: 0,
+    positions: 2,
+    flagChecked: 2,
+    flagged: 1,
+    toExclude: 1,
+  });
+});
+
 test('excludes a Flagged Depositor of an Auction in Deposit, with a Notice', async () => {
   const a = auction(1, 'Deposit');
   const { context, sent } = chain({
@@ -316,11 +338,12 @@ test('no isFlagged read when no account needs a flag check', async () => {
   );
 
   expect(flagReads).toBe(0);
-  expect(result).toEqual({
+  expect(result).toMatchObject({
     attempts: [],
     settleEarly: [],
     findings: [],
     notices: [],
+    summary: { flagChecked: 0, flagged: 0 },
   });
 });
 

@@ -110,6 +110,7 @@ The tuning variables are in [Configuration](#configuration).
 
 - **Findings** post to the defcon3 Discord thread, with the TSY ops tag. An opened Finding says what to do, reminds every 15 minutes while it stays open (`MissedExclusion` daily), and posts once more when it resolves. Every kind is listed in [Findings](#findings).
 - **Notices** (the Bot flagged a batch, excluded an account, or a Source's list changed) post to defcon5. Nobody needs to act.
+- **Logs**: every run logs one summary line, quiet or not, with the same numbers as JSON fields (`| json` in Grafana). Ingest: the transition, version, address count and how long ago the Snapshot was confirmed. Flag: the block, the Target set per Source, how many are Flagged and to flag, the index status. Enforce: the block, the Depositor index lag, Auctions by phase, Positions, Flagged Depositors and how many to exclude. A run that posts nothing while Findings are open also lists them.
 - **Task failures** post to `error_webhook_url`, with links to the task and its Grafana logs. A failing task fails on every run until it's fixed, and its Findings stay as they were.
 
 The Bot acts within about two minutes of a variable change: the Source's ingest task picks it up within a minute, and the flag task acts on it in the minute after. Exclusions follow within a few minutes of a flag.

@@ -6,6 +6,7 @@ import {
 } from '@mountainpath9/overlord-core';
 import { z } from 'zod';
 import { NotificationLevel, postDefconNotification } from '@/utils/discord';
+import { listUpTo } from '../shared';
 import { compliance_finding_reminder_secs } from '../variables';
 import {
   Finding,
@@ -129,6 +130,17 @@ export async function runWithFindings(
   ];
   for (const { f, log, text } of posts)
     await announce(ctx, owner, post, FINDING_KINDS[f.kind].level, log, text);
+  // Between reminders the logs still show what is waiting on a human.
+  const open = Object.values(next);
+  if (!posts.length && open.length)
+    ctx.logger.info(
+      `compliance ${owner}: ${open.length} open Finding(s), none due a reminder: ` +
+        listUpTo(
+          open.map((f) => `${f.kind}${f.key ? ` ${f.key}` : ''}`),
+          OPEN_LIST_MAX
+        ),
+      { open: open.length }
+    );
 
   await ctx.kvSet(findingsKey(owner), next);
   return posts.length ? taskSuccess() : result;
@@ -162,6 +174,9 @@ export async function reportRun<N>(
   if (errors.length === 1) throw errors[0];
   if (errors.length > 1) throw aggregate(errors);
 }
+
+/** Open Findings named in the quiet-run log line; the rest are counted. */
+const OPEN_LIST_MAX = 10;
 
 /** Several errors as one, its message joining theirs. */
 const aggregate = (errors: unknown[]) =>

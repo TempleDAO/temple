@@ -1,7 +1,7 @@
 import type { Json } from '@mountainpath9/overlord-core';
 import type { Hash } from 'viem';
 import type { Finding, PausedCheck } from '../attention';
-import type { SourceState } from '../ingest';
+import { SourceState } from '../ingest';
 import { CuratedList, type LCAddress } from '../shared';
 import type { FlaggedAddressesIndexRead } from './flagged-addresses-index';
 import { planFlags, TargetSet } from './plan';
@@ -77,6 +77,20 @@ export interface FlagRun {
    * posts the Notices and then fails the run with it.
    */
   sendFailure?: unknown;
+  summary: FlagSummary;
+}
+
+/** What a flag run saw and decided: the task logs it on every run. */
+export interface FlagSummary {
+  atBlock: bigint;
+  /** Each Source's status and how many addresses it lists (0 while Absent). */
+  sources: { id: string; status: SourceState['status']; listed: number }[];
+  exempt: number;
+  /** The Target set's size, how many of it were Flagged at `atBlock`, and the rest. */
+  target: number;
+  alreadyFlagged: number;
+  toFlag: number;
+  index: 'complete' | 'backfilling' | 'failing';
 }
 
 /**
@@ -117,6 +131,23 @@ export async function runFlag(
     planned.unbackedChecked,
     index.complete
   );
+  const summary: FlagSummary = {
+    atBlock,
+    sources: sources.map((s) => ({
+      id: s.id,
+      status: s.state.status,
+      listed: SourceState.snapshot(s.state)?.addresses.length ?? 0,
+    })),
+    exempt: target.exempt.length,
+    target: target.addresses.length,
+    alreadyFlagged: target.addresses.length - toFlag.length,
+    toFlag: toFlag.length,
+    index: indexRead.finding
+      ? 'failing'
+      : index.complete
+        ? 'complete'
+        : 'backfilling',
+  };
 
   const notices: FlagNotice[] = [];
   for (const batch of chunk(toFlag, config.maxFlagBatch)) {
@@ -124,7 +155,7 @@ export async function runFlag(
     try {
       txHash = await ctx.setFlagged(batch);
     } catch (e) {
-      return { findings, paused, notices, sendFailure: e };
+      return { findings, paused, notices, sendFailure: e, summary };
     }
     notices.push({
       kind: 'Flagged',
@@ -134,7 +165,7 @@ export async function runFlag(
     });
   }
 
-  return { findings, paused, notices };
+  return { findings, paused, notices, summary };
 }
 
 /**

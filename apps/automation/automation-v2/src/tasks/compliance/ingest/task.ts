@@ -1,9 +1,10 @@
 import type { TaskContext } from '@mountainpath9/overlord-core';
+import { assertNever } from '@/tlc/assert-never';
 import { runTask } from '../attention';
 import { listUpTo } from '../shared';
 import { IngestContext, runIngest } from './run';
 import type { ComplianceSource } from './sources';
-import type { SnapshotChange } from './state';
+import { SnapshotChange, SourceState } from './state';
 import { readSourceState, writeSourceState } from './store';
 
 /**
@@ -24,7 +25,13 @@ export function ingestTask(source: ComplianceSource) {
             limits: source.limits,
           });
           ctx.logger.info(
-            `${source.id}: ${run.previous.status} → ${run.next.status} (${run.event.kind})`
+            `${source.id}: ${run.previous.status} → ${run.next.status} (${run.event.kind}), ${snapshotLine(run.next, Date.now())}`,
+            {
+              status: run.next.status,
+              event: run.event.kind,
+              listed: SourceState.snapshot(run.next)?.addresses.length ?? 0,
+              version: SourceState.snapshot(run.next)?.version ?? null,
+            }
           );
           // Before any post: flag reads this Snapshot, and a Notice that
           // can't be posted must not hold it back. That Notice is lost.
@@ -52,6 +59,26 @@ function productionIngestContext(
     fetch: () => source.fetch(ctx),
     nowMs: () => Date.now(),
   };
+}
+
+/** The stored Snapshot at a glance: its version, size and last confirmation. */
+function snapshotLine(state: SourceState, nowMs: number): string {
+  switch (state.status) {
+    case 'absent':
+      return `no Snapshot${state.problem ? `: ${state.problem}` : ''}`;
+    case 'fresh':
+    case 'failing':
+    case 'rejected': {
+      const { version, addresses } = state.snapshot;
+      const ageSecs = Math.round((nowMs - state.confirmedAtMs) / 1000);
+      return (
+        `${version ? `version ${version}, ` : ''}${addresses.length} addresses, confirmed ${ageSecs}s ago` +
+        (state.status === 'fresh' ? '' : `: ${state.problem}`)
+      );
+    }
+    default:
+      return assertNever(state);
+  }
 }
 
 /** The Notice text a Snapshot change posts, for the Source described. */

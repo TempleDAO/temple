@@ -262,7 +262,31 @@ test('a stored Finding of an unknown kind is dropped with a warning, and the res
     expect.stringMatching(
       /^warn compliance flag:a: dropped stored Finding NoLongerAKind:x: kind: /
     ),
+    'info compliance flag:a: 1 open Finding(s), none due a reminder: SourceAbsent manual',
   ]);
+});
+
+test('a run that posts nothing logs what is still open, and nothing once all is resolved', async () => {
+  const { ctx, logged } = fakeContext();
+  const post = async () => true;
+  const reporting =
+    (...findings: Finding[]) =>
+    async (sink: FindingSink) => {
+      for (const f of findings) sink.report(f);
+      return taskSuccessSilent();
+    };
+
+  await runWithFindings(ctx, 'flag:a', post, reporting(absent));
+  logged.length = 0;
+  await runWithFindings(ctx, 'flag:a', post, reporting(absent));
+  expect(logged).toEqual([
+    'info compliance flag:a: 1 open Finding(s), none due a reminder: SourceAbsent manual',
+  ]);
+
+  await runWithFindings(ctx, 'flag:a', post, reporting()); // resolves
+  logged.length = 0;
+  await runWithFindings(ctx, 'flag:a', post, reporting());
+  expect(logged).toEqual([]);
 });
 
 /** In-memory KV, logs captured, reminders every 900 s. */
