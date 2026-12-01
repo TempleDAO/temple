@@ -360,6 +360,8 @@ const WishPanel = ({
           <select
             aria-label="Token to give"
             value={give}
+            // a new pair resets the form, so no switching mid-transaction
+            disabled={busy}
             onChange={(e) => setGive(e.target.value as Token)}
           >
             {gives.map((t) => (
@@ -372,6 +374,7 @@ const WishPanel = ({
           <select
             aria-label="Token to get"
             value={get}
+            disabled={busy}
             onChange={(e) => setGet(e.target.value as Token)}
           >
             {gets.map((t) => (
