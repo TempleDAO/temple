@@ -264,6 +264,10 @@ const env: Environment = {
         name: 'Epoch 34a',
         address: '0x243E134CC72d695c5C9762A425dd367c36580D88',
       },
+      {
+        name: 'Epoch 34b',
+        address: '0xE84cF57a8549Ebf3011B416CcEb0A45De81B05FC',
+      },
     ],
     temple: '0x470ebf5f030ed85fc1ed4c2d36b9dd02e77cf1b7',
     templegold: '0x0E7B53dDe30754A94D4B10C9CdCaCA1C749ECd1b',
