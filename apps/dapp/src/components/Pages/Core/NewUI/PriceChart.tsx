@@ -38,6 +38,11 @@ const tooltipValuesFormatter = (value: number, name: string) => [
   name,
 ];
 
+// The default LineChart tick formatter prints raw floats for values < 1000,
+// which overflow the y-axis width for prices like 1.0234300783...
+const yTickFormatter = (value: number | string) =>
+  `$${Number(value).toFixed(3)}`;
+
 const yDomain: AxisDomain = ([dataMin, dataMax]) => [
   dataMin - dataMin * 0.01,
   dataMax + dataMax * 0.01,
@@ -75,6 +80,7 @@ export const TemplePriceChart = () => {
           { series: 'tpiUSD', color: theme.palette.light },
         ]}
         xTickFormatter={tickFormatters[selectedInterval]}
+        yTickFormatter={yTickFormatter}
         tooltipLabelFormatter={tooltipLabelFormatters[selectedInterval]}
         yDomain={yDomain}
         legendFormatter={(name) =>
