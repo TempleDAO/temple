@@ -37,7 +37,8 @@ export const DEFAULT_SETTINGS = {
         RESCUER: "0x7Ab8375c4F1167b92a1fD649Bc2f5e8E6aa7d4c4",
         FLAGGER: "0xC785695710292c042a2de8A0Ba16F3a054cC2eAD",
         AUCTION: {
-            // Buffer above the on-chain one-day minimum for transaction inclusion.
+            // Five minutes gives a buffer above the testnet mock's 60-second minimum start delay.
+            // This start delay is incompatible with the production implementation's one-day minimum.
             START_DELAY: 60 * 5,
             DEPOSIT_DURATION: 60 * 60 * 48,
             FULFILLMENT_DURATION: 60 * 60,

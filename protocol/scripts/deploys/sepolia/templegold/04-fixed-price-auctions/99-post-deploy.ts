@@ -76,7 +76,7 @@ async function updateImplementation({ owner, ADDRS }: DeployContext) {
     throw new Error('Set GRANARY.FIXED_PRICE_AUCTION_IMPLEMENTATION to the new deployed address');
   }
   const target = implementationAddress.toLowerCase();
-  await checkImplementationCompatibility(owner, ADDRS );
+  await checkImplementationCompatibility(owner, ADDRS);
   if ((await factory.implementation()).toLowerCase() === target) {
     console.log('Configured implementation is already active');
     return;
@@ -104,10 +104,7 @@ async function updateImplementation({ owner, ADDRS }: DeployContext) {
 
 
 /** Catch an incorrect implementation address or config encoding before sending a transaction. */
-async function checkImplementationCompatibility(
-  owner: ethers.Signer,
-  ADDRS: DeployContext['ADDRS']
-) {
+async function checkImplementationCompatibility(owner: ethers.Signer, ADDRS: DeployContext['ADDRS']) {
   const address = ADDRS.GRANARY.FIXED_PRICE_AUCTION_IMPLEMENTATION;
   if (await owner.provider!.getCode(address) === '0x') {
     throw new Error('Configured implementation has no deployed code');
@@ -141,7 +138,12 @@ async function checkImplementationCompatibility(
   if (encoded.toLowerCase() !== expected.toLowerCase()) {
     throw new Error('Configured implementation returned an unexpected auction config encoding');
   }
-  // This checks the encoding interface, not initialize behavior, timing constants or contract safety.
+  const minStartDelay = await implementation.MIN_DEPOSIT_START_DELAY();
+  const minWindow = await implementation.MIN_DEPOSIT_WINDOW();
+  if (minStartDelay.gt(settings.START_DELAY) || minWindow.gt(settings.DEPOSIT_DURATION)) {
+    throw new Error(`Implementation minimums (start ${minStartDelay}s, window ${minWindow}s) reject GRANARY.AUCTION settings`);
+  }
+  // Keep a start-delay buffer for mining; these checks do not prove full initialization or contract safety.
 }
 
 

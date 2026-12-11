@@ -68,10 +68,16 @@ mint/burn, 18 decimals and 100,000 initial tokens for the deployer, not producti
 Skip this deployment if reusing an existing suitable test token.
 
 Review the pair and settings in `06-create-auction.ts` and `GRANARY.AUCTION` first.
-The example sells existing test TEMPLE for test USDS at 4 USDS per TEMPLE, with a
-1 TEMPLE minimum. Read `START_DELAY`, `DEPOSIT_DURATION` and
+Bidders deposit test TEMPLE and receive test USDS at 4 USDS per TEMPLE, with a
+1 TEMPLE minimum. The funder supplies USDS; the proceeds recipient receives filled TEMPLE. Read `START_DELAY`, `DEPOSIT_DURATION` and
 `FULFILLMENT_DURATION` in `default-settings.ts` for the current test schedule. These settings require the testnet implementation with reduced
-minimum timing windows. The deployer is the proceeds recipient and the default funder. Set `FPA_TEST_FUNDER` to a different public address when creating an auction for automatic funding; this does not change existing auctions.
+minimum timing windows. The deployer is the proceeds recipient and the default funder.
+Set `FPA_TEST_FUNDER` to a different controlled address before creating an auction
+if needed; this does not change existing auctions or start automatic funding.
+The configured funder must hold USDS, approve the auction to spend it, and call
+`fund(amount)` during Fulfillment. A separately started automation runner can perform
+those actions; simply setting the address does not. Without funding, bidders receive
+no fill and can claim their bid-token refunds after settlement.
 
 **Existing factory prerequisite:** before step 06, complete the executor proposal and
 rescuer acceptance in [Updating the Sepolia implementation](#updating-the-sepolia-implementation).
@@ -93,10 +99,12 @@ bidder balances and allowances separately.
 Deploy the testnet implementation using `01-fixed-price-auction-implementation.ts`
 and save its address in `GRANARY.FIXED_PRICE_AUCTION_IMPLEMENTATION`. Keep the existing
 factory address. Before proposal and acceptance, the update action checks for deployed
-code and verifies that `encodeConfig` returns the expected encoding. This is a basic
-interface check, not proof that initialization, timing constants or other behavior
-are correct. Verify the intended testnet implementation and its timing constants
-separately. Production constants must remain unchanged.
+code, verifies that `encodeConfig` returns the expected encoding, and checks that
+`START_DELAY` and `DEPOSIT_DURATION` meet the implementation's minimums. Equality
+passes these comparisons, but leave a buffer above the minimum start delay because
+creation is mined after the timestamp used to build the config. These checks do not
+prove full initialization or contract safety, and do not validate claim-pause expiry.
+Production constants must remain unchanged.
 
 Run the same command first with the factory executor, then with the factory rescuer:
 
@@ -194,3 +202,17 @@ skip auctions. A later start produces only a partial inventory, explicitly ident
 by the exported range. Keep generated exports outside the repository; factory events
 and the indexer remain the auction registry. No per-auction address entries are added
 to `sepolia.ts` or `deploymentArgs`.
+
+## Keep the testnet mock aligned with production
+
+Run from `protocol/`:
+
+```sh
+node scripts/check-fpa-mock.cjs
+```
+
+The Protocol Tests workflow runs the same check. It compares the production contract
+and testnet mock, permitting only the explicit header/name differences and the three
+approved timing substitutions. Any other difference fails, so logic fixes must reach
+both files. Changing the approved timing values requires updating the check too.
+This is a source comparison, not a replacement for contract tests or bytecode review.
