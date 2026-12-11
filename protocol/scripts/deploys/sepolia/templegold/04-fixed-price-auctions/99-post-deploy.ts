@@ -8,6 +8,7 @@ import {
 import { DEFAULT_SETTINGS } from '../default-settings';
 import { DeployContext, getDeployContext } from '../deploy-context';
 
+/** Run only the explicitly selected setup or implementation-update action. */
 async function main() {
   const context = await getDeployContext(__dirname);
 
@@ -23,6 +24,7 @@ async function main() {
   throw new Error('POST_DEPLOY_ACTION must be setup or update-implementation');
 }
 
+/** Authorize this clone for TGLD transfers when either side of its pair uses TGLD. */
 async function authorizeTgldAuction({ owner, ADDRS }: DeployContext) {
   const auctionAddress = ADDRS.GRANARY.FIXED_PRICE_AUCTION;
   const factory = FixedPriceAuctionFactory__factory.connect(ADDRS.GRANARY.FIXED_PRICE_AUCTION_FACTORY, owner);
@@ -52,6 +54,7 @@ async function authorizeTgldAuction({ owner, ADDRS }: DeployContext) {
   await mine(templeGold.authorizeContract(auctionAddress, true));
 }
 
+/** Grant the configured Overlord signer access to the auction’s current compliance list. */
 async function setFlagger({ owner, ADDRS }: DeployContext) {
   const flagger = DEFAULT_SETTINGS.GRANARY.FLAGGER;
   if (!ethers.utils.isAddress(flagger) || flagger === ethers.constants.AddressZero) {
@@ -65,6 +68,7 @@ async function setFlagger({ owner, ADDRS }: DeployContext) {
   await mine(compliance.setFlagger(flagger, true));
 }
 
+/** Probe the target before either signer proposes or accepts an implementation update. */
 async function updateImplementation({ owner, ADDRS }: DeployContext) {
   const factory = FixedPriceAuctionFactory__factory.connect(ADDRS.GRANARY.FIXED_PRICE_AUCTION_FACTORY, owner);
   const implementationAddress = ADDRS.GRANARY.FIXED_PRICE_AUCTION_IMPLEMENTATION;
@@ -72,12 +76,11 @@ async function updateImplementation({ owner, ADDRS }: DeployContext) {
     throw new Error('Set GRANARY.FIXED_PRICE_AUCTION_IMPLEMENTATION to the new deployed address');
   }
   const target = implementationAddress.toLowerCase();
+  await checkImplementationCompatibility(owner, ADDRS );
   if ((await factory.implementation()).toLowerCase() === target) {
     console.log('Configured implementation is already active');
     return;
   }
-
-  const implementation = FixedPriceAuction__factory.connect(implementationAddress, owner);
 
   const signer = (await owner.getAddress()).toLowerCase();
   if ((await factory.proposedImplementation()).toLowerCase() !== target) {
@@ -97,6 +100,48 @@ async function updateImplementation({ owner, ADDRS }: DeployContext) {
     throw new Error('Factory implementation was not updated to the configured address');
   }
   console.log('Active implementation:', implementationAddress);
+}
+
+
+/** Catch an incorrect implementation address or config encoding before sending a transaction. */
+async function checkImplementationCompatibility(
+  owner: ethers.Signer,
+  ADDRS: DeployContext['ADDRS']
+) {
+  const address = ADDRS.GRANARY.FIXED_PRICE_AUCTION_IMPLEMENTATION;
+  if (await owner.provider!.getCode(address) === '0x') {
+    throw new Error('Configured implementation has no deployed code');
+  }
+  const implementation = FixedPriceAuction__factory.connect(address, owner);
+  const ownerAddress = await owner.getAddress();
+  const block = await owner.provider!.getBlock('latest');
+  const settings = DEFAULT_SETTINGS.GRANARY.AUCTION;
+  const depositStart = block.timestamp + settings.START_DELAY;
+  const depositEnd = depositStart + settings.DEPOSIT_DURATION;
+  const config = {
+    bidToken: ADDRS.CORE.TEMPLE_TOKEN,
+    fillToken: ADDRS.EXTERNAL.SKY.USDS,
+    price: settings.PRICE,
+    depositStart,
+    depositEnd,
+    fulfillmentEnd: depositEnd + settings.FULFILLMENT_DURATION,
+    minDeposit: settings.MIN_DEPOSIT,
+    funder: ownerAddress,
+    proceedsRecipient: ownerAddress,
+    complianceCheck: ADDRS.GRANARY.COMPLIANCE_CHECK,
+  };
+  let encoded: string;
+  try {
+    encoded = await implementation.callStatic.encodeConfig(config);
+  } catch {
+    throw new Error('Configured implementation does not support the expected encodeConfig call');
+  }
+  const parameter = implementation.interface.getFunction('encodeConfig').inputs[0];
+  const expected = ethers.utils.defaultAbiCoder.encode([parameter], [config]);
+  if (encoded.toLowerCase() !== expected.toLowerCase()) {
+    throw new Error('Configured implementation returned an unexpected auction config encoding');
+  }
+  // This checks the encoding interface, not initialize behavior, timing constants or contract safety.
 }
 
 

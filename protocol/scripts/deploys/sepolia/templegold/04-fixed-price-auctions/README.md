@@ -69,9 +69,15 @@ Skip this deployment if reusing an existing suitable test token.
 
 Review the pair and settings in `06-create-auction.ts` and `GRANARY.AUCTION` first.
 The example sells existing test TEMPLE for test USDS at 4 USDS per TEMPLE, with a
-1 TEMPLE minimum, a five-minute lead, a four-hour deposit window and a one-hour
-fulfillment window. These settings require the testnet implementation with reduced
+1 TEMPLE minimum. Read `START_DELAY`, `DEPOSIT_DURATION` and
+`FULFILLMENT_DURATION` in `default-settings.ts` for the current test schedule. These settings require the testnet implementation with reduced
 minimum timing windows. The deployer is the proceeds recipient and the default funder. Set `FPA_TEST_FUNDER` to a different public address when creating an auction for automatic funding; this does not change existing auctions.
+
+**Existing factory prerequisite:** before step 06, complete the executor proposal and
+rescuer acceptance in [Updating the Sepolia implementation](#updating-the-sepolia-implementation).
+Confirm `factory.implementation()` matches the intended testnet implementation.
+Changing the address config or deploying an implementation alone does not update the
+factory. Short test schedules will revert against the production implementation.
 
 ```sh
 yarn hh-run sepolia scripts/deploys/sepolia/templegold/04-fixed-price-auctions/06-create-auction.ts
@@ -86,9 +92,11 @@ bidder balances and allowances separately.
 
 Deploy the testnet implementation using `01-fixed-price-auction-implementation.ts`
 and save its address in `GRANARY.FIXED_PRICE_AUCTION_IMPLEMENTATION`. Keep the existing
-factory address. The update action checks for timing constants of 60 seconds minimum
-lead, 300 seconds minimum Deposit window and 600 seconds claim pause expiry.
-Production constants must remain unchanged.
+factory address. Before proposal and acceptance, the update action checks for deployed
+code and verifies that `encodeConfig` returns the expected encoding. This is a basic
+interface check, not proof that initialization, timing constants or other behavior
+are correct. Verify the intended testnet implementation and its timing constants
+separately. Production constants must remain unchanged.
 
 Run the same command first with the factory executor, then with the factory rescuer:
 
@@ -107,7 +115,7 @@ auction is required yet. Create a new auction afterwards; existing clones are un
 `setFlagger`. Save the auction address and configure `GRANARY.FLAGGER` first.
 
 ```sh
-yarn hh-run sepolia scripts/deploys/sepolia/templegold/04-fixed-price-auctions/99-post-deploy.ts
+POST_DEPLOY_ACTION=setup yarn hh-run sepolia scripts/deploys/sepolia/templegold/04-fixed-price-auctions/99-post-deploy.ts
 ```
 
 TGLD authorization skips non-TGLD pairs and already-authorized auctions. If testing
