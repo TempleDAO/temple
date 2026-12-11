@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS = {
         AUCTION: {
             // Buffer above the on-chain one-day minimum for transaction inclusion.
             START_DELAY: 60 * 5,
-            DEPOSIT_DURATION: 60 * 60 * 4,
+            DEPOSIT_DURATION: 60 * 60 * 48,
             FULFILLMENT_DURATION: 60 * 60,
             PRICE: ethers.utils.parseUnits("4", 18),
             MIN_DEPOSIT: ethers.utils.parseUnits("1", 18),

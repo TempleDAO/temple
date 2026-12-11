@@ -1,6 +1,9 @@
 # Sepolia FPA deployment scripts
 
-Prepared against `fpa-frozen-inputs` at `9239f7dae0b6247d6611d8f54f78b576ef32b2f6`.
+Deploy and configure the Granary contracts on Ethereum Sepolia using the repository's
+existing TypeChain factories and deployment helpers. Existing deployment addresses
+are recorded in `../contract-addresses/sepolia.ts`; rerunning a deployment script
+creates a new contract.
 
 ## Before running
 
@@ -66,9 +69,9 @@ Skip this deployment if reusing an existing suitable test token.
 
 Review the pair and settings in `06-create-auction.ts` and `GRANARY.AUCTION` first.
 The example sells existing test TEMPLE for test USDS at 4 USDS per TEMPLE, with a
-1 TEMPLE minimum, a 25-hour lead, a one-day deposit window and a one-day fulfillment
-window. The extra lead hour allows transaction inclusion above the on-chain one-day
-minimum. The deployer is both funder and proceeds recipient.
+1 TEMPLE minimum, a five-minute lead, a four-hour deposit window and a one-hour
+fulfillment window. These settings require the testnet implementation with reduced
+minimum timing windows. The deployer is the proceeds recipient and the default funder. Set `FPA_TEST_FUNDER` to a different public address when creating an auction for automatic funding; this does not change existing auctions.
 
 ```sh
 yarn hh-run sepolia scripts/deploys/sepolia/templegold/04-fixed-price-auctions/06-create-auction.ts
@@ -78,6 +81,25 @@ Save the emitted address in `GRANARY.FIXED_PRICE_AUCTION`. Each execution create
 a new auction; it does not update an existing auction. Creation does not deposit or
 fund tokens. Funding is permitted only after the deposit window ends. Confirm test
 bidder balances and allowances separately.
+
+## Updating the Sepolia implementation
+
+Deploy the testnet implementation using `01-fixed-price-auction-implementation.ts`
+and save its address in `GRANARY.FIXED_PRICE_AUCTION_IMPLEMENTATION`. Keep the existing
+factory address. The update action checks for timing constants of 60 seconds minimum
+lead, 300 seconds minimum Deposit window and 600 seconds claim pause expiry.
+Production constants must remain unchanged.
+
+Run the same command first with the factory executor, then with the factory rescuer:
+
+```sh
+POST_DEPLOY_ACTION=update-implementation yarn hh-run sepolia scripts/deploys/sepolia/templegold/04-fixed-price-auctions/99-post-deploy.ts
+```
+
+The executor proposes the configured address; the rescuer accepts it on the second
+run. A matching pending proposal is reused and an already active implementation is
+skipped. The action does not run auction authorization or flagger setup, so no new
+auction is required yet. Create a new auction afterwards; existing clones are unchanged.
 
 ## TGLD authorization and flagger setup
 
@@ -101,7 +123,9 @@ Existing TGLD ownership and balances still need checking; these scripts do not m
 or bridge TGLD.
 
 Flagger setup reads the configured auction's current `complianceCheck` and grants
-`setFlagged` authority on that list to the test Overlord.
+`setFlagged` authority on that list to the test Overlord. It does not flag
+any bidder. Exclusion still needs a separate call on each relevant auction. The two
+setup transactions are separate, not atomic.
 
 ## Indexer and verification handoff
 
@@ -117,3 +141,48 @@ clone is created by the factory, not by a standalone Solidity constructor deploy
 Run `yarn hardhat compile` and the repository's TypeScript check before using these
 scripts. Confirm the configured addresses, roles and auction terms before sending
 transactions.
+
+## List all factory-created auctions
+
+`list-auctions.ts` reads `AuctionCreated` events and prints the directional pair,
+full auction address and creation block. It uses a provider only: no signing key,
+token approval, gas or transaction is needed. Run directly through Hardhat to avoid
+the `hh-run` signing-key prompt:
+
+```sh
+yarn hardhat run --network sepolia scripts/deploys/sepolia/templegold/04-fixed-price-auctions/list-auctions.ts
+```
+
+Optional JSON export (choose a new output filename; existing files are not overwritten):
+
+```sh
+FPA_AUCTIONS_OUTPUT=/tmp/sepolia-auctions.json \
+yarn hardhat run --network sepolia scripts/deploys/sepolia/templegold/04-fixed-price-auctions/list-auctions.ts
+```
+
+The export contains the chain/factory, scan range, each auction and implementation,
+creation transaction/block, raw encoded configuration and decoded creation terms.
+Amounts and timestamps are strings to preserve precision. The configuration is from
+creation, not a live snapshot: compliance pointers, roles and auction outcomes may
+have changed. TEMPLE/USDS/TGLD labels come from the local address config; unknown
+tokens display as addresses, without fetching untrusted metadata. USDS (test) is
+an alias for the configured test token, which may report DAI on-chain.
+
+Defaults: configured Sepolia factory, its original deployment block `12023418`,
+10,000-block chunks, and an end block 12 blocks behind the current head. Overrides:
+
+| Variable | Purpose |
+|---|---|
+| `FPA_AUCTIONS_FACTORY` | Factory address; a different factory requires an explicit start block. |
+| `FPA_AUCTIONS_FROM_BLOCK` | Deployment block, or a later start for a deliberately partial inventory. |
+| `FPA_AUCTIONS_TO_BLOCK` | Optional scan end, subject to confirmation depth. |
+| `FPA_AUCTIONS_CONFIRMATIONS` | Confirmation depth; default 12, use 0 to include the latest block. |
+| `FPA_AUCTIONS_CHUNK_SIZE` | RPC log-query range; reduce if the provider limits it. |
+| `FPA_AUCTIONS_OUTPUT` | Optional JSON output path. |
+
+Use an RPC that retains event history back to the requested start. A pruned-history
+or log-query failure stops the script without writing an export; it does not silently
+skip auctions. A later start produces only a partial inventory, explicitly identified
+by the exported range. Keep generated exports outside the repository; factory events
+and the indexer remain the auction registry. No per-auction address entries are added
+to `sepolia.ts` or `deploymentArgs`.
