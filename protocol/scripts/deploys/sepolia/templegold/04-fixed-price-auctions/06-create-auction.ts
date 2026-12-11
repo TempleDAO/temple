@@ -1,5 +1,5 @@
 import '@nomiclabs/hardhat-ethers';
-import { ContractTransaction } from 'ethers';
+import { ContractTransaction, ethers } from 'ethers';
 import { FixedPriceAuction__factory, FixedPriceAuctionFactory__factory } from '../../../../../typechain';
 import {
   mine,
@@ -11,6 +11,10 @@ import { getDeployContext } from '../deploy-context';
 async function main() {
   const { owner, ADDRS } = await getDeployContext(__dirname);
   const ownerAddress = await owner.getAddress();
+  const funder = process.env.FPA_TEST_FUNDER || ownerAddress;
+  if (!ethers.utils.isAddress(funder) || funder === ethers.constants.AddressZero) {
+    throw new Error('FPA_TEST_FUNDER must be a valid nonzero address');
+  }
   const factory = FixedPriceAuctionFactory__factory.connect(ADDRS.GRANARY.FIXED_PRICE_AUCTION_FACTORY, owner);
   const implementation = FixedPriceAuction__factory.connect(await factory.implementation(), owner);
   const block = await owner.provider!.getBlock('latest');
@@ -26,7 +30,7 @@ async function main() {
     depositEnd,
     fulfillmentEnd: depositEnd + settings.FULFILLMENT_DURATION,
     minDeposit: settings.MIN_DEPOSIT,
-    funder: ownerAddress,
+    funder: funder,
     proceedsRecipient: ownerAddress,
     complianceCheck: ADDRS.GRANARY.COMPLIANCE_CHECK,
   };
