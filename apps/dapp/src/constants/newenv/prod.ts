@@ -271,29 +271,29 @@ const TGLD_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
   contractFactory: SpiceAuction__factory,
 };
 
-// TODO(granary): Temple Granary (PR #1312) isn't deployed on mainnet yet.
-// Zero addresses until it is; the Granary shows no auctions meanwhile.
+// Temple Granary. The factory was deployed at block 26618253.
 const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_MAINNET: ContractConfig<IFixedPriceAuctionFactory> =
   {
     chainId: ETH_MAINNET.id,
-    address: '0x0000000000000000000000000000000000000000',
+    address: '0xe6327BEa2966CeE72b24C79Cd90FFBf01A61e8Cc',
     contractFactory: IFixedPriceAuctionFactory__factory,
   };
 
 const WISHING_WELL_ON_ETH_MAINNET: ContractConfig<IWishingWell> = {
   chainId: ETH_MAINNET.id,
-  address: '0x0000000000000000000000000000000000000000',
+  address: '0x4b410e5Dc4823B24301038E1bAe9b7B1204F6608',
   contractFactory: IWishingWell__factory,
 };
 
 const COMPLIANCE_CHECK_ON_ETH_MAINNET: ContractConfig<IComplianceCheck> = {
   chainId: ETH_MAINNET.id,
-  address: '0x0000000000000000000000000000000000000000',
+  address: '0x61cbFb1ADEdb092abd26042f3762D664aba1490d',
   contractFactory: IComplianceCheck__factory,
 };
 
-// TODO(granary): the mainnet Granary indexer isn't deployed yet.
-const GRANARY_SUBGRAPH_URL_ON_ETH_MAINNET = '';
+// The Granary indexer: the Spice Bazaar subgraph.
+const GRANARY_SUBGRAPH_URL_ON_ETH_MAINNET =
+  'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-mainnet/prod06/gn';
 
 const prodEnv: AppConfig = {
   chains: [ETH_MAINNET, BERACHAIN_MAINNET],
