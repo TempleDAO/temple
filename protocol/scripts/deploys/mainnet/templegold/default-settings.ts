@@ -12,10 +12,10 @@ export const DEFAULT_SETTINGS = {
         FLAGGER: "0xf1795d2bda06c37517a32e597abe49026bc5a050",
         AUCTION: {
             // Unix seconds in UTC. Pending confirmation, No automatic start-time calculation.
-            DEPOSIT_START: 0,
-            DEPOSIT_END: 0,
-            FULFILLMENT_END: 0,
-            MIN_DEPOSIT_TGLD: "",
+            DEPOSIT_START: 1797318000,
+            DEPOSIT_END: 1797922800,
+            FULFILLMENT_END: 1798095600,
+            MIN_DEPOSIT_TGLD: "10",
             // All TGLD auctions use this price. Price scaling is always 18 decimals.
             PRICE: ethers.utils.parseUnits("0.0466", 18),
             // 1mm 
