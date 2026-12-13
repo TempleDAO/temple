@@ -8,6 +8,8 @@
 // whole-token decimals.
 
 const PAGE = 1000;
+// a stalled request fails rather than holding up the screen or a write's wait
+const REQUEST_TIMEOUT_MS = 20_000;
 
 export type RawToken = { id: string; symbol: string; decimals: number };
 
@@ -125,6 +127,8 @@ export const createIndexer = (url: string) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: q, variables }),
+      // covers reading the body too
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!res.ok)
       throw new Error(`Granary indexer ${label}: HTTP ${res.status}`);

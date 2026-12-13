@@ -237,15 +237,19 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     queryFn: () => source.getIndexerStatus(),
     ...indexerOpts,
   });
+  // indexed too, so they poll: they catch up after a write the indexer was
+  // slow to reach, and after settlements
   const positions = useQuery({
     queryKey: granaryKeys.positions(account),
     queryFn: () => source.getPositions(account as string),
     ...accountOpts,
+    refetchInterval: INDEXER_POLL_MS,
   });
   const wishes = useQuery({
     queryKey: granaryKeys.wishes(account),
     queryFn: () => source.getWishes(account as string),
     ...accountOpts,
+    refetchInterval: INDEXER_POLL_MS,
   });
   // getAuctions adds each auction's tokens to the balance reads, so wait for
   // it, and read again when the auctions bring a new token

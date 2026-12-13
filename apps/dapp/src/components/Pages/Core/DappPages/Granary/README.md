@@ -4,7 +4,7 @@ The Temple Gold section built on FixedPriceAuction and WishingWell (PR #1312, br
 
 ## Where it lives
 
-It's a separate route, `/dapp/granary`, so the live Spice Bazaar at `/dapp/spice` is unchanged until the team switches over. The routes are declared in `src/main.tsx`; there is no side-nav entry yet.
+It's a separate route, `/dapp/granary`, so the live Spice Bazaar at `/dapp/spice` is unchanged until the team switches over. The routes are declared in `src/main.tsx`, and the side nav's Granary entry links to it.
 
 | Screen                   | Route                                           |
 | ------------------------ | ----------------------------------------------- |
@@ -41,9 +41,9 @@ screens → data/hooks.ts → providers/GranaryProvider.tsx → GranaryDataSourc
 
 `constants/newenv/{test,prod}.ts`, under `granary`:
 
-- `factory`, `wishingWell`, `complianceCheck`: the deployed contracts. Zero addresses on prod until it's deployed.
-- `wishTokens`: the tokens the wish screen offers, as any give → get pair.
-- `subgraphUrl`: the Granary indexer. Empty on prod for now, so prod shows no auctions.
+- `factory`, `wishingWell`, `complianceCheck`: the deployed contracts. A zero address means not deployed.
+- `wishTokens`: the tokens the wish screen offers. The pairs it accepts are `WISH_PAIRS` in `screens/Wish.tsx`; other pairs show as unsupported.
+- `subgraphUrl`: the Granary indexer. Empty means none, and no auctions show.
 
 ## Contract mapping
 
@@ -70,7 +70,7 @@ ABIs for the dapp's typechain are in `apps/dapp/abi/contracts/interfaces/templeg
 
 - **Buckets.** Wish demand is per pair; the docs' buckets (e.g. USDS + USDC as one "stables" side) aren't configured.
 - **Flagged wishers.** Demand still counts wishes from flagged accounts; screening them needs the indexer's design B.
-- **Indexer lag.** After a write the app waits up to 90s for the indexer, then refreshes anyway.
+- **Indexer lag.** After a write the app waits about 90s at most for the indexer (each indexer request times out after 20s), then refreshes anyway. Positions and wishes poll every minute, so they catch up later.
 
 ## Flags
 
@@ -82,6 +82,4 @@ My Activity → Spice Bazaar (past) embeds the existing `MyActivityTGLD` and `My
 
 ## Not done yet
 
-- Phone layouts.
-- The mainnet deployment and indexer.
 - Redirecting `/dapp/spice/bid` and `/dapp/spice/spend`, and moving the nav entry, at switch-over.

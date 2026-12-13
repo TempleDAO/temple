@@ -36,7 +36,9 @@ export interface GranaryDataSource {
   // isFlagged() reverts counts as flagging it.
   getFlaggedLists(account: string, lists: string[]): Promise<string[]>;
 
-  /* ---------- writes: each resolves once mined and indexed ---------- */
+  /* ---------- writes: each resolves once mined ---------- */
+  // Indexed writes also wait for the indexer to reach their block, for up to
+  // about 90s; past that they resolve anyway, so indexed reads may lag.
   // FixedPriceAuction.deposit(amount), after ensuring the bid token allowance
   deposit(
     account: string,

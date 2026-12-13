@@ -19,7 +19,7 @@ import {
   usePair,
   usePairAuctions,
 } from '../data/hooks';
-import { Btn, C, clickable, Moon, Note, Price, Row, Seg, Stack } from '../ui';
+import { C, clickable, Moon, Note, Price, Row, Seg, Stack } from '../ui';
 import { paths } from '../paths';
 import { PageHead } from './common';
 
@@ -140,11 +140,8 @@ export const PairHistory = () => {
       </TableScroll>
       <Row>
         <Note>
-          Showing {rows.length} of {rows.length} · newest first · 20 per page
+          Showing {rows.length} of {auctions.length} · newest first
         </Note>
-        <Btn $ghost disabled>
-          Older auctions
-        </Btn>
       </Row>
     </Stack>
   );

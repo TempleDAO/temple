@@ -49,7 +49,8 @@ export type GranaryConfig = {
   factory: ContractConfig<Contract>;
   wishingWell: ContractConfig<Contract>;
   complianceCheck: ContractConfig<Contract>;
-  // Tokens the wish screen offers: any give → get pair of two of them.
+  // Tokens the wish screen offers. Which give → get pairs it accepts is the
+  // WISH_PAIRS list in Granary/screens/Wish.tsx.
   wishTokens: TokenConfig[];
   // the Granary indexer (the Spice Bazaar subgraph, v0.6.1+); empty = none yet
   subgraphUrl: string;

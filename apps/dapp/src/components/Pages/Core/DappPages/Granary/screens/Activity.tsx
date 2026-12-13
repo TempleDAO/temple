@@ -166,6 +166,17 @@ const WishRow = ({ w }: { w: Wish }) => {
   );
   const soon = +w.expiresAt - +now < 7 * 864e5;
   const extendTo = addDays(wall, EXTEND_DAYS);
+  // Extend and Remove both rewrite this wish: one transaction at a time
+  const [busy, setBusy] = useState(false);
+  const once = (tx: () => Promise<boolean>) => async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await tx();
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <ListRow>
       <Coin />
@@ -198,14 +209,15 @@ const WishRow = ({ w }: { w: Wish }) => {
           // wish() again with a new expiry: now + the duration
           <TxBtn
             $ghost
-            onClick={async () => {
-              await setWish({
+            disabled={busy}
+            onClick={once(() =>
+              setWish({
                 give: w.give,
                 get: w.get,
                 amount: plain(w.amount),
                 durationDays: EXTEND_DAYS,
-              });
-            }}
+              })
+            )}
           >
             Extend to {fmtDay(extendTo)}
           </TxBtn>
@@ -217,9 +229,8 @@ const WishRow = ({ w }: { w: Wish }) => {
         <TxBtn
           $ghost
           aria-label={`Remove wish ${w.give} → ${w.get}`}
-          onClick={async () => {
-            await revokeWish(w);
-          }}
+          disabled={busy}
+          onClick={once(() => revokeWish(w))}
         >
           Remove
         </TxBtn>

@@ -310,7 +310,10 @@ export const createLiveSource = ({
     if (!indexer) throw new Error('No Granary indexer configured');
     if (fresh || !meta || Date.now() - meta.at > META_TTL_MS) {
       const value = indexer.meta();
-      value.catch(() => (meta = undefined));
+      // a failed read clears its own pin, not a newer one
+      value.catch(() => {
+        if (meta?.value === value) meta = undefined;
+      });
       meta = { at: Date.now(), value };
     }
     return meta.value;
@@ -429,7 +432,20 @@ export const createLiveSource = ({
       const signer = await getWallet().getSigner();
       receipt = await estimateAndMine(signer, await build(signer));
     } catch (err) {
-      throw toGranaryError(err);
+      // sped up in the wallet: ethers rejects with the new transaction's
+      // receipt, which mined the same call
+      const e = err as {
+        code?: string;
+        reason?: string;
+        receipt?: Awaited<ReturnType<typeof estimateAndMine>>;
+      };
+      if (
+        e.code === 'TRANSACTION_REPLACED' &&
+        e.reason === 'repriced' &&
+        e.receipt?.status === 1
+      )
+        receipt = e.receipt;
+      else throw toGranaryError(err);
     }
     if (indexed) await waitForIndexed(receipt.blockNumber);
     return { hash: receipt.transactionHash, blockNumber: receipt.blockNumber };
@@ -598,11 +614,14 @@ export const createLiveSource = ({
         fpa.claimable(account),
         fpa.deposits(account),
       ]);
-      if (c.fill.isZero() && c.refund.isZero()) return null;
+      // by position: ethers results are arrays, so the `fill` name is taken
+      // by Array.prototype.fill and c.fill isn't the amount
+      const [fill, refund] = c;
+      if (fill.isZero() && refund.isZero()) return null;
       return {
-        filledBid: fromUnits(deposit.sub(c.refund), t.bid.decimals),
-        fill: fromUnits(c.fill, t.fill.decimals),
-        refund: fromUnits(c.refund, t.bid.decimals),
+        filledBid: fromUnits(deposit.sub(refund), t.bid.decimals),
+        fill: fromUnits(fill, t.fill.decimals),
+        refund: fromUnits(refund, t.bid.decimals),
       };
     },
 

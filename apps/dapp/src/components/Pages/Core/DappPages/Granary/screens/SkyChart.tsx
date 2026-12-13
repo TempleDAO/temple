@@ -65,7 +65,12 @@ export const SkyChart = () => {
   }));
   // pairs with no auctions in range don't get a row
   const active = rows.filter((r) => r.ls.length);
-  const end = new Date(+monthStart(wall, -1) + 15 * 864e5);
+  // mid-next-month, or the mid-month after the last auction that runs past it
+  const mid = (d: Date) => new Date(+monthStart(d, -1) + 15 * 864e5);
+  const last = active
+    .flatMap((r) => r.ls.flat())
+    .reduce((m, a) => (endOf(a) > m ? endOf(a) : m), wall);
+  const end = mid(last > mid(wall) ? last : wall);
   const x = (d: Date) =>
     `${Math.max(0, ((+d - +start) / (+end - +start)) * 100).toFixed(2)}%`;
   const w = (a: Date, b: Date) => `calc(${x(b)} - ${x(a)})`;
@@ -111,11 +116,14 @@ export const SkyChart = () => {
               <Label key={`${pair.id}-l`}>
                 {pair.bidToken} → {pair.fillToken}
               </Label>,
-              <Track key={pair.id} style={{ height: ls.length > 1 ? 54 : 34 }}>
+              <Track
+                key={pair.id}
+                style={{ height: 34 + (ls.length - 1) * 20 }}
+              >
                 {ls.map((lane, li) =>
                   lane.map((a) => {
                     const p = phaseOf(a, now);
-                    const top = li ? 37 : 17;
+                    const top = 17 + li * 20;
                     const running = p === 'Deposit' || p === 'Fulfillment';
                     return (
                       <span key={a.id}>
