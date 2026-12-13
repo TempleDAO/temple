@@ -3,13 +3,13 @@ import { getDeployedContracts as getV2DeployedContracts } from "../../v2/contrac
 
 export const CONTRACTS: ContractAddresses = {
     GRANARY: {
-        FIXED_PRICE_AUCTION_IMPLEMENTATION: "",
-        FIXED_PRICE_AUCTION_FACTORY: "",
-        COMPLIANCE_CHECK: "",
-        WISHING_WELL: "",
+        FIXED_PRICE_AUCTION_IMPLEMENTATION: "0xc08934F9EA786C3c128A3da1C3dE5696dbDAAa5b",
+        FIXED_PRICE_AUCTION_FACTORY: "0xe6327BEa2966CeE72b24C79Cd90FFBf01A61e8Cc",
+        COMPLIANCE_CHECK: "0x61cbFb1ADEdb092abd26042f3762D664aba1490d",
+        WISHING_WELL: "0x4b410e5Dc4823B24301038E1bAe9b7B1204F6608",
         // Selected auction for setup/funding; factory events provide the complete history.
         FIXED_PRICE_AUCTION: "",
-        FACTORY_DEPLOYMENT_BLOCK: 0,
+        FACTORY_DEPLOYMENT_BLOCK: 26618253,
     },
     TEMPLE_GOLD: {
         AUCTION_AUTOMATION_EOA: "0xAA55D249A216B39E7C8314E4140772Ef33a697F6",
