@@ -1,6 +1,16 @@
 import { ContractAddresses } from "./types";
+import { getDeployedContracts as getV2DeployedContracts } from "../../v2/contract-addresses";
 
 export const CONTRACTS: ContractAddresses = {
+    GRANARY: {
+        FIXED_PRICE_AUCTION_IMPLEMENTATION: "",
+        FIXED_PRICE_AUCTION_FACTORY: "",
+        COMPLIANCE_CHECK: "",
+        WISHING_WELL: "",
+        // Selected auction for setup/funding; factory events provide the complete history.
+        FIXED_PRICE_AUCTION: "",
+        FACTORY_DEPLOYMENT_BLOCK: 0,
+    },
     TEMPLE_GOLD: {
         AUCTION_AUTOMATION_EOA: "0xAA55D249A216B39E7C8314E4140772Ef33a697F6",
         STAKING_AUTOMATION_EOA: "0x9821338bc318E87147Efef3Cafa917d7484A33fb",
@@ -21,6 +31,9 @@ export const CONTRACTS: ContractAddresses = {
         RESCUER_MSIG: "0x9f90430179D9b67341BFa50559bc7B8E35629f1b",
     },
     EXTERNAL: {
+        CIRCLE: {
+            USDC: getV2DeployedContracts().EXTERNAL.CIRCLE.USDC,
+        },
         LAYER_ZERO: {
             ENDPOINT: "0x1a44076050125825900e736c501f859c50fE728c",
         },
