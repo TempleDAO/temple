@@ -79,6 +79,15 @@ async function main() {
     }
     console.log(`Scanned through block ${end}: ${records.length} auction(s)`);
   }
+  const blockHashes = new Map<number, string>();
+  for (const record of records) {
+    if (!blockHashes.has(record.blockNumber)) {
+      const block = await provider.getBlock(record.blockNumber);
+      if (!block?.hash) throw new Error('Unable to verify event block; rerun before exporting');
+      blockHashes.set(record.blockNumber, block.hash);
+    }
+    if (blockHashes.get(record.blockNumber) !== record.blockHash) throw new Error('Chain reorganized during scan; rerun before exporting');
+  }
   if ((await provider.getBlock(toBlock))?.hash !== endBlock.hash) throw new Error('Chain reorganized during scan; rerun before exporting');
   records.sort((a, b) => a.blockNumber - b.blockNumber || a.logIndex - b.logIndex);
   console.table(records.map(item => ({ pair: item.pair, auction: item.auction, createdBlock: item.blockNumber })));

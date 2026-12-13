@@ -2,7 +2,7 @@ import { ethers, network } from 'hardhat';
 import fs from 'fs';
 import path from 'path';
 import { Contract } from 'ethers';
-import { createSafeBatch, SafeTransaction, writeSafeTransactionsBatch } from '../../../safe-tx-builder';
+import { createSafeBatch, SafeTransaction } from '../../../safe-tx-builder';
 import { FixedPriceAuction__factory, FixedPriceAuctionFactory__factory } from '../../../../../typechain';
 import { CONTRACTS } from '../contract-addresses/mainnet';
 import { DEFAULT_SETTINGS } from '../default-settings';
@@ -79,7 +79,7 @@ export async function exportBatch(name: string, safe: string, transactions: Safe
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const batch = createSafeBatch(1, transactions);
   batch.meta = { name, createdFromSafeAddress: sender };
-  writeSafeTransactionsBatch(batch, file);
+  fs.writeFileSync(file, JSON.stringify(batch, null, 2), { flag: 'wx' });
   console.log(`Prepared ${name} for Safe ${sender}: ${file}. Nothing submitted.`);
 }
 
