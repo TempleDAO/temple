@@ -130,9 +130,13 @@ const Ready = ({ children }: { children: JSX.Element }) => {
     );
   // a failed first read would look like an empty Granary, and pair links
   // would redirect away; say so instead and keep the route
-  const failed = [g.auctions, g.pairs, g.wishTokens, g.positions].some(
-    (q) => q.failed
-  );
+  // My Activity also needs positions: empty, it could hide a claim
+  const failed = [
+    g.auctions,
+    g.pairs,
+    g.wishTokens,
+    ...(route === paths.activity ? [g.positions] : []),
+  ].some((q) => q.failed);
   if (failed && !skip)
     return (
       <Center>

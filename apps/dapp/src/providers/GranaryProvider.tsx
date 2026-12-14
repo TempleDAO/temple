@@ -219,7 +219,8 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     refetchOnWindowFocus: false,
     enabled: !!account,
   };
-  // contract reads: balances change and staking rewards accrue between writes
+  // contract reads: balances, staking rewards and compliance flags change
+  // between writes
   const chainOpts = { ...accountOpts, refetchInterval: INDEXER_POLL_MS };
 
   const auctions = useQuery({
@@ -294,7 +295,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
   const flaggedLists = useQuery({
     queryKey: granaryKeys.flagged(account, lists),
     queryFn: () => source.getFlaggedLists(account as string, lists),
-    ...accountOpts,
+    ...chainOpts,
     enabled: !!account && lists.length > 0,
   });
 

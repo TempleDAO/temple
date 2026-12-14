@@ -70,7 +70,7 @@ ABIs for the dapp's typechain are in `apps/dapp/abi/contracts/interfaces/templeg
 
 - **Buckets.** Wish demand is per pair; the docs' buckets (e.g. USDS + USDC as one "stables" side) aren't configured.
 - **Flagged wishers.** Demand still counts wishes from flagged accounts; screening them needs the indexer's design B.
-- **Indexer lag.** After a write the app waits about 90s at most for the indexer (each indexer request times out after 20s), then refreshes anyway. Positions and wishes poll every minute, so they catch up later. Wallet balances and staking also poll every minute.
+- **Indexer lag.** After a write the app waits about 90s at most for the indexer (each indexer request times out after 20s), then refreshes anyway. Positions and wishes poll every minute, so they catch up later. Wallet balances, staking, compliance flags and claimable amounts also poll every minute.
 
 ## Flags
 

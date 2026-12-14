@@ -98,6 +98,8 @@ export const useClaimable = (auction?: Auction) => {
     queryFn: () => source.getClaimable(account as string, auction as Auction),
     enabled: !!account && owes,
     staleTime: 30_000,
+    // refreshes while shown, so a claim appears once the auction settles
+    refetchInterval: 60_000,
     refetchOnWindowFocus: false,
   });
   return {
