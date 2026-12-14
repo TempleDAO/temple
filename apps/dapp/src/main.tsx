@@ -16,20 +16,6 @@ import { TradePage } from './components/Pages/Core/DappPages/TradePage';
 import { BorrowPage } from 'components/Pages/Core/DappPages/Borrow';
 import { LegacyPage } from 'components/Pages/Core/DappPages/LegacyPage';
 import V2Layout from 'components/Layouts/V2Layout';
-import { SpiceBazaarPage } from 'components/Pages/Core/DappPages/SpiceBazaar/index';
-import { SpiceBazaarTopNav } from 'components/Pages/Core/DappPages/SpiceBazaar/TopNav';
-import { Overview } from 'components/Pages/Core/DappPages/SpiceBazaar/Overview';
-import { StakeTemple } from 'components/Pages/Core/DappPages/SpiceBazaar/Earn/StakeTemple';
-import { Stake } from 'components/Pages/Core/DappPages/SpiceBazaar/Earn/StakeTemple/Stake';
-import { Unstake } from 'components/Pages/Core/DappPages/SpiceBazaar/Earn/StakeTemple/Unstake';
-import { Claim } from 'components/Pages/Core/DappPages/SpiceBazaar/Earn/StakeTemple/Claim';
-import { Delegate } from 'components/Pages/Core/DappPages/SpiceBazaar/Earn/StakeTemple/Delegate';
-import { Spend } from 'components/Pages/Core/DappPages/SpiceBazaar/Spend';
-import { MyActivityTGLD } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForTGLD';
-import { Analytics } from 'components/Pages/Core/DappPages/SpiceBazaar/Analytics';
-import { Details } from 'components/Pages/Core/DappPages/SpiceBazaar/Spend/Details/Details';
-import { MyActivitySpice } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForSpice';
-import { Bid } from 'components/Pages/Core/DappPages/SpiceBazaar/Bid';
 import * as Granary from 'components/Pages/Core/DappPages/Granary';
 import { Web3OnboardInitProvider } from 'components/Web3OnboardInitProvider';
 import { ApiManagerProvider } from 'hooks/use-api-manager';
@@ -111,34 +97,21 @@ root.render(
                   <Route path="trade" element={<TradePage />} />
                   <Route path="borrow" element={<BorrowPage />} />
                   <Route path="legacy" element={<LegacyPage />} />
-                  <Route path="spice" element={<SpiceBazaarPage />} />
-                  <Route element={<SpiceBazaarTopNav />}>
-                    <Route path="spice/overview" element={<Overview />} />
-                    <Route
-                      path="spice/earn/staketemple"
-                      element={<StakeTemple />}
-                    >
-                      <Route path="stake" element={<Stake />} />
-                      <Route path="unstake" element={<Unstake />} />
-                      <Route path="claim" element={<Claim />} />
-                      <Route path="delegate" element={<Delegate />} />
-                    </Route>
-                    <Route path="spice/bid" element={<Bid />} />
-                    <Route path="spice/spend" element={<Spend />} />
-                    <Route
-                      path="spice/spend/details/:address"
-                      element={<Details />}
-                    />
-                    <Route
-                      path="spice/myactivity/tgld"
-                      element={<MyActivityTGLD />}
-                    />
-                    <Route
-                      path="spice/myactivity/spice"
-                      element={<MyActivitySpice />}
-                    />
-                    <Route path="spice/analytics" element={<Analytics />} />
-                  </Route>
+                  {/* Spice Bazaar is replaced by the Granary: old links land on its pages */}
+                  <Route
+                    path="spice/earn/*"
+                    element={<Navigate replace to="/dapp/granary/earn" />}
+                  />
+                  <Route
+                    path="spice/myactivity/*"
+                    element={
+                      <Navigate replace to="/dapp/granary/activity/legacy" />
+                    }
+                  />
+                  <Route
+                    path="spice/*"
+                    element={<Navigate replace to="/dapp/granary" />}
+                  />
                   {/* Temple Granary: Temple Gold auctions and the wishing well. Replaces Spice Bazaar Bid/Spend at switch-over. */}
                   <Route path="granary" element={<Granary.GranaryLayout />}>
                     <Route index element={<Granary.Splash />} />
