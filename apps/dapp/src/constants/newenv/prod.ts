@@ -369,6 +369,7 @@ const prodEnv: AppConfig = {
       TEMPLE_TOKEN_ON_ETH_MAINNET,
       USDS_TOKEN_ON_ETH_MAINNET,
       TGLD_TOKEN_ON_ETH_MAINNET,
+      USDC_TOKEN_ON_ETH_MAINNET,
     ],
     subgraphUrl: GRANARY_SUBGRAPH_URL_ON_ETH_MAINNET,
   },

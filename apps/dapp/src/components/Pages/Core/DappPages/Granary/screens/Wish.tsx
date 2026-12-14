@@ -62,6 +62,8 @@ const WISH_PAIRS: [Token, Token][] = [
   ['TGLD', 'USDS'],
   ['TEMPLE', 'USDS'],
   ['USDS', 'TEMPLE'],
+  ['TGLD', 'USDC'],
+  ['USDC', 'TGLD'],
 ];
 export const isSupported = (give: Token, get: Token) =>
   WISH_PAIRS.some(([g, t]) => g === give && t === get);

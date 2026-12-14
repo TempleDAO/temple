@@ -25,7 +25,7 @@ import {
   TempleGoldStaking__factory,
 } from 'types/typechain';
 import { estimateAndMine } from 'utils/ethers';
-import { DecimalBigNumber } from 'utils/DecimalBigNumber';
+import { DecimalBigNumber, minDBN } from 'utils/DecimalBigNumber';
 import {
   fromUnits,
   isPositive,
@@ -242,13 +242,32 @@ const demandByPair = (
           deposit.sub(fromDecimal(p.claimedRefundAmount, from.decimals))
         );
       else if (a.totalDeposits !== '0') {
-        // the unfilled share of the deposit comes back as a refund
-        const refund = roundTo(
-          deposit
-            .mul(fromUnits(a.userRefund, 0))
-            .div(fromUnits(a.totalDeposits, 0), from.decimals),
-          from.decimals
-        );
+        // The unfilled share of the deposit comes back as a refund. Once
+        // settled the indexer has the contract's refund; before anyone
+        // settles, its settlement fields are still zero, so work the filled
+        // share out from the funding, as the auction screens do.
+        let refund: Amount;
+        if (a.settlementEmitted)
+          refund = roundTo(
+            deposit
+              .mul(fromUnits(a.userRefund, 0))
+              .div(fromUnits(a.totalDeposits, 0), from.decimals),
+            from.decimals
+          );
+        else {
+          const fill = tokenOf(a.auctionToken.id);
+          if (!fill) continue;
+          const required = fromUnits(a.totalDeposits, from.decimals).mul(
+            fromUnits(a.fixedPrice, 18)
+          );
+          const share = required.isZero()
+            ? ZERO
+            : minDBN(
+                whole(1),
+                fromUnits(a.funding, fill.decimals).div(required, 18)
+              );
+          refund = deposit.sub(roundTo(deposit.mul(share), from.decimals));
+        }
         filled = filled.add(deposit.sub(refund));
       }
     }
