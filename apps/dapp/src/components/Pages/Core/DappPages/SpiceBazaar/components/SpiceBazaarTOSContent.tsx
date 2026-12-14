@@ -3,6 +3,7 @@
 import styled from 'styled-components';
 import * as breakpoints from 'styles/breakpoints';
 
+// TODO: Replace with the actual Granary terms text
 export const SpiceBazaarTOSContent = () => {
   return (
     <>
