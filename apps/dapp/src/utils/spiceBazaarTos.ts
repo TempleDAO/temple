@@ -1,7 +1,6 @@
 import { ethers } from 'ethers';
 
-export const SPICE_BAZAAR_TOS_URL =
-  'https://templedao.link/spice-bazaar-disclaimer';
+export const SPICE_BAZAAR_TOS_URL = 'https://templedao.link/granary-disclaimer';
 
 // EIP-1271 magic value: bytes4(keccak256("isValidSignature(bytes32,bytes)"))
 const EIP1271_MAGIC_VALUE = '0x1626ba7e';
