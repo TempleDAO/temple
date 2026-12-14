@@ -36,13 +36,17 @@ export const phaseAtCancel = (a: Auction): Phase => {
     : 'Scheduled';
 };
 
+// When the auction ends: cancelled, settled early, or at fulfillment's end.
+export const endedAt = (a: Auction) =>
+  a.cancelledAt ?? a.settledAt ?? a.fulfillmentEnd;
+
 // The time the current phase ends; for a finished auction, when it ended.
 export const deadlineOf = (a: Auction, p: Phase) =>
   p === 'Scheduled'
     ? a.depositStart
     : p === 'Deposit'
     ? a.depositEnd
-    : a.cancelledAt ?? a.settledAt ?? a.fulfillmentEnd;
+    : endedAt(a);
 
 /* ---------- amounts ---------- */
 

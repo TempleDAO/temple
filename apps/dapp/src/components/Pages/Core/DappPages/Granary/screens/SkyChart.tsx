@@ -2,7 +2,14 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled, { css } from 'styled-components';
 import { phone } from 'styles/breakpoints';
-import { fillPct, fmtDay, fmtMonth, pairIdOf, phaseOf } from '../data/derive';
+import {
+  endedAt as endOf,
+  fillPct,
+  fmtDay,
+  fmtMonth,
+  pairIdOf,
+  phaseOf,
+} from '../data/derive';
 import { useAuctions, useNow, usePairs, useWallClock } from '../data/hooks';
 import type { Auction } from '../data/types';
 import { C, Moon, Note, Row, Seg } from '../ui';
@@ -13,8 +20,6 @@ const RANGES: Range[] = ['4 months', '1 year', 'All'];
 
 const monthStart = (d: Date, back = 0) =>
   new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1));
-
-const endOf = (a: Auction) => a.cancelledAt ?? a.settledAt ?? a.fulfillmentEnd;
 
 // Overlapping auctions on one pair take extra lanes instead of hiding each other.
 const lanes = (auctions: Auction[]) => {

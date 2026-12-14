@@ -219,6 +219,8 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     refetchOnWindowFocus: false,
     enabled: !!account,
   };
+  // contract reads: balances change and staking rewards accrue between writes
+  const chainOpts = { ...accountOpts, refetchInterval: INDEXER_POLL_MS };
 
   const auctions = useQuery({
     queryKey: granaryKeys.auctions(),
@@ -266,14 +268,14 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
   const balances = useQuery({
     queryKey: [...granaryKeys.balances(account), ...auctionTokens],
     queryFn: () => source.getBalances(account as string),
-    ...accountOpts,
+    ...chainOpts,
     enabled: !!account && !auctions.isInitialLoading,
   });
   // pool totals show without a wallet
   const staking = useQuery({
     queryKey: granaryKeys.staking(account),
     queryFn: () => source.getStaking(account),
-    ...accountOpts,
+    ...chainOpts,
     enabled: true,
   });
 

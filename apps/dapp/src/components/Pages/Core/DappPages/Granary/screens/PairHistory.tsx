@@ -4,6 +4,7 @@ import styled, { css } from 'styled-components';
 import { phone } from 'styles/breakpoints';
 import type { Auction } from '../data/types';
 import {
+  endedAt,
   fillPct,
   fmt,
   fmtM,
@@ -117,12 +118,7 @@ export const PairHistory = () => {
                       <Moon phase={p} size={20} paused={a.paused} /> #{a.number}
                     </span>
                   </td>
-                  <td>
-                    {fmtRange(
-                      a.depositStart,
-                      a.cancelledAt ?? a.fulfillmentEnd
-                    )}
-                  </td>
+                  <td>{fmtRange(a.depositStart, endedAt(a))}</td>
                   <td>
                     <Price>{fmtPrice(a.price)}</Price>
                   </td>

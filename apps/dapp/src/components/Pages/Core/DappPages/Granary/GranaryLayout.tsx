@@ -105,12 +105,13 @@ const Nav = () => {
 
 // Screens assume the indexer and account data are in, so hold them until the
 // first load finishes. Later refetches keep the old data on screen. The splash
-// needs no data.
+// needs no data, and legacy Spice Bazaar activity reads its own.
 const Ready = ({ children }: { children: JSX.Element }) => {
   const { pathname } = useLocation();
   const g = useGranary();
   const queryClient = useQueryClient();
-  const splash = pathname.replace(/\/$/, '') === BASE;
+  const route = pathname.replace(/\/$/, '');
+  const skip = route === BASE || route === paths.legacy;
   const loading = [
     g.auctions,
     g.pairs,
@@ -121,7 +122,7 @@ const Ready = ({ children }: { children: JSX.Element }) => {
     g.balances,
     g.staking,
   ].some((q) => q.isLoading);
-  if (loading && !splash)
+  if (loading && !skip)
     return (
       <Center>
         <Loader iconSize={48} />
@@ -129,8 +130,10 @@ const Ready = ({ children }: { children: JSX.Element }) => {
     );
   // a failed first read would look like an empty Granary, and pair links
   // would redirect away; say so instead and keep the route
-  const failed = [g.auctions, g.pairs, g.wishTokens].some((q) => q.failed);
-  if (failed && !splash)
+  const failed = [g.auctions, g.pairs, g.wishTokens, g.positions].some(
+    (q) => q.failed
+  );
+  if (failed && !skip)
     return (
       <Center>
         <Stack>

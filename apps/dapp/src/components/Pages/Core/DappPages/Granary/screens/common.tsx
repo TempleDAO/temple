@@ -6,6 +6,7 @@ import type { Auction, Pair } from '../data/types';
 import {
   auctionName,
   deadlineOf,
+  endedAt,
   fillPct,
   fmt,
   fmtDayTime,
@@ -233,7 +234,7 @@ export const PastAuctions = ({
             >
               <Moon phase={p} size={24} />
               <b>
-                #{a.number} · {fmtMonth(a.cancelledAt ?? a.fulfillmentEnd)}
+                #{a.number} · {fmtMonth(endedAt(a))}
               </b>
               <Note>
                 {p === 'Cancelled'

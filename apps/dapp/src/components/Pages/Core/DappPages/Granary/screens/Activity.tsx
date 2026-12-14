@@ -6,6 +6,7 @@ import type { Auction, Phase, Position, Wish } from '../data/types';
 import {
   addDays,
   auctionName,
+  endedAt,
   fillPct,
   fmt,
   fmtDay,
@@ -86,18 +87,16 @@ export const Activity = () => {
       return a ? [{ pos, a, p: phaseOf(a, now) }] : [];
     });
   // excluded from the auction: nothing left in it but a refund to withdraw
-  const out = all.filter(({ pos }) => !isPositive(pos.deposit));
-  const mine = all.filter(({ pos }) => isPositive(pos.deposit));
+  const isOut = (pos: Position) =>
+    !isPositive(pos.deposit) && isPositive(pos.excluded);
+  const out = all.filter(({ pos }) => isOut(pos));
+  const mine = all.filter(({ pos }) => !isOut(pos));
   const live = mine.filter(({ p }) => isRunning(p));
   const liveOut = out.filter(({ p }) => isRunning(p));
   const pastOut = out.filter(({ p }) => !isRunning(p));
   const past = mine
     .filter(({ p }) => !isRunning(p))
-    .sort(
-      (x, y) =>
-        +(y.a.cancelledAt ?? y.a.fulfillmentEnd) -
-        +(x.a.cancelledAt ?? x.a.fulfillmentEnd)
-    );
+    .sort((x, y) => +endedAt(y.a) - +endedAt(x.a));
   const wishes = useMyWishes().data.filter((w) => w.expiresAt > now);
 
   return (
