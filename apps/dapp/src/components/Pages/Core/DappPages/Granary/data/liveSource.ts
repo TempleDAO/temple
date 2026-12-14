@@ -584,19 +584,25 @@ export const createLiveSource = ({
       const N = m.block.number;
       const me = account.toLowerCase();
       // your positions: the fills counted against each wish, as in getPairs
+      // a failed positions read leaves `counted` unknown, but the wishes still
+      // show: without them the form would treat an existing wish as new
       const [rows, positions] = await Promise.all([
         indexer.myWishes(N, me),
-        indexer.myPositions(N, me),
+        indexer.myPositions(N, me).catch((err) => {
+          console.warn('Granary: positions read failed', err);
+          return null;
+        }),
       ]);
       return rows.flatMap((w): Wish[] => {
         const give = tokenOf(w.fromToken);
         const get = tokenOf(w.toToken);
         if (!give || !get) return [];
-        const counted = m.hasIndexingErrors
-          ? undefined
-          : demandByPair([w], positions, m.block.timestamp, tokenOf).get(
-              `${w.fromToken}${w.toToken.slice(2)}`.toLowerCase()
-            ) ?? ZERO;
+        const counted =
+          m.hasIndexingErrors || !positions
+            ? undefined
+            : demandByPair([w], positions, m.block.timestamp, tokenOf).get(
+                `${w.fromToken}${w.toToken.slice(2)}`.toLowerCase()
+              ) ?? ZERO;
         return [
           {
             give: give.symbol,
