@@ -58,6 +58,9 @@ import {
 import { paths } from '../paths';
 import { PageHead, PastAuctions, TxBtn, WishLine } from './common';
 import { isSupported } from './Wish';
+import { Popover } from 'components/Pages/Core/DappPages/SpiceBazaar/components/Popover';
+import { SpiceBazaarTOS } from 'components/Pages/Core/DappPages/SpiceBazaar/components/SpiceBazaarTOS';
+import { useTOSVerification } from 'hooks/spicebazaar/use-tos-verification';
 
 const useDeposit = (a?: Auction) =>
   useMyPositions().data.find((p) => p.auction === a?.id);
@@ -286,8 +289,12 @@ const Balance = styled(TextButton)`
 const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const { deposit } = useAuctionActions();
   const { account } = useGranaryWallet();
+  const { isTOSSigned } = useTOSVerification();
   const [text, setText] = useState('');
   const [done, setDone] = useState('');
+  // the terms modal, shown before a wallet's first deposit
+  const [terms, setTerms] = useState(false);
+  const [sending, setSending] = useState(false);
   const current = useDeposit(a)?.deposit ?? ZERO;
   const clean = text.replace(/,/g, '').trim();
   // the bid token's decimals: more decimal places can't be sent
@@ -299,6 +306,18 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const flagged = useIsFlagged(a);
   const wait = useComplianceWait(a);
   const ok = valid && isPositive(typed) && !over && !below && !flagged && !wait;
+  // sending guards repeat clicks, including the deposit after signing terms
+  const send = async () => {
+    setSending(true);
+    try {
+      if (await deposit(a, clean)) {
+        setText('');
+        setDone(`Deposited ${fmtTyped(clean)} ${a.bidToken}.`);
+      }
+    } finally {
+      setSending(false);
+    }
+  };
   return (
     <Card $hot>
       <Row>
@@ -362,16 +381,26 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
         {fmtDayTime(a.depositEnd)}.
       </Note>
       <TxBtn
-        disabled={!ok}
-        onClick={async () => {
-          if (await deposit(a, clean)) {
-            setText('');
-            setDone(`Deposited ${fmtTyped(clean)} ${a.bidToken}.`);
-          }
-        }}
+        disabled={!ok || sending}
+        onClick={() => (isTOSSigned(account) ? send() : setTerms(true))}
       >
         Deposit
       </TxBtn>
+      {/* the Granary terms: signed once per wallet */}
+      <Popover
+        isOpen={terms}
+        onClose={() => setTerms(false)}
+        closeOnClickOutside={false}
+        showCloseButton={false}
+      >
+        <SpiceBazaarTOS
+          onSuccess={() => {
+            setTerms(false);
+            void send();
+          }}
+          onCancel={() => setTerms(false)}
+        />
+      </Popover>
       {flagged && <Note $bad>{FLAGGED_NOTE}</Note>}
       {wait === 'checking' && <Note>Checking the compliance list…</Note>}
       {wait === 'failed' && (
