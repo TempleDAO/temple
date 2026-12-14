@@ -13,7 +13,14 @@ import Loader from 'components/Loader/Loader';
 import { phone } from 'styles/breakpoints';
 import infoSvg from 'assets/icons/info.svg?react';
 import type { Auction, Phase } from './data/types';
-import { fmtDay, fmtDayTime, fmtLeft, fmtRange, phaseOf } from './data/derive';
+import {
+  endedAt,
+  fmtDay,
+  fmtDayTime,
+  fmtLeft,
+  fmtRange,
+  phaseOf,
+} from './data/derive';
 
 // Storyboard colours the theme doesn't carry yet.
 export const C = {
@@ -693,7 +700,7 @@ const spineNodes = (a: Auction | undefined, now: Date): Node[] => {
       ? `closed ${fmtDay(a.depositEnd)}`
       : `until ${fmtDayTime(a.depositEnd)}`,
     over
-      ? fmtRange(a.depositEnd, a.fulfillmentEnd)
+      ? fmtRange(a.depositEnd, endedAt(a))
       : `until ${fmtDayTime(a.fulfillmentEnd)}`,
     p === 'Cancelled'
       ? `cancelled ${fmtDay(a.cancelledAt ?? a.fulfillmentEnd)}`

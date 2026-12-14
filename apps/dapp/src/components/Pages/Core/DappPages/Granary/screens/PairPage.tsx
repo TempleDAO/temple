@@ -127,7 +127,14 @@ export const PairPage = () => {
     <Stack>
       {past ? (
         <PageHead
-          back={[paths.pair(pair.id), name]}
+          // with nothing running, an unwishable pair's route redirects back
+          // here, so go to its history instead
+          back={[
+            !running.length && !isSupported(pair.bidToken, pair.fillToken)
+              ? paths.history(pair.id)
+              : paths.pair(pair.id),
+            name,
+          ]}
           title={`${name} #${selected.number}`}
           explorer={explorer}
         />
