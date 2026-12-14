@@ -1,6 +1,6 @@
 # Granary announcements
 
-`config.ts` defines each Granary deployment once: its network name, chain, subgraph URL, app URL and contracts, plus its Overlord variables. `GRANARY_DEPLOYMENTS` lists the deployments the production runner serves. Today that is Sepolia alone: Granary has no mainnet deployment, and no subgraph indexes one. For each deployment the runner registers `granary-auction-notifications-<network>` and `granary-wish-notifications-<network>` every 20 minutes, so deployments run side by side. Each job keeps one cursor in Overlord KV, scoped by chain and contract. A deployment's jobs stay idle while its webhook is unset.
+`config.ts` defines each Granary deployment once: its network name, chain, subgraph URL, app URL and contracts, plus its Overlord variables. `GRANARY_DEPLOYMENTS` lists the deployments the production runner serves. Today that is Sepolia and mainnet. For each deployment the runner registers `granary-auction-notifications-<network>` and `granary-wish-notifications-<network>` every 20 minutes, so deployments run side by side. Each job keeps one cursor in Overlord KV, scoped by chain and contract. A deployment's jobs stay idle while its webhook is unset.
 
 `tasks.ts` wraps the notification implementations: it reads a deployment's settings and KV cursors, creates the subgraph and token API, sends digests and saves cursors after successful delivery. `auctions.ts` and `wishes.ts` accept dependencies and return announcements (Discord embeds) with the next cursor; they do not access Overlord or Discord delivery. `shared.ts` holds the `CursorStep` type, token labels, Discord timestamps and explorer links, and embed limit checks and batching.
 
@@ -14,7 +14,7 @@ Set these **Overlord variables** per deployment, replacing `<network>` with its 
 
 The chain, subgraph, app URL and contract addresses stay fixed for a deployment, so they live in code. Copy the factory and Wishing Well from the protocol's `GRANARY` block in `protocol/scripts/deploys/<network>/templegold/contract-addresses/<network>.ts` into the `GRANARY` block of `src/config/contract_addresses/<network>.ts`. `config.ts` pins the subgraph URL to a version that has the fields the tasks read.
 
-When Granary launches on mainnet and a subgraph indexes it, add a `GRANARY` block to `src/config/contract_addresses/mainnet.ts`, define `GRANARY_MAINNET` with `defineGranaryDeployment` like `GRANARY_SEPOLIA`, add it to `GRANARY_DEPLOYMENTS`, and set its `granary_mainnet_*` variables. The runner needs an RPC provider for each deployment's chain.
+To add a network, define its deployment with `defineGranaryDeployment` like `GRANARY_SEPOLIA`, add it to `GRANARY_DEPLOYMENTS`, and set its `granary_<network>_*` variables. The runner needs an RPC provider for each deployment's chain.
 
 Keep Discord role IDs as strings. Role creation and opt-in assignment belong to Discord server setup.
 

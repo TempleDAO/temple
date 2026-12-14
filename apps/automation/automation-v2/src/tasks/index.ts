@@ -10,7 +10,7 @@ import { distributeGold } from './stable-gold-auction-distribute-gold';
 import { stakingDistributeRewards } from './staking-distribute-rewards';
 import { startAuction } from './stable-gold-auction-start';
 import { checkSignersEthBalance } from './check-signers-eth-balance';
-import { COMPLIANCE_SEPOLIA } from './compliance';
+import { COMPLIANCE_MAINNET, COMPLIANCE_SEPOLIA } from './compliance';
 import { Client } from 'discord.js';
 import { updateTemplePriceSidebarBot } from './discord-bots/temple-price';
 import { burnAndUpdateCirculatingSupply as burnTempleGold } from './spice-auction-burn-and-notify';
@@ -173,6 +173,15 @@ export async function checkSignersBalance(config: Config, ctx: TaskContext) {
       prevBalance: kvPersistedValue(
         ctx,
         'tgld_staking_signer_prev_balance',
+        JB_BIGRATIONAL
+      ),
+    },
+    {
+      // The compliance Bot: flags and excludes on the mainnet Deployment.
+      signer: COMPLIANCE_MAINNET.signerId,
+      prevBalance: kvPersistedValue(
+        ctx,
+        'compliance_flagger_signer_prev_balance',
         JB_BIGRATIONAL
       ),
     },

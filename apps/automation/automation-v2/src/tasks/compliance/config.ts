@@ -1,9 +1,9 @@
 import type { TaskContext } from '@mountainpath9/overlord-core';
 import type { TxSubmissionParams } from '@mountainpath9/overlord-viem';
 import type { Address, Chain } from 'viem';
-import { sepolia } from 'viem/chains';
+import { mainnet, sepolia } from 'viem/chains';
 import { getMainnetSubmissionParams } from '@/config';
-import { GRANARY_SEPOLIA } from '@/tasks/granary/config';
+import { GRANARY_MAINNET, GRANARY_SEPOLIA } from '@/tasks/granary/config';
 import type { FlaggedAddressesIndexConfig } from './flag';
 import type { SourceId } from './ingest';
 
@@ -88,7 +88,29 @@ export const COMPLIANCE_SEPOLIA: ComplianceDeployment = {
   },
 };
 
+/**
+ * The mainnet ComplianceCheck, which the Granary factory's Auctions are
+ * created with. The Admin made the Bot (`signerId`) a Flagger at block
+ * 26624881.
+ */
+export const COMPLIANCE_MAINNET: ComplianceDeployment = {
+  name: 'mainnet',
+  chain: mainnet,
+  complianceCheck: GRANARY_MAINNET.contracts.COMPLIANCE_CHECK,
+  signerId: 'compliance_flagger_signer',
+  sourceIds: ['ofac-sdn', 'manual'],
+  privateSubmission: false,
+  submissionParams: getMainnetSubmissionParams,
+  // Deployed in 0x9741d879e813af90b5f088320b7b2ebedbe1f32934231472dc7685faf8bb5438.
+  flaggedAddressesIndex: { deployBlock: 26_618_039n, confirmations: 12n },
+  depositorIndex: {
+    subgraphUrl: GRANARY_MAINNET.subgraphUrl,
+    factory: GRANARY_MAINNET.contracts.FIXED_PRICE_AUCTION_FACTORY,
+  },
+};
+
 /** Deployments the production runner serves. */
 export const COMPLIANCE_DEPLOYMENTS: readonly ComplianceDeployment[] = [
   COMPLIANCE_SEPOLIA,
+  COMPLIANCE_MAINNET,
 ];
