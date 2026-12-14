@@ -14,7 +14,7 @@ const RANGES: Range[] = ['4 months', '1 year', 'All'];
 const monthStart = (d: Date, back = 0) =>
   new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1));
 
-const endOf = (a: Auction) => a.cancelledAt ?? a.fulfillmentEnd;
+const endOf = (a: Auction) => a.cancelledAt ?? a.settledAt ?? a.fulfillmentEnd;
 
 // Overlapping auctions on one pair take extra lanes instead of hiding each other.
 const lanes = (auctions: Auction[]) => {

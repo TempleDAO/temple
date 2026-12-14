@@ -427,10 +427,17 @@ export const createLiveSource = ({
     build: (signer: Signer) => Promise<PopulatedTransaction>,
     { indexed = true } = {}
   ): Promise<TxReceipt> => {
+    let tx, signer;
+    try {
+      signer = await getWallet().getSigner();
+      // any approval happens here, so its replacement can't pass as this write
+      tx = await build(signer);
+    } catch (err) {
+      throw toGranaryError(err);
+    }
     let receipt;
     try {
-      const signer = await getWallet().getSigner();
-      receipt = await estimateAndMine(signer, await build(signer));
+      receipt = await estimateAndMine(signer, tx);
     } catch (err) {
       // sped up in the wallet: ethers rejects with the new transaction's
       // receipt, which mined the same call

@@ -166,7 +166,7 @@ export const PairPage = () => {
 
       {phase === 'Deposit' && !selected.paused && !tgldBlocked(selected) ? (
         <Grid2>
-          <DepositCard a={selected} balance={balance} />
+          <DepositCard key={selected.id} a={selected} balance={balance} />
           <PositionCard a={selected} />
         </Grid2>
       ) : phase === 'Deposit' || phase === 'Fulfillment' ? (

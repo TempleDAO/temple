@@ -6,9 +6,15 @@ import { queryPhone } from 'styles/breakpoints';
 import { TopNav } from 'components/Pages/Core/DappPages/SpiceBazaar/components/TopNav';
 import { MobileTopNav } from 'components/Pages/Core/DappPages/SpiceBazaar/components/MobileTopNav';
 import Loader from 'components/Loader/Loader';
-import { GranaryProvider, useGranary } from 'providers/GranaryProvider';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  GranaryProvider,
+  granaryKeys,
+  useGranary,
+} from 'providers/GranaryProvider';
 import { NowProvider, useTickingNow, WallClockProvider } from './data/hooks';
 import { BASE, paths } from './paths';
+import { Btn, Note, Stack } from './ui';
 
 const TABS = [
   { label: 'Overview', path: paths.overview, match: (p: string) => p === BASE },
@@ -103,6 +109,7 @@ const Nav = () => {
 const Ready = ({ children }: { children: JSX.Element }) => {
   const { pathname } = useLocation();
   const g = useGranary();
+  const queryClient = useQueryClient();
   const splash = pathname.replace(/\/$/, '') === BASE;
   const loading = [
     g.auctions,
@@ -118,6 +125,20 @@ const Ready = ({ children }: { children: JSX.Element }) => {
     return (
       <Center>
         <Loader iconSize={48} />
+      </Center>
+    );
+  // a failed first read would look like an empty Granary, and pair links
+  // would redirect away; say so instead and keep the route
+  const failed = [g.auctions, g.pairs, g.wishTokens].some((q) => q.failed);
+  if (failed && !splash)
+    return (
+      <Center>
+        <Stack>
+          <Note $bad>Couldn&apos;t reach the Granary indexer.</Note>
+          <Btn onClick={() => queryClient.refetchQueries(granaryKeys.all)}>
+            Try again
+          </Btn>
+        </Stack>
       </Center>
     );
   return children;

@@ -78,7 +78,9 @@ export const Activity = () => {
   const now = useNow();
   const auctions = useAuctions().data;
   const all = useMyPositions()
-    .data.filter((p) => isPositive(p.deposit) || isPositive(p.excluded))
+    .data.filter(
+      (p) => isPositive(p.deposit) || isPositive(p.excluded) || p.claimed
+    )
     .flatMap((pos) => {
       const a = auctions.find((x) => x.id === pos.auction);
       return a ? [{ pos, a, p: phaseOf(a, now) }] : [];

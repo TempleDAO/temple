@@ -56,6 +56,8 @@ export type GranaryQuery<T> = {
   // first load only; background refetches keep showing the last data
   isLoading: boolean;
   isError: boolean;
+  // the first load failed, so there is no data to show
+  failed: boolean;
 };
 
 export type GranaryActions = {
@@ -148,6 +150,7 @@ const toQuery = <T,>(q: UseQueryResult<T>, fallback: T): GranaryQuery<T> => ({
   data: q.data ?? fallback,
   isLoading: q.isInitialLoading,
   isError: q.isError,
+  failed: q.isError && q.data === undefined,
 });
 
 const EMPTY: never[] = [];
