@@ -9,6 +9,7 @@ import PageLayout from 'components/Layouts/Page';
 import Loader from 'components/Loader/Loader';
 import Disclaimer from 'components/Pages/Disclaimer';
 import PrivacyPolicy from 'components/Pages/Core/DappPages/SpiceBazaar/components/PrivacyPolicy';
+import { SpiceBazaarTOSContent } from 'components/Pages/Core/DappPages/SpiceBazaar/components/SpiceBazaarTOSContent';
 import Home from 'components/Pages/Core/NewUI/Home';
 import { AnalyticsService } from 'services/AnalyticsService';
 import { DashboardPage } from 'components/Pages/Core/DappPages/Dashboard';
@@ -16,20 +17,7 @@ import { TradePage } from './components/Pages/Core/DappPages/TradePage';
 import { BorrowPage } from 'components/Pages/Core/DappPages/Borrow';
 import { LegacyPage } from 'components/Pages/Core/DappPages/LegacyPage';
 import V2Layout from 'components/Layouts/V2Layout';
-import { SpiceBazaarPage } from 'components/Pages/Core/DappPages/SpiceBazaar/index';
-import { SpiceBazaarTopNav } from 'components/Pages/Core/DappPages/SpiceBazaar/TopNav';
-import { Overview } from 'components/Pages/Core/DappPages/SpiceBazaar/Overview';
-import { StakeTemple } from 'components/Pages/Core/DappPages/SpiceBazaar/Earn/StakeTemple';
-import { Stake } from 'components/Pages/Core/DappPages/SpiceBazaar/Earn/StakeTemple/Stake';
-import { Unstake } from 'components/Pages/Core/DappPages/SpiceBazaar/Earn/StakeTemple/Unstake';
-import { Claim } from 'components/Pages/Core/DappPages/SpiceBazaar/Earn/StakeTemple/Claim';
-import { Delegate } from 'components/Pages/Core/DappPages/SpiceBazaar/Earn/StakeTemple/Delegate';
-import { Spend } from 'components/Pages/Core/DappPages/SpiceBazaar/Spend';
-import { MyActivityTGLD } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForTGLD';
-import { Analytics } from 'components/Pages/Core/DappPages/SpiceBazaar/Analytics';
-import { Details } from 'components/Pages/Core/DappPages/SpiceBazaar/Spend/Details/Details';
-import { MyActivitySpice } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForSpice';
-import { Bid } from 'components/Pages/Core/DappPages/SpiceBazaar/Bid';
+import * as Granary from 'components/Pages/Core/DappPages/Granary';
 import { Web3OnboardInitProvider } from 'components/Web3OnboardInitProvider';
 import { ApiManagerProvider } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/newenv';
@@ -84,10 +72,15 @@ root.render(
             <Routes>
               <>
                 <Route path="/" element={<Home />} />
-                <Route path="/tlc" element={<Home tlc={true} />} />
+                <Route path="/tlc" element={<Home />} />
                 <Route path="/" element={<PageLayout />}>
                   <Route path="disclaimer" element={<Disclaimer />} />
                   <Route path="privacypolicy" element={<PrivacyPolicy />} />
+                  {/* the Granary terms, linked from the message a wallet signs */}
+                  <Route
+                    path="granary-disclaimer"
+                    element={<SpiceBazaarTOSContent />}
+                  />
                   <Route
                     path="team-payments"
                     element={<LazyPage component={TeamPayments} />}
@@ -103,40 +96,49 @@ root.render(
                 </Route>
                 <Route
                   path="/dapp"
-                  element={<Navigate replace to="/dapp/spice" />}
+                  element={<Navigate replace to="/dapp/granary" />}
                 />
                 <Route path="/dapp/*" element={<V2Layout />}>
                   <Route path="dashboard/*" element={<DashboardPage />} />
                   <Route path="trade" element={<TradePage />} />
                   <Route path="borrow" element={<BorrowPage />} />
                   <Route path="legacy" element={<LegacyPage />} />
-                  <Route path="spice" element={<SpiceBazaarPage />} />
-                  <Route element={<SpiceBazaarTopNav />}>
-                    <Route path="spice/overview" element={<Overview />} />
+                  {/* Spice Bazaar is replaced by the Granary: old links land on its pages */}
+                  <Route
+                    path="spice/earn/*"
+                    element={<Navigate replace to="/dapp/granary/earn" />}
+                  />
+                  <Route
+                    path="spice/myactivity/*"
+                    element={
+                      <Navigate replace to="/dapp/granary/activity/legacy" />
+                    }
+                  />
+                  <Route
+                    path="spice/*"
+                    element={<Navigate replace to="/dapp/granary" />}
+                  />
+                  {/* Temple Granary: Temple Gold auctions and the wishing well. Replaces Spice Bazaar Bid/Spend at switch-over. */}
+                  <Route path="granary" element={<Granary.GranaryLayout />}>
+                    <Route index element={<Granary.Splash />} />
+                    <Route path="earn" element={<Granary.Earn />} />
+                    <Route path="auctions" element={<Granary.Auctions />} />
+                    <Route path="pair/:pairId" element={<Granary.PairPage />} />
                     <Route
-                      path="spice/earn/staketemple"
-                      element={<StakeTemple />}
-                    >
-                      <Route path="stake" element={<Stake />} />
-                      <Route path="unstake" element={<Unstake />} />
-                      <Route path="claim" element={<Claim />} />
-                      <Route path="delegate" element={<Delegate />} />
-                    </Route>
-                    <Route path="spice/bid" element={<Bid />} />
-                    <Route path="spice/spend" element={<Spend />} />
-                    <Route
-                      path="spice/spend/details/:address"
-                      element={<Details />}
+                      path="pair/:pairId/auctions"
+                      element={<Granary.PairHistory />}
                     />
                     <Route
-                      path="spice/myactivity/tgld"
-                      element={<MyActivityTGLD />}
+                      path="pair/:pairId/auctions/:number"
+                      element={<Granary.PairPage />}
                     />
+                    <Route path="wish" element={<Granary.Wish />} />
+                    <Route path="wish/:pairId" element={<Granary.Wish />} />
+                    <Route path="activity" element={<Granary.Activity />} />
                     <Route
-                      path="spice/myactivity/spice"
-                      element={<MyActivitySpice />}
+                      path="activity/legacy"
+                      element={<Granary.LegacyActivity />}
                     />
-                    <Route path="spice/analytics" element={<Analytics />} />
                   </Route>
                 </Route>
                 {/* Redirect everything else to the home page */}

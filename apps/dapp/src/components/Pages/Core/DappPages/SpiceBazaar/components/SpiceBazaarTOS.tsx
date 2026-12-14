@@ -128,7 +128,7 @@ export const SpiceBazaarTOS = ({
     <Container>
       <CloseIcon onClick={onCancel} />
       <TitleContainer>
-        <Title>Spice Bazaar Terms</Title>
+        <Title>Granary Terms</Title>
       </TitleContainer>
 
       <ScrollContainer ref={scrollContainerRef} onScroll={handleScroll}>
@@ -154,8 +154,8 @@ export const SpiceBazaarTOS = ({
             to evade controls;
           </li>
           <li>
-            acknowledge Spice Bazaar is not your broker/dealer/adviser/custodian
-            and provides no advice;
+            acknowledge Granary is not your broker/dealer/adviser/custodian and
+            provides no advice;
           </li>
           <li>
             acknowledge on-chain transactions are final and you assume all
