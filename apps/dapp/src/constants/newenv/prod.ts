@@ -3,6 +3,12 @@ import { AppConfig, Chain, ContractConfig, TokenConfig } from './types';
 import {
   DaiGoldAuction,
   DaiGoldAuction__factory,
+  IComplianceCheck,
+  IComplianceCheck__factory,
+  IFixedPriceAuctionFactory,
+  IFixedPriceAuctionFactory__factory,
+  IWishingWell,
+  IWishingWell__factory,
   SpiceAuction,
   SpiceAuction__factory,
   TempleCircuitBreakerAllUsersPerPeriod,
@@ -149,7 +155,7 @@ const USDC_TOKEN_ON_ETH_MAINNET: TokenConfig = {
   chainId: ETH_MAINNET.id,
   name: 'USDC',
   address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-  decimals: 18,
+  decimals: 6,
   symbol: 'USDC',
 };
 
@@ -157,7 +163,7 @@ const USDT_TOKEN_ON_ETH_MAINNET: TokenConfig = {
   chainId: ETH_MAINNET.id,
   name: 'USDT',
   address: '0xdac17f958d2ee523a2206206994597c13d831ec7',
-  decimals: 18,
+  decimals: 6,
   symbol: 'USDT',
 };
 
@@ -265,6 +271,30 @@ const TGLD_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
   contractFactory: SpiceAuction__factory,
 };
 
+// Temple Granary. The factory was deployed at block 26618253.
+const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_MAINNET: ContractConfig<IFixedPriceAuctionFactory> =
+  {
+    chainId: ETH_MAINNET.id,
+    address: '0xe6327BEa2966CeE72b24C79Cd90FFBf01A61e8Cc',
+    contractFactory: IFixedPriceAuctionFactory__factory,
+  };
+
+const WISHING_WELL_ON_ETH_MAINNET: ContractConfig<IWishingWell> = {
+  chainId: ETH_MAINNET.id,
+  address: '0x4b410e5Dc4823B24301038E1bAe9b7B1204F6608',
+  contractFactory: IWishingWell__factory,
+};
+
+const COMPLIANCE_CHECK_ON_ETH_MAINNET: ContractConfig<IComplianceCheck> = {
+  chainId: ETH_MAINNET.id,
+  address: '0x61cbFb1ADEdb092abd26042f3762D664aba1490d',
+  contractFactory: IComplianceCheck__factory,
+};
+
+// The Granary indexer: the Spice Bazaar subgraph.
+const GRANARY_SUBGRAPH_URL_ON_ETH_MAINNET =
+  'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-mainnet/prod06/gn';
+
 const prodEnv: AppConfig = {
   chains: [ETH_MAINNET, BERACHAIN_MAINNET],
   tokens: {
@@ -329,6 +359,19 @@ const prodEnv: AppConfig = {
       altchainTgldTokenKey: TICKER_SYMBOL.TEMPLE_GOLD_TOKEN_BERACHAIN,
       altchainDisplayName: 'Berachain',
     },
+  },
+  granary: {
+    chainId: ETH_MAINNET.id,
+    factory: FIXED_PRICE_AUCTION_FACTORY_ON_ETH_MAINNET,
+    wishingWell: WISHING_WELL_ON_ETH_MAINNET,
+    complianceCheck: COMPLIANCE_CHECK_ON_ETH_MAINNET,
+    wishTokens: [
+      TEMPLE_TOKEN_ON_ETH_MAINNET,
+      USDS_TOKEN_ON_ETH_MAINNET,
+      TGLD_TOKEN_ON_ETH_MAINNET,
+      USDC_TOKEN_ON_ETH_MAINNET,
+    ],
+    subgraphUrl: GRANARY_SUBGRAPH_URL_ON_ETH_MAINNET,
   },
 };
 
