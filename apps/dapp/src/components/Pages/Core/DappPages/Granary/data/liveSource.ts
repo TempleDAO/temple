@@ -632,10 +632,17 @@ export const createLiveSource = ({
       };
     },
 
-    async getBalances(account) {
+    async getBalances(account, symbols = []) {
+      // the caller's auction tokens too: its cached auctions may have been
+      // read by an earlier source, so this one hasn't seen their tokens
+      const tokens = new Map(inUse);
+      for (const s of symbols) {
+        const t = Array.from(known.values()).find((k) => k.symbol === s);
+        if (t) tokens.set(t.address.toLowerCase(), t);
+      }
       const out: Balances = {};
       await Promise.all(
-        Array.from(inUse.values()).map(async (t) => {
+        Array.from(tokens.values()).map(async (t) => {
           try {
             const v = await ERC20__factory.connect(
               t.address,
@@ -722,8 +729,17 @@ export const createLiveSource = ({
               ? list
               : null;
           } catch (err) {
-            // a reverted read counts as flagged; a network error is retried
-            if ((err as { code?: string })?.code === 'CALL_EXCEPTION')
+            // A reverted read counts as flagged; a network error is retried.
+            // ethers reports any failed call as CALL_EXCEPTION, timeouts and
+            // server errors too, so check the node's own message for a revert.
+            const e = err as {
+              code?: string;
+              error?: { message?: string; error?: { message?: string } };
+            };
+            const inner = e.error
+              ? `${e.error.message ?? ''} ${e.error.error?.message ?? ''}`
+              : 'revert';
+            if (e.code === 'CALL_EXCEPTION' && /revert/i.test(inner))
               return list;
             throw err;
           }

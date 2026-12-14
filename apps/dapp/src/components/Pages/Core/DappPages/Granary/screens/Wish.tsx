@@ -63,7 +63,7 @@ const WISH_PAIRS: [Token, Token][] = [
   ['TEMPLE', 'USDS'],
   ['USDS', 'TEMPLE'],
 ];
-const isSupported = (give: Token, get: Token) =>
+export const isSupported = (give: Token, get: Token) =>
   WISH_PAIRS.some(([g, t]) => g === give && t === get);
 const DEFAULT: { give: Token; get: Token } = { give: 'TGLD', get: 'USDS' };
 
@@ -279,7 +279,7 @@ const WishPanel = ({
   const [stage, setStage] = useState<'form' | 'well' | 'done'>('form');
   const [made, setMade] = useState({ n: ZERO, until: wall });
   const clean = amount.replace(/,/g, '').trim();
-  const typed = parseTyped(clean, decimals);
+  const typed = parseTyped(amount, decimals);
   const over = !!account && !!typed && typed.gt(balance);
   const until = addDays(wall, days);
   const supported = isSupported(give, get);
@@ -335,7 +335,7 @@ const WishPanel = ({
           <>
             <Done>
               <b>
-                Wish made: {fmt(made.n)} {give} → {get} until{' '}
+                Wish made: {fmtExact(made.n)} {give} → {get} until{' '}
                 {fmtDayYear(made.until)}.
               </b>
               <br />

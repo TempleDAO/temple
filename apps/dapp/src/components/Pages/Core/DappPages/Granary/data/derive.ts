@@ -75,10 +75,13 @@ export const toNumber = (d: Amount) => Number(d.formatUnits());
 export const plain = (d: Amount) => d.formatUnits().replace(/\.0$/, '');
 
 // A typed amount, or null if it isn't a valid number with at most `decimals`
-// decimal places.
+// decimal places. Commas only group thousands: "1,5" is rejected, not read
+// as 15.
 export const parseTyped = (text: string, decimals = 18): Amount | null => {
+  const t = text.trim();
+  if (t.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(t)) return null;
   try {
-    const v = utils.parseUnits(text.replace(/,/g, '').trim() || '0', decimals);
+    const v = utils.parseUnits(t.replace(/,/g, '') || '0', decimals);
     return DecimalBigNumber.fromBN(v, decimals);
   } catch {
     return null;
@@ -153,6 +156,7 @@ export const fmtM = (d: Amount) => {
 
 export const fmtPrice = (d: Amount) => {
   const p = toNumber(d);
+  if (p > 0 && p < 0.0001) return '<0.0001';
   return p.toFixed(p < 0.1 ? 4 : 2);
 };
 

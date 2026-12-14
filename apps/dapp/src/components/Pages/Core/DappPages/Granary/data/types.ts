@@ -88,8 +88,9 @@ export type Wish = {
   isNew?: boolean;
 };
 
-// The indexer's latest block: every read is pinned to it, and phases use its
-// time rather than the wall clock.
+// The indexer's latest block. Each read is pinned to the latest block when it
+// runs (reads refresh separately, so they can be a block apart); phases use
+// its time rather than the wall clock.
 export type IndexerStatus = {
   blockNumber: number;
   blockTime: Date;

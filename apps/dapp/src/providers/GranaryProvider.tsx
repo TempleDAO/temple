@@ -209,10 +209,12 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
 
   /* ---------- reads ---------- */
 
+  // Polling pauses while the tab is hidden, so coming back refreshes the
+  // indexer's clock and auctions instead of showing stale phases.
   const indexerOpts = {
     staleTime: 30_000,
     refetchInterval: INDEXER_POLL_MS,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
   };
   const accountOpts = {
     staleTime: 30_000,
@@ -268,7 +270,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
   );
   const balances = useQuery({
     queryKey: [...granaryKeys.balances(account), ...auctionTokens],
-    queryFn: () => source.getBalances(account as string),
+    queryFn: () => source.getBalances(account as string, auctionTokens),
     ...chainOpts,
     enabled: !!account && !auctions.isInitialLoading,
   });

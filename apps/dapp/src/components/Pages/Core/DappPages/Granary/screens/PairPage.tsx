@@ -57,6 +57,7 @@ import {
 } from '../ui';
 import { paths } from '../paths';
 import { PageHead, PastAuctions, TxBtn, WishLine } from './common';
+import { isSupported } from './Wish';
 
 const useDeposit = (a?: Auction) =>
   useMyPositions().data.find((p) => p.auction === a?.id);
@@ -85,6 +86,7 @@ export const PairPage = () => {
   const auctions = usePairAuctions(pairId).data;
   const balance = useWalletBalance(pair?.bidToken ?? 'TGLD').data;
   const positions = useMyPositions().data;
+  const { account } = useGranaryWallet();
 
   const running = auctions
     .filter((a) => isRunning(phaseOf(a, now)))
@@ -95,8 +97,19 @@ export const PairPage = () => {
 
   if (!pair) return <Navigate replace to={paths.auctions()} />;
   if (number && !selected) return <Navigate replace to={paths.pair(pairId)} />;
+  // nothing running: the wish form, or for a pair it doesn't take, the
+  // latest auction, where its claims are
   if (!selected)
-    return <Navigate replace to={paths.wish(pair.bidToken, pair.fillToken)} />;
+    return (
+      <Navigate
+        replace
+        to={
+          !isSupported(pair.bidToken, pair.fillToken) && auctions.length
+            ? paths.auction(auctions[0])
+            : paths.wish(pair.bidToken, pair.fillToken)
+        }
+      />
+    );
 
   const phase = phaseOf(selected, now);
   const past = !isRunning(phase);
@@ -166,7 +179,11 @@ export const PairPage = () => {
 
       {phase === 'Deposit' && !selected.paused && !tgldBlocked(selected) ? (
         <Grid2>
-          <DepositCard key={selected.id} a={selected} balance={balance} />
+          <DepositCard
+            key={`${account}-${selected.id}`}
+            a={selected}
+            balance={balance}
+          />
           <PositionCard a={selected} />
         </Grid2>
       ) : phase === 'Deposit' || phase === 'Fulfillment' ? (
@@ -268,8 +285,8 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const clean = text.replace(/,/g, '').trim();
   // the bid token's decimals: more decimal places can't be sent
   const decimals = a.minDeposit.getDecimals();
-  const typed = parseTyped(clean, decimals) ?? ZERO;
-  const valid = parseTyped(clean, decimals) !== null;
+  const typed = parseTyped(text, decimals) ?? ZERO;
+  const valid = parseTyped(text, decimals) !== null;
   const over = !!account && typed.gt(balance);
   const below = isPositive(typed) && current.add(typed).lt(a.minDeposit);
   const flagged = useIsFlagged(a);

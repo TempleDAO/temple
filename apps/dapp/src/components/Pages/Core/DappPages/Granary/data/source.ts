@@ -29,7 +29,8 @@ export interface GranaryDataSource {
 
   /* ---------- contract reads ---------- */
   getClaimable(account: string, auction: Auction): Promise<Settlement | null>;
-  getBalances(account: string): Promise<Balances>;
+  // the wish tokens, plus these auction tokens (symbols)
+  getBalances(account: string, symbols?: string[]): Promise<Balances>;
   // the pool's totals, plus the account's stake when given
   getStaking(account?: string): Promise<StakingSummary>;
   // The compliance lists (of those given) that flag the account. A list whose

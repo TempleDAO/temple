@@ -110,7 +110,8 @@ const Ready = ({ children }: { children: JSX.Element }) => {
   const { pathname } = useLocation();
   const g = useGranary();
   const queryClient = useQueryClient();
-  const route = pathname.replace(/\/$/, '');
+  // the router matches paths case-insensitively
+  const route = pathname.replace(/\/$/, '').toLowerCase();
   const skip = route === BASE || route === paths.legacy;
   const loading = [
     g.auctions,
@@ -120,7 +121,8 @@ const Ready = ({ children }: { children: JSX.Element }) => {
     g.positions,
     g.wishes,
     g.balances,
-    g.staking,
+    // only Earn reads staking
+    ...(route === paths.earn ? [g.staking] : []),
   ].some((q) => q.isLoading);
   if (loading && !skip)
     return (
@@ -130,12 +132,17 @@ const Ready = ({ children }: { children: JSX.Element }) => {
     );
   // a failed first read would look like an empty Granary, and pair links
   // would redirect away; say so instead and keep the route
-  // My Activity also needs positions: empty, it could hide a claim
+  // My Activity and pair pages need positions too: empty, they'd hide a
+  // deposit or a claim
   const failed = [
     g.auctions,
     g.pairs,
     g.wishTokens,
-    ...(route === paths.activity ? [g.positions] : []),
+    // phases use the indexer's clock, not the browser's
+    g.indexerStatus,
+    ...(route === paths.activity || route.startsWith(`${BASE}/pair/`)
+      ? [g.positions]
+      : []),
   ].some((q) => q.failed);
   if (failed && !skip)
     return (

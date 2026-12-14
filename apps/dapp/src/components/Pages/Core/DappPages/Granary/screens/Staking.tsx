@@ -1,6 +1,8 @@
 import { ReactNode, useState } from 'react';
 import styled from 'styled-components';
 import { utils } from 'ethers';
+import { useQueryClient } from '@tanstack/react-query';
+import { granaryKeys } from 'providers/GranaryProvider';
 import {
   fmt,
   fmtDayTime,
@@ -21,6 +23,7 @@ import type { Amount, StakingSummary } from '../data/types';
 import {
   Banner,
   Big,
+  Btn,
   C,
   Card,
   Field,
@@ -54,9 +57,28 @@ const same = (a?: string, b?: string) =>
 const cleanAmount = (text: string) => text.replace(/,/g, '').trim();
 
 export const StakingCard = () => {
-  const s = useStaking().data;
+  const staking = useStaking();
+  const s = staking.data;
   const { account } = useGranaryWallet();
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('Stake');
+  // zeros would look like an empty pool, and every action would be hidden
+  if (staking.failed)
+    return (
+      <Card>
+        <H4>Stake TEMPLE, earn Temple Gold</H4>
+        <Note $bad>Couldn&apos;t read staking.</Note>
+        <Row $start>
+          <Btn
+            onClick={() =>
+              queryClient.refetchQueries(granaryKeys.staking(account))
+            }
+          >
+            Try again
+          </Btn>
+        </Row>
+      </Card>
+    );
   // a percentage, for display only
   const share =
     s && isPositive(s.totalStaked)
@@ -189,7 +211,7 @@ const StakeForm = ({ s }: { s: StakingSummary }) => {
   const [bridged, setBridged] = useState(false);
   const [locked, setLocked] = useState(false);
   const clean = cleanAmount(text);
-  const typed = parseTyped(clean);
+  const typed = parseTyped(text);
   const over = !!account && !!typed && typed.gt(s.available);
   const ok = isPositive(typed) && !over && bridged && locked && !s.paused;
   const d = s.cooldownDays;
@@ -246,7 +268,7 @@ const UnstakeForm = ({ s }: { s: StakingSummary }) => {
   const [text, setText] = useState('');
   const [claim, setClaim] = useState(false);
   const clean = cleanAmount(text);
-  const typed = parseTyped(clean);
+  const typed = parseTyped(text);
   const over = !!typed && typed.gt(s.staked);
   const lockedUntil = s.unstakeAt && s.unstakeAt > wall ? s.unstakeAt : null;
   const ok = isPositive(typed) && !over && !lockedUntil && !s.paused;
