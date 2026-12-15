@@ -129,9 +129,16 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const fmt = (d: Amount) =>
   toNumber(d).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-// A typed amount, rounded for display like fmt, e.g. in a notification.
-// The amount sent is still the typed one, in full.
-export const fmtTyped = (text: string) => fmt(parseTyped(text) ?? ZERO);
+// An amount in a message: like fmt, but a positive amount that rounds to 0
+// reads "<0.01", so it can't be mistaken for none.
+export const fmtAmount = (d: Amount) => {
+  const s = fmt(d);
+  return s === '0' && isPositive(d) ? '<0.01' : s;
+};
+
+// A typed amount, rounded for display, e.g. in a notification. The amount
+// sent is still the typed one, in full.
+export const fmtTyped = (text: string) => fmtAmount(parseTyped(text) ?? ZERO);
 
 const fmtWhole = (n: number) =>
   n.toLocaleString('en-US', { maximumFractionDigits: 0 });

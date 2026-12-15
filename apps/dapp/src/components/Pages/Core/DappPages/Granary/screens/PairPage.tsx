@@ -312,11 +312,20 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const flagged = useIsFlagged(a);
   const wait = useComplianceWait(a);
   const ok = valid && isPositive(typed) && !over && !below && !flagged && !wait;
-  const send = async () => {
-    if (await deposit(a, clean)) {
-      setText('');
-      setDone(`Deposited ${fmtTyped(clean)} ${a.bidToken}.`);
-    }
+  // the deposit in flight: a click while it runs waits on it instead of
+  // sending another, even after the terms modal was closed mid-signing
+  const inflight = useRef<Promise<void>>();
+  const send = () => {
+    if (!inflight.current)
+      inflight.current = (async () => {
+        if (await deposit(a, clean)) {
+          setText('');
+          setDone(`Deposited ${fmtTyped(clean)} ${a.bidToken}.`);
+        }
+      })().finally(() => {
+        inflight.current = undefined;
+      });
+    return inflight.current;
   };
   return (
     <Card $hot>
