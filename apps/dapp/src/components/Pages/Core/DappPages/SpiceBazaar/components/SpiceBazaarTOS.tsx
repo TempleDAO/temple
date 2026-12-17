@@ -202,6 +202,8 @@ export const SpiceBazaarTOS = ({
     // Safe already holds this message: its owners sign it there, so don't
     // ask the wallet again
     if (pending && progress && progress.signed > 0) return;
+    // closed or switched wallets during the lookups: don't prompt the wallet
+    if (!open.current || !isConnected(wallet)) return;
     // a wallet holding every owner's key can answer the full signature at once
     activeSigner
       .signMessage(buildSpiceBazaarTosMessage(wallet, timestamp))
@@ -294,6 +296,8 @@ export const SpiceBazaarTOS = ({
       const messageWallet = walletAddress;
       const timestamp = new Date().toISOString();
       const message = buildSpiceBazaarTosMessage(messageWallet, timestamp);
+      // closed or switched wallets during the network switch: don't prompt
+      if (!open.current || !isConnected(messageWallet)) return;
       const signature = await activeSigner.signMessage(message);
 
       if (!signature) {
