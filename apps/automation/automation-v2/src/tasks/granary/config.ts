@@ -1,8 +1,9 @@
+import { CONTRACTS as MAINNET_CONTRACTS } from '@/config/contract_addresses/mainnet';
 import { CONTRACTS as SEPOLIA_CONTRACTS } from '@/config/contract_addresses/sepolia';
 import type { GranaryContracts } from '@/config/contract_addresses/types';
 import { StringVariable } from '@mountainpath9/overlord-core';
 import type { Chain } from 'viem';
-import { sepolia } from 'viem/chains';
+import { mainnet, sepolia } from 'viem/chains';
 
 /**
  * One Granary deployment. Its Overlord variables are prefixed with `network`,
@@ -57,7 +58,17 @@ export const GRANARY_SEPOLIA = defineGranaryDeployment({
   contracts: SEPOLIA_CONTRACTS.GRANARY,
 });
 
+export const GRANARY_MAINNET = defineGranaryDeployment({
+  network: 'mainnet',
+  chain: mainnet,
+  subgraphUrl:
+    'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-mainnet/prod06/gn',
+  appUrl: 'https://templedao.link',
+  contracts: MAINNET_CONTRACTS.GRANARY,
+});
+
 /** Deployments the production runner serves. */
 export const GRANARY_DEPLOYMENTS: readonly GranaryDeployment[] = [
   GRANARY_SEPOLIA,
+  GRANARY_MAINNET,
 ];

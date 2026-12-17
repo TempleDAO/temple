@@ -63,11 +63,15 @@ async function main() {
   });
 
   // Granary auction and wish notifications, one pair per deployment.
+  // Every 20 minutes from 2 minutes past the hour: auction deadlines fall on
+  // whole hours, and a run at :00 reads a snapshot from just before the
+  // deadline, so the phase change would wait 20 minutes. Two minutes leaves
+  // room for blocks past the deadline to be mined and indexed.
   for (const deployment of GRANARY_DEPLOYMENTS)
     for (const task of granaryTasks(deployment))
       runner.addPeriodicTask({
         ...task,
-        cronSchedule: '*/20 * * * *',
+        cronSchedule: '2-59/20 * * * *',
         allowConcurrent: false,
       });
 

@@ -4,5 +4,9 @@
  * Start with README.md.
  */
 export { complianceTasks } from './tasks';
-export { COMPLIANCE_DEPLOYMENTS, COMPLIANCE_SEPOLIA } from './config';
+export {
+  COMPLIANCE_DEPLOYMENTS,
+  COMPLIANCE_MAINNET,
+  COMPLIANCE_SEPOLIA,
+} from './config';
 export { compliance_exemptions, compliance_manual_source } from './variables';

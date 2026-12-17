@@ -10,7 +10,7 @@ Terms in bold are defined in [GLOSSARY.md](./GLOSSARY.md), and this README uses 
 
 ## Status
 
-Prototype. Flagging, enforcement, the flagger check and the attention model are in place and tested. One Deployment is registered, `sepolia` (flagging and enforcing), and `main.ts` runs its tasks. It acts once the Admin makes the Bot (`compliance_flagger_signer`) a Flagger; until then, the flagger check raises `BotNotFlagger`.
+Prototype. Flagging, enforcement, the flagger check and the attention model are in place and tested. Two Deployments are registered, `sepolia` and `mainnet` (both flagging and enforcing), and `main.ts` runs their tasks. Each acts once the Admin makes the Bot (`compliance_flagger_signer`) a Flagger on its ComplianceCheck; until then, its flagger check raises `BotNotFlagger`.
 
 Known limits are listed in [Decisions and limits](#known-limits). The one most worth knowing: the Flagged addresses index can silently lose a `FlaggedSet` log when a lagging RPC node answers `eth_getLogs`, so an `UnbackedFlag` can go missing for good. Flagging and enforcement are unaffected.
 
