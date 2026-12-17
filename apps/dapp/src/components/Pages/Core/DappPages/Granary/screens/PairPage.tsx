@@ -412,16 +412,20 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
         closeOnClickOutside={false}
         showCloseButton={false}
       >
-        <SpiceBazaarTOS
-          onSuccess={() => {
-            setTerms(false);
-            void send().finally(release);
-          }}
-          onCancel={() => {
-            setTerms(false);
-            release();
-          }}
-        />
+        {/* mounted only while open: hidden, it measures no height and
+            enables I AGREE before the terms are scrolled */}
+        {terms && (
+          <SpiceBazaarTOS
+            onSuccess={() => {
+              setTerms(false);
+              void send().finally(release);
+            }}
+            onCancel={() => {
+              setTerms(false);
+              release();
+            }}
+          />
+        )}
       </Popover>
       {flagged && <Note $bad>{FLAGGED_NOTE}</Note>}
       {wait === 'checking' && <Note>Checking the compliance list…</Note>}
