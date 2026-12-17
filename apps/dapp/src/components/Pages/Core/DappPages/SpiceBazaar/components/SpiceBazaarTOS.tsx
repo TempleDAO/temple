@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
 import { useWallet } from 'providers/WalletProvider';
+import { getAppConfig } from 'constants/newenv';
 import { useConnectWallet } from '@web3-onboard/react';
 import * as breakpoints from 'styles/breakpoints';
 import { backgroundImage, buttonResets } from 'styles/mixins';
@@ -32,7 +33,12 @@ export const SpiceBazaarTOS = ({
   onSuccess,
   onCancel,
 }: SpiceBazaarTOSProps) => {
-  const { signer, wallet: walletAddress, getConnectedSigner } = useWallet();
+  const {
+    signer,
+    wallet: walletAddress,
+    getConnectedSigner,
+    switchNetwork,
+  } = useWallet();
   const [{}, connect] = useConnectWallet();
   const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -259,7 +265,13 @@ export const SpiceBazaarTOS = ({
     setIsLoading(true);
 
     try {
-      const activeSigner = signer ?? getConnectedSigner();
+      // sign on the Granary's network, as a deposit does: a Safe is looked up,
+      // and its signature checked, on the chain the wallet is on
+      const { chainId } = getAppConfig().granary;
+      await switchNetwork(chainId);
+      const activeSigner = getConnectedSigner();
+      if ((await activeSigner.getChainId()) !== chainId)
+        throw new Error('Switch your wallet to the Granary network');
       if (!activeSigner?.provider) {
         throw new Error('No signer provider');
       }
