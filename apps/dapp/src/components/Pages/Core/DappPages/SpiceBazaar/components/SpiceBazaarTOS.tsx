@@ -61,6 +61,17 @@ export const SpiceBazaarTOS = ({
   const done = useRef(false);
   const success = useRef(onSuccess);
   success.current = onSuccess;
+  // a signature finishing for a wallet that's no longer connected is stored,
+  // but starts nothing for the wallet that is
+  const connected = useRef(walletAddress);
+  connected.current = walletAddress;
+  const isConnected = (wallet: string) =>
+    connected.current?.toLowerCase() === wallet.toLowerCase();
+  // switched wallets mid-wait: the old Safe's wait is over here
+  useEffect(() => {
+    setSafe((s) => (s && !isConnected(s.wallet) ? undefined : s));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walletAddress]);
   useEffect(() => {
     // set on every mount: StrictMode's test unmount would leave it false
     open.current = true;
@@ -79,7 +90,7 @@ export const SpiceBazaarTOS = ({
       isContractWallet: true,
     });
     setPendingTosTimestamp(wallet, undefined);
-    if (open.current) success.current();
+    if (open.current && isConnected(wallet)) success.current();
   };
 
   // show the wait, and start looking for the owners' signature
@@ -304,7 +315,7 @@ export const SpiceBazaarTOS = ({
         tosData;
       // closed while the wallet was signing: keep the signature, but don't
       // start a deposit nobody is waiting for
-      if (open.current) onSuccess();
+      if (open.current && isConnected(messageWallet)) onSuccess();
     } catch (err: unknown) {
       console.error('TOS signature failed:', err);
       const typedError = err as { code?: number | string; message?: string };
