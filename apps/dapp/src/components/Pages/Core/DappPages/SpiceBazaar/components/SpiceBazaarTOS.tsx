@@ -302,7 +302,9 @@ export const SpiceBazaarTOS = ({
       });
       window.localStorage[getSpiceBazaarTosStorageKey(normalizedWallet)] =
         tosData;
-      onSuccess();
+      // closed while the wallet was signing: keep the signature, but don't
+      // start a deposit nobody is waiting for
+      if (open.current) onSuccess();
     } catch (err: unknown) {
       console.error('TOS signature failed:', err);
       const typedError = err as { code?: number | string; message?: string };
