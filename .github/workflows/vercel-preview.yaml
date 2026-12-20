@@ -3,6 +3,12 @@ on:
   pull_request:
     types: [opened, labeled, synchronize, closed]
 
+# A close cancels a deploy still running, so that deploy cannot re-add the
+# alias after remove-alias deletes it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number }}
+  cancel-in-progress: true
+
 jobs:
   vercel-deploy:
     if: github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'preview-deploy')
@@ -88,9 +94,10 @@ jobs:
 
   # Retention never deletes a deployment that an alias points at, so a closed
   # PR's alias goes. DELETE takes the alias uid, not its hostname, so look it
-  # up first; a 404 there means the PR never deployed.
+  # up first; a 404 there means the PR never deployed. A fork PR gets no
+  # secrets, so it never deployed.
   remove-alias:
-    if: github.event.action == 'closed'
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions: {}
     steps:
