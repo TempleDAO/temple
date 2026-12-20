@@ -1,11 +1,11 @@
 name: Vercel preview deploy
 on:
   pull_request:
-    types: [opened, labeled, synchronize]
+    types: [opened, labeled, synchronize, closed]
 
 jobs:
   vercel-deploy:
-    if: contains(github.event.pull_request.labels.*.name, 'preview-deploy')
+    if: github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'preview-deploy')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -85,3 +85,29 @@ jobs:
           details: "[View Preview](${{ env.PREVIEW_URL }}) | [PR Details](${{ github.event.pull_request._links.html.href }})"
           footer: PR ${{ github.event.number }}
           webhookUrl: ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+  # Retention never deletes a deployment that an alias points at, so a closed
+  # PR's alias goes. DELETE takes the alias uid, not its hostname, so look it
+  # up first; a 404 there means the PR never deployed.
+  remove-alias:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: remove preview alias
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          ALIAS: pr-${{ github.event.number }}-preview.templedao.link
+        run: |
+          api=https://api.vercel.com
+          auth="Authorization: Bearer $VERCEL_TOKEN"
+          code=$(curl -sS -o alias.json -w '%{http_code}' -H "$auth" "$api/v4/aliases/$ALIAS?teamId=$VERCEL_ORG_ID")
+          case $code in
+            404) echo "$ALIAS: none"; exit 0 ;;
+            200) ;;
+            *) echo "$ALIAS: lookup $code"; exit 1 ;;
+          esac
+          uid=$(jq -r .uid alias.json)
+          curl -sS --fail-with-body -X DELETE -H "$auth" "$api/v2/aliases/$uid?teamId=$VERCEL_ORG_ID"
+          echo " $ALIAS: removed"
