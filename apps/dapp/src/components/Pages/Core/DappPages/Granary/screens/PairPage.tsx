@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import type { Amount, Auction, Phase } from '../data/types';
@@ -314,15 +314,26 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const ok = valid && isPositive(typed) && !over && !below && !flagged && !wait;
   // the deposit in flight: a click while it runs waits on it instead of
   // sending another, even after the terms modal was closed mid-signing
+  const controller = useRef<AbortController>();
+  const [step, setStep] = useState<'checking' | 'approval' | 'deposit'>();
+  // DepositCard is keyed by account and auction, and leaves on phase change.
+  useLayoutEffect(() => () => controller.current?.abort(), []);
   const inflight = useRef<Promise<void>>();
   const send = () => {
     if (!inflight.current)
       inflight.current = (async () => {
-        if (await deposit(a, clean)) {
+        const abort = new AbortController();
+        controller.current = abort;
+        setStep('checking');
+        if (
+          await deposit(a, clean, { signal: abort.signal, onStep: setStep })
+        ) {
           setText('');
           setDone(`Deposited ${fmtTyped(clean)} ${a.bidToken}.`);
         }
       })().finally(() => {
+        controller.current = undefined;
+        setStep(undefined);
         inflight.current = undefined;
       });
     return inflight.current;
@@ -342,7 +353,7 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
           {/* click to deposit the whole balance */}
           <Balance
             type="button"
-            disabled={!account || !isPositive(balance)}
+            disabled={!!step || terms || !account || !isPositive(balance)}
             onClick={() => {
               setText(plain(balance));
               setDone('');
@@ -353,6 +364,7 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
         </FieldHead>
         <InputBox>
           <input
+            disabled={!!step || terms}
             id={`deposit-${a.id}`}
             inputMode="decimal"
             placeholder="0"
@@ -402,6 +414,19 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
       >
         Deposit
       </TxBtn>
+      {step === 'approval' && (
+        <Note role="status">
+          Waiting for your Safe to execute the {a.bidToken} approval. The
+          deposit request will follow automatically. Stopping here leaves any
+          Safe proposal in place.{' '}
+          <TextButton type="button" onClick={() => controller.current?.abort()}>
+            Stop waiting
+          </TextButton>
+        </Note>
+      )}
+      {step === 'deposit' && (
+        <Note role="status">Waiting for your Safe deposit to execute.</Note>
+      )}
       {/* the Granary terms: signed once per wallet */}
       <Popover
         isOpen={terms}

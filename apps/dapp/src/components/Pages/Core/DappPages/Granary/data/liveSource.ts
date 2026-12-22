@@ -2,6 +2,7 @@ import {
   BigNumber,
   Contract,
   PopulatedTransaction,
+  providers,
   Signer,
   constants,
   utils,
@@ -24,6 +25,8 @@ import {
   TempleGoldStaking,
   TempleGoldStaking__factory,
 } from 'types/typechain';
+import { waitForSafeApproval } from './safeApproval';
+import { getSafeThreshold } from 'utils/spiceBazaarTos';
 import { estimateAndMine } from 'utils/ethers';
 import { DecimalBigNumber, minDBN } from 'utils/DecimalBigNumber';
 import {
@@ -65,6 +68,7 @@ import type {
 export type GranaryWallet = {
   // a signer on the Granary chain (switches the wallet's network first)
   getSigner: () => Promise<Signer>;
+  currentSigner: () => Signer;
   ensureAllowance: (
     symbol: string,
     token: string,
@@ -444,13 +448,20 @@ export const createLiveSource = ({
 
   const send = async (
     build: (signer: Signer) => Promise<PopulatedTransaction>,
-    { indexed = true } = {}
+    {
+      indexed = true,
+      beforeSubmit,
+    }: {
+      indexed?: boolean;
+      beforeSubmit?: (signer: Signer) => Promise<Signer>;
+    } = {}
   ): Promise<TxReceipt> => {
     let tx, signer;
     try {
       signer = await getWallet().getSigner();
       // any approval happens here, so its replacement can't pass as this write
       tx = await build(signer);
+      if (beforeSubmit) signer = await beforeSubmit(signer);
     } catch (err) {
       throw toGranaryError(err);
     }
@@ -775,19 +786,73 @@ export const createLiveSource = ({
 
     /* ----- writes ----- */
 
-    async deposit(account, a, amount) {
+    async deposit(account, a, amount, flow) {
       const { bid } = await termsOf(a);
       const v = parseAmount(amount, bid.decimals);
-      return send(async (signer) => {
-        await getWallet().ensureAllowance(
-          bid.symbol,
-          bid.address,
-          a.id,
-          v,
-          signer
-        );
-        return auctionAt(a.id).connect(signer).populateTransaction.deposit(v);
-      });
+      const { signal, onStep } = flow;
+      const safe = (await getSafeThreshold(account, provider)) !== undefined;
+      const checkSigner = async (signer: Signer) => {
+        const [address, chain] = await Promise.all([
+          signer.getAddress(),
+          signer.getChainId(),
+        ]);
+        signal.throwIfAborted();
+        if (address.toLowerCase() !== account.toLowerCase())
+          throw new Error('Wallet changed. Start the deposit again.');
+        if (chain !== config.chainId) throw new GranaryError('WrongNetwork');
+      };
+      signal.throwIfAborted();
+      return send(
+        async (signer) => {
+          await checkSigner(signer);
+          if (!safe) {
+            await getWallet().ensureAllowance(
+              bid.symbol,
+              bid.address,
+              a.id,
+              v,
+              signer
+            );
+          } else {
+            const token = ERC20__factory.connect(bid.address, provider);
+            const approved = async () =>
+              (await token.allowance(account, a.id)).gte(v);
+            if (!(await approved())) {
+              const approval = await token.populateTransaction.approve(a.id, v);
+              await checkSigner(signer);
+              const wallet = signer.provider;
+              if (!(wallet instanceof providers.Web3Provider))
+                throw new Error('No connected Safe provider');
+              onStep('approval');
+              // A Safe proposal hash may never resolve as an Ethereum transaction.
+              // Send only once and observe execution via the Granary read provider.
+              await waitForSafeApproval(
+                () =>
+                  wallet.send('eth_sendTransaction', [
+                    { from: account, to: bid.address, data: approval.data },
+                  ]),
+                approved,
+                signal
+              );
+            }
+          }
+          return auctionAt(a.id).populateTransaction.deposit(v, {
+            from: account,
+          });
+        },
+        {
+          beforeSubmit: async (original) => {
+            signal.throwIfAborted();
+            const signer = safe ? getWallet().currentSigner() : original;
+            await checkSigner(signer);
+            if (safe) onStep('deposit');
+            // Bind the sender even if the active wallet changes during estimation.
+            return signer.provider instanceof providers.Web3Provider
+              ? signer.provider.getSigner(account)
+              : signer;
+          },
+        }
+      );
     },
 
     async withdrawDeposit(account, a, amount) {

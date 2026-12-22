@@ -30,6 +30,7 @@ import type {
   WishToken,
 } from 'components/Pages/Core/DappPages/Granary/data/types';
 import {
+  DepositFlow,
   GranaryDataSource,
   GranaryError,
   GranaryErrorCode,
@@ -63,7 +64,11 @@ export type GranaryQuery<T> = {
 export type GranaryActions = {
   // Each resolves true once the transaction is mined, false if it failed or
   // needed a wallet first. Failures are shown as a notification.
-  deposit: (auction: Auction, amount: string) => Promise<boolean>;
+  deposit: (
+    auction: Auction,
+    amount: string,
+    flow: DepositFlow
+  ) => Promise<boolean>;
   withdrawDeposit: (
     auction: Auction,
     amount: string | 'all'
@@ -170,8 +175,12 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
   // written after commit, so a discarded render can't leave stale callbacks
   useLayoutEffect(() => {
     wallet.current = {
+      currentSigner: getConnectedSigner,
       getSigner: async () => {
-        await switchNetwork(config.granary.chainId);
+        if (
+          (await getConnectedSigner().getChainId()) !== config.granary.chainId
+        )
+          await switchNetwork(config.granary.chainId);
         const signer = getConnectedSigner();
         if ((await signer.getChainId()) !== config.granary.chainId)
           throw new GranaryError('WrongNetwork');
@@ -318,6 +327,8 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
         openNotification({ title: label.ok, hash });
         return true;
       } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError')
+          return false;
         console.error(label.fail, err);
         // a contract error we can explain, else the wallet's own message
         const reason =
@@ -339,7 +350,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
 
   const actions = useMemo<GranaryActions>(
     () => ({
-      deposit: (a, amount) =>
+      deposit: (a, amount, flow) =>
         run(
           {
             ok: `Deposited ${fmtTyped(amount)} ${a.bidToken} into ${auctionName(
@@ -347,7 +358,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
             )}`,
             fail: `Error depositing into ${auctionName(a)}`,
           },
-          (acc) => source.deposit(acc, a, amount)
+          (acc) => source.deposit(acc, a, amount, flow)
         ),
       withdrawDeposit: (a, amount) =>
         run(

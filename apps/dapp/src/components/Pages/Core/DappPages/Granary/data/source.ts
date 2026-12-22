@@ -16,6 +16,11 @@ import type {
 // liveSource.ts implements it: auctions, pairs, positions and wishes from the
 // Granary indexer; balances, claims, staking and compliance from the contracts
 // in getAppConfig().granary.
+export interface DepositFlow {
+  signal: AbortSignal;
+  onStep: (step: 'approval' | 'deposit') => void;
+}
+
 export interface GranaryDataSource {
   /* ---------- indexer reads, pinned to one block ---------- */
   getAuctions(): Promise<Auction[]>;
@@ -44,7 +49,8 @@ export interface GranaryDataSource {
   deposit(
     account: string,
     auction: Auction,
-    amount: string
+    amount: string,
+    flow: DepositFlow
   ): Promise<TxReceipt>;
   // FixedPriceAuction.withdrawDeposit(amount); 'all' withdraws the exact deposit
   withdrawDeposit(
