@@ -7,6 +7,7 @@ describe('getBigNumberFromString', () => {
     ['1', undefined, '1000000000000000000'],
     ['0.000000000000000001', undefined, '1'],
     ['1.5', 6, '1500000'],
+    ['.5', undefined, '500000000000000000'],
     ['', undefined, '0'],
   ])('parses %j with %s decimals', (text, decimals, units) => {
     expect(getBigNumberFromString(text, decimals).toString()).toBe(units);
@@ -18,9 +19,27 @@ describe('getBigNumberFromString', () => {
     );
   });
 
+  it.each([
+    ['1.1234567', 6],
+    ['.', 6],
+    ['abc', 18],
+    ['0x10', 18],
+  ])('refuses %j with %s decimals', (text, decimals) => {
+    expect(() => getBigNumberFromString(text, decimals)).toThrow();
+  });
+
   it('reads back exactly what formatBigNumber wrote', () => {
     const balance = BigNumber.from('11071150167225647000001');
     expect(getBigNumberFromString(formatBigNumber(balance))).toEqual(balance);
+  });
+});
+
+describe('formatBigNumber', () => {
+  it.each([
+    ['1000000000000000000', undefined, '1.0'],
+    ['1500000', 6, '1.5'],
+  ])('writes %s with %s decimals', (units, decimals, text) => {
+    expect(formatBigNumber(BigNumber.from(units), decimals)).toBe(text);
   });
 });
 

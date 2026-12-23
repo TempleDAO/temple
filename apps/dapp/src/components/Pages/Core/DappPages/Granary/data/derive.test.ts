@@ -42,11 +42,24 @@ describe('parseTyped', () => {
     ['1,234,567', '1234567.0'],
     [' 12 ', '12.0'],
     ['', '0.0'],
+    ['5.', '5.0'],
+    ['.5', '0.5'],
   ])('reads %j as %s', (text, value) => {
     expect(parseTyped(text)?.formatUnits()).toBe(value);
   });
 
-  it.each(['1,5', '12,34', 'abc', '1.2.3', '1e5'])('rejects %j', (text) => {
+  it.each([
+    '1,5',
+    '12,34',
+    '1234,567',
+    'abc',
+    '1.2.3',
+    '1e5',
+    '0x10',
+    '+1',
+    '.',
+    '-',
+  ])('rejects %j', (text) => {
     expect(parseTyped(text)).toBeNull();
   });
 
@@ -90,6 +103,11 @@ describe('fundedFraction', () => {
     expect(Number(fraction.formatUnits())).toBe(Number(share));
   });
 
+  it('keeps 18 decimals', () => {
+    const a = auction({ totalDeposits: amount('3'), funding: amount('2') });
+    expect(fundedFraction(a).formatUnits()).toBe('0.333333333333333333');
+  });
+
   it('uses the filled bids from the contract over its own estimate', () => {
     const a = auction({ funding: amount('200'), filledBids: amount('25') });
     expect(fundedFraction(a).formatUnits(2)).toBe('0.25');
@@ -113,14 +131,14 @@ describe('settlementFor', () => {
     expect(s?.refund.formatUnits(18)).toBe('7.5');
   });
 
-  it('never pays out more or less than the deposit when it rounds', () => {
-    const deposit = amount('0.000001', 6);
+  it('rounds the filled part to the token and refunds the rest', () => {
     const s = settlementFor(
       auction({ totalDeposits: amount('3', 6), funding: amount('2') }),
-      deposit,
+      amount('0.000005', 6),
       FULFILLMENT_END
     );
-    expect(s?.filledBid.add(s.refund).toBN(6)).toEqual(deposit.toBN(6));
+    expect(s?.filledBid.formatUnits()).toBe('0.000002');
+    expect(s?.refund.formatUnits()).toBe('0.000003');
   });
 
   it('refunds everything after a cancellation', () => {
