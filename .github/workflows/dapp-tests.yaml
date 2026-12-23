@@ -4,6 +4,7 @@ on:
     types: [opened, synchronize]
     paths:
       - 'apps/dapp/**'
+      - '.github/workflows/dapp-tests.yaml'
 
 jobs:
   build:
