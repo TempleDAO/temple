@@ -16,6 +16,10 @@ describe('DecimalBigNumber', () => {
     expect(dbn('1.9999999', 6).toBN(6).toString()).toBe('1999999');
   });
 
+  it('refuses a lone decimal point', () => {
+    expect(() => dbn('.')).toThrow();
+  });
+
   it.each([
     ['1.4', '1'],
     ['1.5', '2'],
@@ -45,6 +49,7 @@ describe('DecimalBigNumber', () => {
     ['1', '3', '0.333333'],
     ['2', '3', '0.666667'],
     ['-2', '3', '-0.666667'],
+    ['1', '2000000', '0.000001'],
   ])('divides %s by %s, rounding half away from zero', (a, b, result) => {
     expect(dbn(a).div(dbn(b), 6).formatUnits()).toBe(result);
   });

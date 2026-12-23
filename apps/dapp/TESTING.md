@@ -5,34 +5,56 @@ and terms signatures. Nothing automated covers sending a transaction, so run
 the checklist below on https://stage.templedao.link before a release that
 touches wallets, approvals or transactions.
 
-Stage uses the preview config (`src/constants/env/preview.tsx`). Check which
-network your wallet is on before you sign.
+Stage runs on Sepolia. Its addresses are in `src/constants/env/preview.tsx` and
+`src/constants/newenv/test.ts`.
 
 ## Wallet checklist
 
 Run it twice: once with an ordinary wallet, and once with a Safe that needs two
-or more signers. For each action, check three things:
+or more signers, connected through WalletConnect. The wallet needs Sepolia ETH
+and the test tokens. An approval or terms signature from an earlier run is not
+asked for again, so first set the wallet's DAI allowance for the line of credit
+to 0 and clear the site's local storage.
 
-- the amount in the wallet prompt matches the amount typed;
+For each action, check three things:
+
+- the amount in the wallet prompt matches the amount typed, except that "repay
+  all" approves 100,000,000 DAI;
 - the dapp reports success only after the transaction executes;
 - balances update without a reload.
 
+For a trade, check that the order appears in the widget's own order list instead.
+
 Also reject one request in the wallet, and check that the dapp recovers.
 
-| Page                     | Actions                                                                                                                          |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Any page                 | Connect, disconnect, switch account, switch to the wrong network and back                                                        |
-| `/dapp/granary`          | Sign the terms. Deposit (approve, then deposit), withdraw a deposit, claim, withdraw an excluded deposit. Set and remove a wish. |
-| `/dapp/granary/earn`     | Stake (approve, then stake), unstake with and without rewards, claim rewards, delegate                                           |
-| `/dapp/borrow`           | Supply, borrow, repay, repay all, withdraw                                                                                       |
-| `/dapp/legacy`           | Claim from vaults (approve, then redeem). Unlock OGT.                                                                            |
-| `/dapp/spice/myactivity` | Claim from a past auction                                                                                                        |
-| `/team-payments`         | Claim                                                                                                                            |
-| `/dapp/trade`            | Get a quote and place an order                                                                                                   |
+| Page                                  | Actions                                                                                 | Needs                                                 |
+| ------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `/dapp/granary`                       | Connect, disconnect, switch account, switch to the wrong network and back               |                                                       |
+| `/dapp/granary/auctions`, then a pair | Sign the terms. Deposit (approve, then deposit), withdraw a deposit                     | An auction open for deposits                          |
+| The same                              | Claim                                                                                   | A deposit in a settled or cancelled auction           |
+| The same                              | Withdraw an excluded deposit                                                            | A deposit the auction's operator excluded             |
+| `/dapp/granary/wish`                  | Set, update and remove a wish                                                           |                                                       |
+| `/dapp/granary/activity`              | Remove a wish. Extend a wish                                                            | To extend: a wish that expires within 7 days          |
+| `/dapp/granary/activity/legacy`       | Claim from a past auction, on both tabs                                                 | An old bid                                            |
+| `/dapp/granary/earn`                  | Stake (approve, then stake), claim rewards, delegate                                    |                                                       |
+| The same                              | Unstake with and without rewards                                                        | A stake past its lock. Staking more restarts the lock |
+| `/dapp/borrow`                        | Supply (approve, then supply), borrow, repay (approve, then repay), repay all, withdraw |                                                       |
+| `/dapp/trade`                         | Get a quote and place an order                                                          |                                                       |
+
+## Not testable on stage
+
+Stage has no contract addresses for these actions, so only production can run
+them. Unstaking OGT approves 100,000,000 OGT, and a vault claim approves without
+a limit.
+
+| Page             | Actions                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `/dapp/legacy`   | Claim from vaults (approve, then redeem). Unlock OGT. Unstake OGT (approve, then unstake) |
+| `/team-payments` | Claim                                                                                     |
 
 ## Known gaps with a Safe
 
-A Safe returns a proposal hash, not a transaction hash. Most actions wait for a
-transaction with that hash, so the dapp can keep waiting after the Safe has
-executed. Check the result in the Safe app. Signing the terms already follows
-the Safe's owners.
+Outside the Safe app, a Safe can return a proposal hash instead of a transaction
+hash. Most actions then keep waiting after the Safe has executed, and an
+approval never leads to its second step. Once the approval has executed, reload
+and run the action again. Signing the terms already follows the Safe's owners.
