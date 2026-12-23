@@ -25,7 +25,7 @@ import {
   TempleGoldStaking,
   TempleGoldStaking__factory,
 } from 'types/typechain';
-import { waitForSafeApproval } from './safeApproval';
+import { waitForSafeExecution } from './safeTx';
 import { getSafeThreshold } from 'utils/spiceBazaarTos';
 import { estimateAndMine } from 'utils/ethers';
 import { DecimalBigNumber, minDBN } from 'utils/DecimalBigNumber';
@@ -68,7 +68,6 @@ import type {
 export type GranaryWallet = {
   // a signer on the Granary chain (switches the wallet's network first)
   getSigner: () => Promise<Signer>;
-  currentSigner: () => Signer;
   ensureAllowance: (
     symbol: string,
     token: string,
@@ -446,28 +445,49 @@ export const createLiveSource = ({
 
   /* ----- wallet ----- */
 
+  const isSafe = async (account: string) =>
+    (await getSafeThreshold(account, provider)) !== undefined;
+
   const send = async (
     build: (signer: Signer) => Promise<PopulatedTransaction>,
     {
       indexed = true,
-      beforeSubmit,
+      safe,
     }: {
       indexed?: boolean;
-      beforeSubmit?: (signer: Signer) => Promise<Signer>;
+      // for a Safe: stops the wait for its owners, and hears when it starts
+      safe?: { signal?: AbortSignal; onWait?: () => void };
     } = {}
   ): Promise<TxReceipt> => {
-    let tx, signer;
+    let tx, signer, account;
     try {
       signer = await getWallet().getSigner();
       // any approval happens here, so its replacement can't pass as this write
       tx = await build(signer);
-      if (beforeSubmit) signer = await beforeSubmit(signer);
+      account = await signer.getAddress();
     } catch (err) {
       throw toGranaryError(err);
     }
     let receipt;
     try {
-      receipt = await estimateAndMine(signer, tx);
+      // a Safe answers with its proposal's hash, which ethers would wait on
+      // forever: send it once, then wait for the owners to execute it
+      if (
+        signer instanceof providers.JsonRpcSigner &&
+        (await isSafe(account))
+      ) {
+        const hash = await signer.sendUncheckedTransaction({
+          ...tx,
+          from: account,
+        });
+        safe?.onWait?.();
+        receipt = await waitForSafeExecution(
+          account,
+          hash,
+          provider,
+          safe?.signal
+        );
+      } else receipt = await estimateAndMine(signer, tx);
     } catch (err) {
       // sped up in the wallet: ethers rejects with the new transaction's
       // receipt, which mined the same call
@@ -790,7 +810,6 @@ export const createLiveSource = ({
       const { bid } = await termsOf(a);
       const v = parseAmount(amount, bid.decimals);
       const { signal, onStep } = flow;
-      const safe = (await getSafeThreshold(account, provider)) !== undefined;
       const checkSigner = async (signer: Signer) => {
         const [address, chain] = await Promise.all([
           signer.getAddress(),
@@ -802,10 +821,27 @@ export const createLiveSource = ({
         if (chain !== config.chainId) throw new GranaryError('WrongNetwork');
       };
       signal.throwIfAborted();
+      // a Safe approves in a proposal of its own, executed before the deposit
+      // is asked for; any other wallet approves inside the deposit's send
+      const safe = await isSafe(account);
+      if (safe) {
+        const token = ERC20__factory.connect(bid.address, provider);
+        if ((await token.allowance(account, a.id)).lt(v))
+          await send(
+            async (signer) => {
+              await checkSigner(signer);
+              return token.connect(signer).populateTransaction.approve(a.id, v);
+            },
+            {
+              indexed: false,
+              safe: { signal, onWait: () => onStep('approval') },
+            }
+          );
+      }
       return send(
         async (signer) => {
           await checkSigner(signer);
-          if (!safe) {
+          if (!safe)
             await getWallet().ensureAllowance(
               bid.symbol,
               bid.address,
@@ -813,45 +849,9 @@ export const createLiveSource = ({
               v,
               signer
             );
-          } else {
-            const token = ERC20__factory.connect(bid.address, provider);
-            const approved = async () =>
-              (await token.allowance(account, a.id)).gte(v);
-            if (!(await approved())) {
-              const approval = await token.populateTransaction.approve(a.id, v);
-              await checkSigner(signer);
-              const wallet = signer.provider;
-              if (!(wallet instanceof providers.Web3Provider))
-                throw new Error('No connected Safe provider');
-              onStep('approval');
-              // A Safe proposal hash may never resolve as an Ethereum transaction.
-              // Send only once and observe execution via the Granary read provider.
-              await waitForSafeApproval(
-                () =>
-                  wallet.send('eth_sendTransaction', [
-                    { from: account, to: bid.address, data: approval.data },
-                  ]),
-                approved,
-                signal
-              );
-            }
-          }
-          return auctionAt(a.id).populateTransaction.deposit(v, {
-            from: account,
-          });
+          return auctionAt(a.id).connect(signer).populateTransaction.deposit(v);
         },
-        {
-          beforeSubmit: async (original) => {
-            signal.throwIfAborted();
-            const signer = safe ? getWallet().currentSigner() : original;
-            await checkSigner(signer);
-            if (safe) onStep('deposit');
-            // Bind the sender even if the active wallet changes during estimation.
-            return signer.provider instanceof providers.Web3Provider
-              ? signer.provider.getSigner(account)
-              : signer;
-          },
-        }
+        { safe: { signal, onWait: () => onStep('deposit') } }
       );
     },
 

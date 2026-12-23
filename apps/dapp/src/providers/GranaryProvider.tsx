@@ -175,7 +175,6 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
   // written after commit, so a discarded render can't leave stale callbacks
   useLayoutEffect(() => {
     wallet.current = {
-      currentSigner: getConnectedSigner,
       getSigner: async () => {
         if (
           (await getConnectedSigner().getChainId()) !== config.granary.chainId

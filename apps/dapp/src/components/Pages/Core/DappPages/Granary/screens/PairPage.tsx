@@ -425,7 +425,13 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
         </Note>
       )}
       {step === 'deposit' && (
-        <Note role="status">Waiting for your Safe deposit to execute.</Note>
+        <Note role="status">
+          Waiting for your Safe to execute the deposit. Stopping here leaves the
+          Safe proposal in place.{' '}
+          <TextButton type="button" onClick={() => controller.current?.abort()}>
+            Stop waiting
+          </TextButton>
+        </Note>
       )}
       {/* the Granary terms: signed once per wallet */}
       <Popover

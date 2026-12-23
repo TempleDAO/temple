@@ -55,7 +55,10 @@ const isEIP1271SignatureValid = async (
 };
 
 // A Safe's owners sign a message off-chain in Safe's service, by chain.
-const SAFE_CHAINS: Record<number, string> = { 1: 'eth', 11155111: 'sep' };
+export const SAFE_CHAINS: Record<number, string> = {
+  1: 'eth',
+  11155111: 'sep',
+};
 
 const getPendingTosKey = (walletAddress: string) =>
   `templedao.granary.tos.pending.${walletAddress.toLowerCase()}`;
