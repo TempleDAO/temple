@@ -421,9 +421,9 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
       </TxBtn>
       {step === 'approval' && (
         <Note role="status">
-          Waiting for your Safe to execute the {a.bidToken} approval. The
-          deposit request will follow automatically. Stopping here leaves any
-          Safe proposal in place.{' '}
+          Waiting for your Safe to execute the {a.bidToken} approval. Keep this
+          page open, then confirm the deposit in your wallet. If you stop or
+          leave, the Safe proposal stays in place.{' '}
           <TextButton type="button" onClick={() => controller.current?.abort()}>
             Stop waiting
           </TextButton>
@@ -431,8 +431,8 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
       )}
       {step === 'deposit' && (
         <Note role="status">
-          Waiting for your Safe to execute the deposit. Stopping here leaves the
-          Safe proposal in place.{' '}
+          Waiting for your Safe to execute the deposit. If you stop or leave,
+          the Safe proposal stays in place.{' '}
           <TextButton type="button" onClick={() => controller.current?.abort()}>
             Stop waiting
           </TextButton>

@@ -26,7 +26,6 @@ import {
   TempleGoldStaking__factory,
 } from 'types/typechain';
 import { waitForSafeExecution } from './safeTx';
-import { getSafeThreshold } from 'utils/spiceBazaarTos';
 import { estimateAndMine } from 'utils/ethers';
 import { DecimalBigNumber, minDBN } from 'utils/DecimalBigNumber';
 import {
@@ -177,6 +176,19 @@ const findRevertData = (err: unknown, depth = 0): string | undefined => {
     }
   }
   return undefined;
+};
+
+// ethers reports any failed call as CALL_EXCEPTION, timeouts and server
+// errors too, so check the node's own message for a revert
+const isRevert = (err: unknown) => {
+  const e = err as {
+    code?: string;
+    error?: { message?: string; error?: { message?: string } };
+  };
+  const inner = e.error
+    ? `${e.error.message ?? ''} ${e.error.error?.message ?? ''}`
+    : 'revert';
+  return e.code === 'CALL_EXCEPTION' && /revert/i.test(inner);
 };
 
 const toGranaryError = (err: unknown): unknown => {
@@ -445,8 +457,22 @@ export const createLiveSource = ({
 
   /* ----- wallet ----- */
 
-  const isSafe = async (account: string) =>
-    (await getSafeThreshold(account, provider)) !== undefined;
+  // A failed read throws, so a Safe can't take another wallet's path: only no
+  // code, or a contract without getThreshold, is not a Safe.
+  const isSafe = async (account: string) => {
+    if ((await provider.getCode(account)) === '0x') return false;
+    try {
+      await new Contract(
+        account,
+        ['function getThreshold() view returns (uint256)'],
+        provider
+      ).getThreshold();
+      return true;
+    } catch (err) {
+      if (isRevert(err)) return false;
+      throw err;
+    }
+  };
 
   const send = async (
     build: (signer: Signer) => Promise<PopulatedTransaction>,
@@ -455,8 +481,9 @@ export const createLiveSource = ({
       safe,
     }: {
       indexed?: boolean;
-      // for a Safe: stops the wait for its owners, and hears when it starts
-      safe?: { signal?: AbortSignal; onWait?: () => void };
+      // for a Safe: whether the account is one, if already known; what stops
+      // the wait for its owners, and hears when it starts
+      safe?: { known?: boolean; signal?: AbortSignal; onWait?: () => void };
     } = {}
   ): Promise<TxReceipt> => {
     let tx, signer, account;
@@ -474,7 +501,7 @@ export const createLiveSource = ({
       // forever: send it once, then wait for the owners to execute it
       if (
         signer instanceof providers.JsonRpcSigner &&
-        (await isSafe(account))
+        (safe?.known ?? (await isSafe(account)))
       ) {
         const hash = await signer.sendUncheckedTransaction({
           ...tx,
@@ -786,17 +813,7 @@ export const createLiveSource = ({
               : null;
           } catch (err) {
             // A reverted read counts as flagged; a network error is retried.
-            // ethers reports any failed call as CALL_EXCEPTION, timeouts and
-            // server errors too, so check the node's own message for a revert.
-            const e = err as {
-              code?: string;
-              error?: { message?: string; error?: { message?: string } };
-            };
-            const inner = e.error
-              ? `${e.error.message ?? ''} ${e.error.error?.message ?? ''}`
-              : 'revert';
-            if (e.code === 'CALL_EXCEPTION' && /revert/i.test(inner))
-              return list;
+            if (isRevert(err)) return list;
             throw err;
           }
         })
@@ -834,7 +851,7 @@ export const createLiveSource = ({
             },
             {
               indexed: false,
-              safe: { signal, onWait: () => onStep('approval') },
+              safe: { known: true, signal, onWait: () => onStep('approval') },
             }
           );
       }
@@ -851,7 +868,7 @@ export const createLiveSource = ({
             );
           return auctionAt(a.id).connect(signer).populateTransaction.deposit(v);
         },
-        { safe: { signal, onWait: () => onStep('deposit') } }
+        { safe: { known: safe, signal, onWait: () => onStep('deposit') } }
       );
     },
 
