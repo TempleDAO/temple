@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import type { Amount, Auction, Phase } from '../data/types';
@@ -302,6 +302,11 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
     finish.current = undefined;
   };
   const current = useDeposit(a)?.deposit ?? ZERO;
+  // withdrawn: the last deposit's message no longer holds
+  const none = !isPositive(current);
+  useEffect(() => {
+    if (none) setDone('');
+  }, [none]);
   const clean = text.replace(/,/g, '').trim();
   // the bid token's decimals: more decimal places can't be sent
   const decimals = a.minDeposit.getDecimals();
