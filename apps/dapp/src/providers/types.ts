@@ -40,8 +40,7 @@ export interface WalletState {
     // Should be ERC20, need to update Typechain (fix is in 8.0.x)
     erc20Token: any,
     spender: string,
-    minAllowance: BigNumber,
-    shouldUseMinAllowance?: boolean
+    minAllowance: BigNumber
   ): Promise<void>;
 
   ensureAllowanceWithSigner(

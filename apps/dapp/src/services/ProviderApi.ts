@@ -76,8 +76,6 @@ export class ProviderApiImpl implements ProviderApi {
    * If the contract is not loaded, it will be loaded and then returned.
    *
    * @param config The contract config
-   * @param options
-   * @param options.ignoreCache If true, the contract will be loaded from the provider and not from the cache.
    * @returns The contract
    */
   async getContract<T extends Contract>(config: ContractConfig<T>): Promise<T> {

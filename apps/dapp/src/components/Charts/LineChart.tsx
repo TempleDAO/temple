@@ -20,12 +20,11 @@ import { queryPhone } from 'styles/breakpoints';
 type LineChartProps<T> = {
   chartData: T[];
   xDataKey: DataKey<keyof T>;
-  lines: { series: DataKey<keyof T>; color: string; hide?: boolean }[];
+  lines: { series: DataKey<keyof T>; color: string }[];
   stackedItems?: {
     series: string;
     color: string;
     stackId: string;
-    hide?: boolean;
   }[];
   xTickFormatter: (xValue: any, index: number) => string;
   yTickFormatter?: (yValue: any, index: number) => string;
@@ -53,11 +52,9 @@ export default function LineChart<T>(
   const theme = useTheme();
 
   const [hiddenLines, setHiddenLines] = useState({
+    ...Object.fromEntries(lines.map((s) => [s.series.toString(), false])),
     ...Object.fromEntries(
-      lines.map((s) => [s.series.toString(), s.hide || false])
-    ),
-    ...Object.fromEntries(
-      stackedItems?.map((s) => [s.series.toString(), s.hide || false]) ?? []
+      stackedItems?.map((s) => [s.series.toString(), false]) ?? []
     ),
   });
 

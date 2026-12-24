@@ -96,7 +96,6 @@ export const Repay: React.FC<IProps> = ({
         handleChange={(value: string) =>
           setState({ ...state, repayValue: value })
         }
-        isNumber
         value={state.repayValue}
         placeholder="0"
         onHintClick={() => {

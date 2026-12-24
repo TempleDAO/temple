@@ -239,7 +239,7 @@ const TablesContainer = styled.div`
 `;
 const TradeButton = styled(Button)`
   padding: 10px 20px;
-  width: ${(props) => props.width || 'min-content'};
+  width: min-content;
   height: min-content;
   background: ${({ theme }) => theme.palette.gradients.dark};
   border: ${({ disabled, theme }) =>

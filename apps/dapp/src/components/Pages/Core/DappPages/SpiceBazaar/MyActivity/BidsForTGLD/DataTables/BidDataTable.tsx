@@ -223,13 +223,11 @@ const ButtonContainer = styled.div`
 
 const TradeButton = styled(Button)`
   padding: 10px 20px;
-  width: ${(props) => props.width || '120px'};
+  width: 120px;
   height: min-content;
   background: ${({ theme }) => theme.palette.gradients.dark};
-  border: ${({ disabled, theme }) =>
-    disabled ? 'none' : `1px solid ${theme.palette.brandDark}`};
-  box-shadow: ${({ disabled }) =>
-    disabled ? 'none' : '0px 0px 20px 0px rgba(222, 92, 6, 0.4)'};
+  border: 1px solid ${({ theme }) => theme.palette.brandDark};
+  box-shadow: 0px 0px 20px 0px rgba(222, 92, 6, 0.4);
   border-radius: 10px;
   font-weight: 700;
   font-size: 12px;

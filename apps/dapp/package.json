@@ -15,8 +15,7 @@
     "build": "yarn prepare && tsc && vite build",
     "serve": "vite preview",
     "version:release": "standard-version",
-    "version:prerelease": "standard-version --prerelease beta",
-    "build-with-stats": "tsc && BUILD_STATS=true vite build"
+    "version:prerelease": "standard-version --prerelease beta"
   },
   "dependencies": {
     "@cowprotocol/widget-react": "^0.12.0",
