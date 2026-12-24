@@ -118,7 +118,7 @@ root.render(
                     path="spice/*"
                     element={<Navigate replace to="/dapp/granary" />}
                   />
-                  {/* Temple Granary: Temple Gold auctions and the wishing well. Replaces Spice Bazaar Bid/Spend at switch-over. */}
+                  {/* Temple Granary: Temple Gold auctions and the wishing well. */}
                   <Route path="granary" element={<Granary.GranaryLayout />}>
                     <Route index element={<Granary.Splash />} />
                     <Route path="earn" element={<Granary.Earn />} />

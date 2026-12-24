@@ -1,10 +1,10 @@
 # Temple Granary
 
-The Temple Gold section built on FixedPriceAuction and WishingWell (PR #1312, branch `fpa-frozen-inputs`). It will replace the Spice Bazaar's Bid For Temple Gold and Spend Temple Gold tabs. It started from the prototype on `claude/granary-auctions-prototype-f26d20`, and is desktop first.
+The Temple Gold section built on FixedPriceAuction and WishingWell (PR #1312, branch `fpa-frozen-inputs`). It replaces the Spice Bazaar. It started from the prototype on `claude/granary-auctions-prototype-f26d20`, and is desktop first.
 
 ## Where it lives
 
-It's a separate route, `/dapp/granary`, so the live Spice Bazaar at `/dapp/spice` is unchanged until the team switches over. The routes are declared in `src/main.tsx`, and the side nav's Granary entry links to it.
+Its route is `/dapp/granary`, and old `/dapp/spice` links redirect to it. The routes are declared in `src/main.tsx`, and the side nav's Granary entry links to it.
 
 | Screen                   | Route                                           |
 | ------------------------ | ----------------------------------------------- |
@@ -62,7 +62,7 @@ screens → data/hooks.ts → providers/GranaryProvider.tsx → GranaryDataSourc
 
 Actions are disabled, with a note, when the wallet is on the auction's compliance list, when the auction is paused (claims: until the auction's claim pause expiry, `claimPauseEndsAt`), and when a TGLD auction isn't authorised by TempleGold yet. Stake, unstake and claim TGLD are disabled while staking is paused, and unstake until the stake's lock ends.
 
-Staking moved here from Spice Bazaar's Earn tab (`SpiceBazaar/Earn/StakeTemple`), which is unchanged. It uses `contracts.templeGoldStaking` and `contracts.templeGold`, and only when they're on the Granary chain.
+Staking uses `contracts.templeGoldStaking` and `contracts.templeGold`, and only when they're on the Granary chain.
 
 ABIs for the dapp's typechain are in `apps/dapp/abi/contracts/interfaces/templegold/`, compiled from the PR #1312 interfaces with `solc --abi`. `IFixedPriceAuction` and `IFixedPriceAuctionFactory` also carry `CommonEventsAndErrors`' errors so reverts decode. Regenerate them if the interfaces change before merge.
 
@@ -79,7 +79,3 @@ ABIs for the dapp's typechain are in `apps/dapp/abi/contracts/interfaces/templeg
 ## Legacy claims
 
 My Activity → Spice Bazaar (past) embeds the existing `MyActivityTGLD` and `MyActivitySpice` components, so old Spice Bazaar claims keep working. They take an `embedded` prop that hides their own sub-nav.
-
-## Not done yet
-
-- Redirecting `/dapp/spice/bid` and `/dapp/spice/spend`, and moving the nav entry, at switch-over.

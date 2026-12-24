@@ -9,7 +9,6 @@ export const explorerUrl = (address: string) => {
   return chain?.explorer.contractUrl(address, {});
 };
 
-// The Granary lives beside the live Spice Bazaar until the team switches over.
 export const BASE = '/dapp/granary';
 
 export const paths = {
