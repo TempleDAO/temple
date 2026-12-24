@@ -89,7 +89,6 @@ export interface WalletState {
   balance: Balance;
   signer: Nullable<Signer>;
 
-  isConnecting: boolean;
   isConnected: boolean;
 
   getBalance(): Promise<Balance | void>;
