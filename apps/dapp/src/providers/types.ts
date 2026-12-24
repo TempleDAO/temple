@@ -5,13 +5,6 @@ import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 
 export type Balance = Record<TICKER_SYMBOL, BigNumber>;
 
-export type FaithBalance = {
-  lifeTimeFaith: number;
-  usableFaith: BigNumber;
-  totalSupply: number;
-  share: number;
-};
-
 export interface LockedEntry {
   // OG_Temple balance
   balanceOGTemple: BigNumber;
@@ -47,12 +40,6 @@ export interface StakingService {
   getRewardsForOGT(ogtAmount: BigNumber): Promise<BigNumber | void>;
 
   updateApy(): Promise<void>;
-}
-
-export interface FaithService {
-  faith: FaithBalance;
-
-  updateFaith(): Promise<void>;
 }
 
 export interface WalletState {

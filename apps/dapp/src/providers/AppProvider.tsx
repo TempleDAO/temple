@@ -4,7 +4,6 @@ import { theme } from 'styles/theme';
 import { NotificationProvider } from 'providers/NotificationProvider';
 import { WalletProvider } from 'providers/WalletProvider';
 import { StakingProvider } from 'providers/StakingProvider';
-import { FaithProvider } from 'providers/FaithProvider';
 
 import { WrongNetworkPopover } from 'components/Layouts/CoreLayout/WrongNetworkPopover';
 
@@ -20,14 +19,12 @@ export const AppProvider = (props: PropsWithChildren<object>) => {
       <QueryClientProvider client={queryClient}>
         <WalletProvider>
           <StakingProvider>
-            <FaithProvider>
-              <ThemeProvider theme={theme}>
-                <WrongNetworkPopover />
-                <SpiceAuctionProvider>
-                  <SpiceBazaarProvider>{props.children}</SpiceBazaarProvider>
-                </SpiceAuctionProvider>
-              </ThemeProvider>
-            </FaithProvider>
+            <ThemeProvider theme={theme}>
+              <WrongNetworkPopover />
+              <SpiceAuctionProvider>
+                <SpiceBazaarProvider>{props.children}</SpiceBazaarProvider>
+              </SpiceAuctionProvider>
+            </ThemeProvider>
           </StakingProvider>
         </WalletProvider>
       </QueryClientProvider>

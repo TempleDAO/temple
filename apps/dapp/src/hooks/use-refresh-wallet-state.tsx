@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useWallet } from 'providers/WalletProvider';
 import { useStaking } from 'providers/StakingProvider';
-import { useFaith } from 'providers/FaithProvider';
 
 /**
  * Load new data for the connected wallet
@@ -11,7 +10,6 @@ export const useRefreshWalletState = (): [
   () => Promise<void>
 ] => {
   const [isLoading, setIsLoading] = useState(false);
-  const { updateFaith } = useFaith();
   const { isConnected, updateBalance } = useWallet();
   const { updateApy, updateLockedEntries } = useStaking();
 
@@ -23,12 +21,7 @@ export const useRefreshWalletState = (): [
     setIsLoading(true);
 
     try {
-      await Promise.all([
-        updateBalance(),
-        updateFaith(),
-        updateLockedEntries(),
-        updateApy(),
-      ]);
+      await Promise.all([updateBalance(), updateLockedEntries(), updateApy()]);
     } catch (e) {
       console.error('Failed to refresh wallet state', e);
     } finally {
@@ -37,7 +30,6 @@ export const useRefreshWalletState = (): [
   }, [
     isConnected,
     updateBalance,
-    updateFaith,
     updateLockedEntries,
     updateApy,
     setIsLoading,
