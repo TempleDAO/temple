@@ -13,14 +13,3 @@ export function getAppConfig(): AppConfig {
     throw new Error(`Invalid environment: ${ENV}`);
   }
 }
-
-// const IS_DEVELOPMENT = MODE == 'development';
-// const IS_PREVIEW = MODE == 'preview';
-
-// export const ENABLE_GEOBLOCK = !IS_DEVELOPMENT && !IS_PREVIEW;
-// export const ENABLE_POSTHOG_ANALYTICS = !IS_DEVELOPMENT;
-// export const ENABLE_API_LOGS = false;
-// export const ENABLE_SUBGRAPH_LOGS = false;
-// export const ENABLE_ORIGAMI_DATABASE_LOGS = false;
-
-// export { tokenLabelMap } from './tokenLabelMap';

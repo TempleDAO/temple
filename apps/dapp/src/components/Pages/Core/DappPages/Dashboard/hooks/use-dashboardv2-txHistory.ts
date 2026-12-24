@@ -12,7 +12,6 @@ import {
 } from 'utils/subgraph';
 
 type AvailableRows = {
-  totalTransactionCount: number;
   totalRowCount: number;
   blockNumber: number;
 };
@@ -184,9 +183,7 @@ const fetchTxHistoryAvailableRows = async (
   let result: AvailableRows = {
     totalRowCount: 0,
     blockNumber: 0,
-    totalTransactionCount: 0,
   };
-  // const rowFilters = rowFilter.strategy || rowFilter.token || rowFilter.type;
   let hasRowFilters = false;
   if (rowFilter.strategy) hasRowFilters = rowFilter.strategy.length > 0;
   if (rowFilter.token) hasRowFilters = rowFilter.token.length > 0;
@@ -211,7 +208,6 @@ const fetchTxHistoryAvailableRows = async (
   result = {
     totalRowCount,
     blockNumber: res._meta.block.number,
-    totalTransactionCount: totalRowCount,
   };
 
   return result;

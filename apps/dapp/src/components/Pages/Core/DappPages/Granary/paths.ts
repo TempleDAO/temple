@@ -6,7 +6,7 @@ import { getAppConfig } from 'constants/newenv';
 export const explorerUrl = (address: string) => {
   const config = getAppConfig();
   const chain = config.chains.find((c) => c.id === config.granary.chainId);
-  return chain?.explorer.contractUrl(address, {});
+  return chain?.explorer.contractUrl(address);
 };
 
 export const BASE = '/dapp/granary';

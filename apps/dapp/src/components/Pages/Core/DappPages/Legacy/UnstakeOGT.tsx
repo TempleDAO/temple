@@ -17,7 +17,7 @@ import { TradeButton } from '../../NewUI/Home';
 export const UnstakeOGT = () => {
   const [{}, connect] = useConnectWallet();
   const { wallet, signer, balance, updateBalance } = useWallet();
-  const [_, refreshWallet] = useRefreshWalletState();
+  const refreshWallet = useRefreshWalletState();
   const [unstakeAmount, setUnstakeAmount] = useState<string>('');
   const { lockedEntries, updateLockedEntries, claimOgTemple } = useStaking();
   const [unstake, { isLoading: unstakeLoading }] = useUnstakeOGTemple(() => {

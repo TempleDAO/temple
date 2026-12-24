@@ -66,7 +66,7 @@ export const InputSelect = (props: SelectTempleDaoProps) => {
           zIndex: props.zIndex ? Number(props.zIndex) + 1 : 2, // place it above the menu 👇
           width: props.width ?? '100%',
         }),
-        menu: (base, state) => ({
+        menu: (base) => ({
           ...base,
           paddingTop: '1.5rem',
           marginTop: '-1.5rem',
@@ -74,8 +74,7 @@ export const InputSelect = (props: SelectTempleDaoProps) => {
           width: props.width ?? '100%',
           zIndex: props.zIndex ?? 1,
         }),
-        menuList: (base, state) => ({
-          base,
+        menuList: () => ({
           padding: 0,
           color: theme.palette.light,
           maxHeight: props.maxMenuItems
@@ -111,7 +110,7 @@ export const InputSelect = (props: SelectTempleDaoProps) => {
           ...base,
           padding: 0,
         }),
-        dropdownIndicator: (base, state) => ({
+        dropdownIndicator: (_base, state) => ({
           color: state.isFocused
             ? theme.palette.brandLight
             : theme.palette.brand,

@@ -80,7 +80,6 @@ export const Supply: React.FC<IProps> = ({
       <Title>Supply TEMPLE</Title>
       <Input
         crypto={{
-          kind: 'value',
           value: 'TEMPLE',
         }}
         handleChange={(value: string) =>

@@ -78,7 +78,6 @@ export const Borrow: React.FC<IProps> = ({
       <Title>Borrow DAI</Title>
       <Input
         crypto={{
-          kind: 'value',
           value: 'DAI',
         }}
         handleChange={(value: string) =>
@@ -183,7 +182,6 @@ export const Borrow: React.FC<IProps> = ({
             I acknowledge the risks of borrowing including increased risk of
             liquidation.
           </p>
-          {/* <a href="#">Find out more</a> */}
         </div>
       </RiskAcknowledgement>
       <FlexColCenter>

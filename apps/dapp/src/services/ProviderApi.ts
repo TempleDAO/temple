@@ -23,7 +23,6 @@ export type ProviderApi = {
     signer: Signer
   ) => Promise<T>;
   getToken: (config: TokenConfig) => Promise<Contract>;
-  getNativeBalance: (chainId: ChainId, address: string) => Promise<BigNumber>;
   getTokenBalance: (
     walletAddress: string,
     token: TokenConfig
@@ -56,12 +55,6 @@ export class ProviderApiImpl implements ProviderApi {
       (c) => c.address + '/' + c.chainId,
       (c) => this.loadContract(c)
     );
-  }
-
-  async getNativeBalance(chain: ChainId, address: string): Promise<BigNumber> {
-    const provider = this.getProvider(chain);
-    const balance = await provider.getBalance(address);
-    return balance;
   }
 
   async getTokenBalance(

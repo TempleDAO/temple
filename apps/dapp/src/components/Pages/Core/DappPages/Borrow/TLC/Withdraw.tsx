@@ -85,7 +85,6 @@ export const Withdraw: React.FC<IProps> = ({
       <Title>Withdraw TEMPLE</Title>
       <Input
         crypto={{
-          kind: 'value',
           value: 'TEMPLE',
         }}
         handleChange={(value: string) =>

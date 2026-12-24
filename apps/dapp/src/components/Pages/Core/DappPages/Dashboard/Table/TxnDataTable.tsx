@@ -143,8 +143,6 @@ export const TxnDataTable = (props: Props) => {
                 tableHeaders.filter((h) => h.isHidden === false).length
               )}
             {tableRows.map((row, index) => {
-              // deconstruct so we can remove expRowMobView, and then use rowData as key of the Fragment
-              const { expRowMobView, ...rowData } = row;
               const uniqueKey = `${row.txHash}-${row.date}-${row.type}-${index}`;
               return (
                 <Fragment key={uniqueKey}>

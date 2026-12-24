@@ -22,8 +22,6 @@ import { Web3OnboardInitProvider } from 'components/Web3OnboardInitProvider';
 import { ApiManagerProvider } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/newenv';
 
-// new env configuration
-// add to constants/newenv
 const APP_CONFIG = getAppConfig();
 
 // Separate Chunks

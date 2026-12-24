@@ -34,9 +34,6 @@ const plugins = [
   legacy(),
 ];
 
-const VITE_ENV = process.env.VITE_ENV;
-const shouldBuildSourceMap = VITE_ENV === 'local';
-
 // https://vitejs.dev/config/
 export default defineConfig({
   optimizeDeps: {
@@ -47,7 +44,6 @@ export default defineConfig({
   plugins,
   build: {
     target: 'es2020',
-    sourcemap: shouldBuildSourceMap,
     rollupOptions: {
       // fixes flaky vercel build
       external: ['/.*walletconnect.*/'],

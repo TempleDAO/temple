@@ -83,15 +83,6 @@ export const MobileTopNav = (props: TopNavProps) => {
               onClick={() => handleNavClick(index, item)}
             >
               {item.label}
-              {/* {item.options && item.options.length > 0 && (
-                <StyledIconWrapper>
-                  {openDropdownIndex === index ? (
-                    <ExpandLessIcon />
-                  ) : (
-                    <ExpandMoreIcon />
-                  )}
-                </StyledIconWrapper>
-              )} */}
             </NavCell>
             {item.options &&
               openDropdownIndex === index &&

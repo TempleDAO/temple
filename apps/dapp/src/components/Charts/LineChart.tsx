@@ -33,7 +33,6 @@ type LineChartProps<T> = {
   tooltipValuesFormatter?: (value: number, name: string) => string[];
   legendFormatter?: (value: string) => string;
   yDomain?: AxisDomain;
-  onLegendClick?: (key: string) => void;
 };
 
 export default function LineChart<T>(

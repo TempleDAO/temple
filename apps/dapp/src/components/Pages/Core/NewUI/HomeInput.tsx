@@ -1,39 +1,13 @@
-import { Popover } from 'components/Popover';
-import { TICKER_SYMBOL } from 'enums/ticker-symbol';
-import { useWallet } from 'providers/WalletProvider';
-import React, { InputHTMLAttributes, KeyboardEvent, useState } from 'react';
+import React, { InputHTMLAttributes, KeyboardEvent } from 'react';
 import styled, { css } from 'styled-components';
 import { theme } from 'styles/theme';
-import { formatToken } from 'utils/formatter';
-import ethImg from 'assets/images/newui-images/tokens/eth.png';
-import wethImg from 'assets/images/newui-images/tokens/weth.png';
-import daiImg from 'assets/images/newui-images/tokens/dai.png';
-import fraxImg from 'assets/images/newui-images/tokens/frax.png';
-import usdcImg from 'assets/images/newui-images/tokens/usdc.png';
-import usdtImg from 'assets/images/newui-images/tokens/usdt.png';
-import usdsImg from 'assets/images/newui-images/tokens/usds.png';
-import templeImg from 'assets/images/newui-images/tokens/temple.png';
-import ohmImg from 'assets/images/newui-images/tokens/ohm.png';
 
 interface SizeProps {
   small?: boolean;
   width?: number | string | undefined;
 }
 
-export interface CryptoSelector {
-  kind: 'select';
-  // A selector for the crypto, must provide onCryptoChange
-  cryptoOptions: TICKER_SYMBOL[];
-  // use to limit the number of elements shown in the selector at anytime
-  maxSelectorItems?: number;
-  selected: TICKER_SYMBOL;
-
-  // Callback for cryptoSelector value change
-  onCryptoChange?(option: TICKER_SYMBOL): void;
-}
-
 export interface CryptoValue {
-  kind: 'value';
   value: string;
 }
 
@@ -42,8 +16,7 @@ export interface InputProps
     InputHTMLAttributes<HTMLInputElement> {
   // extra information for the input
   hint?: string;
-  // options for the crypto in the input
-  crypto?: CryptoSelector | CryptoValue;
+  crypto?: CryptoValue;
   // set our own type=number since we need type to be string
   // for proper display and input masking
   isNumber?: boolean;
@@ -52,24 +25,7 @@ export interface InputProps
   handleChange?(value: number | string): void;
 
   onHintClick?(): void;
-  suffix?: string;
 }
-
-const TickerImages: Record<TICKER_SYMBOL, string> = {
-  ETH: ethImg,
-  WETH: wethImg,
-  DAI: daiImg,
-  USDS: usdsImg,
-  FRAX: fraxImg,
-  USDC: usdcImg,
-  USDT: usdtImg,
-  TEMPLE: templeImg,
-  OGTEMPLE: templeImg,
-  OHM: ohmImg,
-  TGLD: templeImg, // TODO: Need a temple gold image?
-  TGLD_BERA: templeImg, // TODO: Need a temple gold image?
-  TGLD_ARB: templeImg, // TODO: Need a temple gold image?
-};
 
 /**
  * Primary UI component for user interaction
@@ -85,62 +41,6 @@ export const Input = ({
   disabled,
   ...props
 }: InputProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const { balance } = useWallet();
-
-  const renderCrypto = () => {
-    if (!crypto) return null;
-    if (crypto.kind === 'value') return <Ticker>{crypto.value}</Ticker>;
-    if (crypto.kind === 'select') {
-      return (
-        <>
-          <OptionContainer onClick={() => setIsOpen(true)}>
-            <Ticker>{crypto.selected}</Ticker>
-            <ChevronDownImg>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="1.5"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-                />
-              </svg>
-            </ChevronDownImg>
-          </OptionContainer>
-          <Popover
-            isOpen={isOpen}
-            onClose={() => setIsOpen(false)}
-            closeOnClickOutside={true}
-            showCloseButton={false}
-          >
-            <SwapOptions>
-              {crypto.cryptoOptions.map((option) => (
-                <TokenOption
-                  key={option}
-                  onClick={() => {
-                    crypto.onCryptoChange?.(option);
-                    setIsOpen(false);
-                  }}
-                >
-                  <TokenOptionName>
-                    <img src={TickerImages[option]} width="32px" /> {option}
-                  </TokenOptionName>
-                  <span>{formatToken(balance[option], option)}</span>
-                </TokenOption>
-              ))}
-            </SwapOptions>
-          </Popover>
-        </>
-      );
-    }
-    return null;
-  };
-
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!handleChange) return;
     const val = event.target.value;
@@ -170,7 +70,7 @@ export const Input = ({
   return (
     <InputWrapper isDisabled={disabled} width={props.width}>
       <InputTokenWrapper>
-        {renderCrypto()}
+        {crypto && <Ticker>{crypto.value}</Ticker>}
         {hint && (
           <InputHint
             hasAction={!!onHintClick}
@@ -276,49 +176,4 @@ const Ticker = styled.p`
   margin: 0;
   color: ${theme.palette.brandLight};
   font-weight: bold;
-`;
-
-const OptionContainer = styled.div`
-  display: flex;
-  align-items: center;
-  align-content: center;
-  cursor: pointer;
-  border: 0.0625rem solid ${(props) => props.theme.palette.brand};
-  border-radius: 0.2rem;
-  width: 100%;
-  justify-content: space-between;
-  padding: 0 0.5rem 0.5rem 0.5rem;
-`;
-
-const ChevronDownImg = styled.div`
-  margin-left: 0.5rem;
-  margin-top: 0.6rem;
-  width: 1rem;
-  color: ${theme.palette.brandLight};
-`;
-
-const SwapOptions = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-`;
-
-const TokenOption = styled.div`
-  padding: 0.75rem;
-  font-size: 1.25rem;
-  cursor: pointer;
-  min-width: 20rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  :hover {
-    background-color: ${theme.palette.brand25};
-    border-radius: 0.5rem;
-  }
-`;
-
-const TokenOptionName = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
 `;
