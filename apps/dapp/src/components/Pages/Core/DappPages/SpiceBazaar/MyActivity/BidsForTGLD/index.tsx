@@ -18,7 +18,7 @@ export const MyActivityTGLD = () => {
   const claim = useClaimPastAuction();
   const {
     data: lastEpoch = { epoch: 0, unclaimedTgld: 0 },
-    isLoading: lastEpochLoading,
+    isPending: lastEpochLoading,
   } = useGoldAuctionUnclaimed();
 
   useEffect(() => {
