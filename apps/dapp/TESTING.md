@@ -1,6 +1,6 @@
 # Testing the dapp
 
-`yarn test` runs the unit tests. They cover amounts, the Granary calculations
+`pnpm test` runs the unit tests. They cover amounts, the Granary calculations
 and terms signatures. Nothing automated covers sending a transaction, so run
 the checklist below on https://stage.templedao.link before a release that
 touches wallets, approvals or transactions.

@@ -5,5 +5,5 @@
     "enabled": false,
     "autoJobCancelation": true
   },
-  "buildCommand": "yarn vite:build"
+  "buildCommand": "pnpm vite:build"
 }

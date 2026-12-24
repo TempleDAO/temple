@@ -8,7 +8,7 @@ Note: yarn commands should be run from each respective project.
 - Setup Graph `yarn graph:setup`
 - Run Graph `yarn graph:start`
 - Build and Deploy Graph: `yarn lfg:local`
-- Start Dapp `yarn dev1`
+- Start Dapp `pnpm dev`
 
 
 ### Every Time
@@ -16,4 +16,4 @@ Note: yarn commands should be run from each respective project.
 - Deploy contracts `yarn local-deploy`
 - Run Graph `yarn graph:start`
 - Build and Deploy Graph: `yarn lfg:local`
-- Start Dapp `yarn dev1`
+- Start Dapp `pnpm dev`
