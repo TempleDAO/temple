@@ -28,7 +28,6 @@ const APP_CONFIG = getAppConfig();
 
 // Separate Chunks
 const TeamPayments = React.lazy(() => import('components/Pages/TeamPayments'));
-const RamosAdmin = React.lazy(() => import('components/Pages/Ramos/admin'));
 const SafeAdmin = React.lazy(() => import('components/Pages/Safe/admin'));
 
 const LoaderWrapper = styled.div`
@@ -84,10 +83,6 @@ root.render(
                   <Route
                     path="team-payments"
                     element={<LazyPage component={TeamPayments} />}
-                  />
-                  <Route
-                    path="ramos"
-                    element={<LazyPage component={RamosAdmin} />}
                   />
                   <Route
                     path="safe"
