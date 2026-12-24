@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import { DecimalBigNumber } from 'utils/DecimalBigNumber';
+import {
+  fmtAmount,
+  fmtM,
+  fundedFraction,
+  parseTyped,
+  phaseOf,
+  settlementFor,
+} from './derive';
+import type { Auction } from './types';
+
+const amount = (text: string, decimals = 18) =>
+  DecimalBigNumber.parseUnits(text, decimals);
+
+const DEPOSIT_START = new Date('2026-01-01T00:00:00Z');
+const DEPOSIT_END = new Date('2026-01-08T00:00:00Z');
+const FULFILLMENT_END = new Date('2026-01-10T00:00:00Z');
+
+const auction = (over: Partial<Auction> = {}): Auction => ({
+  id: '0x0000000000000000000000000000000000000001',
+  bidToken: 'TEMPLE',
+  fillToken: 'USDS',
+  number: 1,
+  price: amount('2'),
+  depositStart: DEPOSIT_START,
+  depositEnd: DEPOSIT_END,
+  fulfillmentEnd: FULFILLMENT_END,
+  claimPauseEndsAt: FULFILLMENT_END,
+  outcome: 'None',
+  paused: false,
+  totalDeposits: amount('100'),
+  funding: amount('200'),
+  minDeposit: amount('1'),
+  tgldAuthorized: null,
+  ...over,
+});
+
+describe('parseTyped', () => {
+  it.each([
+    ['4,950.5', '4950.5'],
+    ['1,234,567', '1234567.0'],
+    [' 12 ', '12.0'],
+    ['', '0.0'],
+    ['5.', '5.0'],
+    ['.5', '0.5'],
+  ])('reads %j as %s', (text, value) => {
+    expect(parseTyped(text)?.formatUnits()).toBe(value);
+  });
+
+  it.each([
+    '1,5',
+    '12,34',
+    '1234,567',
+    'abc',
+    '1.2.3',
+    '1e5',
+    '0x10',
+    '+1',
+    '.',
+    '-',
+  ])('rejects %j', (text) => {
+    expect(parseTyped(text)).toBeNull();
+  });
+
+  it('rejects more decimal places than the token has', () => {
+    expect(parseTyped('1.123456', 6)?.formatUnits()).toBe('1.123456');
+    expect(parseTyped('1.1234567', 6)).toBeNull();
+  });
+});
+
+describe('phaseOf', () => {
+  const justBefore = (d: Date) => new Date(+d - 1);
+
+  it('changes phase exactly at each boundary', () => {
+    const a = auction();
+    expect(phaseOf(a, justBefore(DEPOSIT_START))).toBe('Scheduled');
+    expect(phaseOf(a, DEPOSIT_START)).toBe('Deposit');
+    expect(phaseOf(a, justBefore(DEPOSIT_END))).toBe('Deposit');
+    expect(phaseOf(a, DEPOSIT_END)).toBe('Fulfillment');
+    expect(phaseOf(a, justBefore(FULFILLMENT_END))).toBe('Fulfillment');
+    expect(phaseOf(a, FULFILLMENT_END)).toBe('Settlement');
+  });
+
+  it('lets an early settlement or a cancellation override the clock', () => {
+    expect(phaseOf(auction({ outcome: 'Settled' }), DEPOSIT_START)).toBe(
+      'Settlement'
+    );
+    expect(phaseOf(auction({ outcome: 'Cancelled' }), FULFILLMENT_END)).toBe(
+      'Cancelled'
+    );
+  });
+});
+
+describe('fundedFraction', () => {
+  it.each([
+    ['nothing', '0', '0'],
+    ['half', '100', '0.5'],
+    ['all', '200', '1'],
+    ['more than needed', '500', '1'],
+  ])('is right when funded with %s', (_name, funding, share) => {
+    const fraction = fundedFraction(auction({ funding: amount(funding) }));
+    expect(Number(fraction.formatUnits())).toBe(Number(share));
+  });
+
+  it('keeps 18 decimals', () => {
+    const a = auction({ totalDeposits: amount('3'), funding: amount('2') });
+    expect(fundedFraction(a).formatUnits()).toBe('0.333333333333333333');
+  });
+
+  it('uses the filled bids from the contract over its own estimate', () => {
+    const a = auction({ funding: amount('200'), filledBids: amount('25') });
+    expect(fundedFraction(a).formatUnits(2)).toBe('0.25');
+  });
+
+  it('is zero, not a division by zero, with no deposits', () => {
+    const a = auction({ totalDeposits: amount('0') });
+    expect(fundedFraction(a).isZero()).toBe(true);
+  });
+});
+
+describe('settlementFor', () => {
+  it('splits a deposit into the filled part and the refund', () => {
+    const s = settlementFor(
+      auction({ funding: amount('50') }),
+      amount('10'),
+      FULFILLMENT_END
+    );
+    expect(s?.filledBid.formatUnits(18)).toBe('2.5');
+    expect(s?.fill.formatUnits(18)).toBe('5.0');
+    expect(s?.refund.formatUnits(18)).toBe('7.5');
+  });
+
+  it('rounds the filled part to the token and refunds the rest', () => {
+    const s = settlementFor(
+      auction({ totalDeposits: amount('3', 6), funding: amount('2') }),
+      amount('0.000005', 6),
+      FULFILLMENT_END
+    );
+    expect(s?.filledBid.formatUnits()).toBe('0.000002');
+    expect(s?.refund.formatUnits()).toBe('0.000003');
+  });
+
+  it('refunds everything after a cancellation', () => {
+    const s = settlementFor(
+      auction({ outcome: 'Cancelled' }),
+      amount('10'),
+      DEPOSIT_START
+    );
+    expect(s?.refund.formatUnits()).toBe('10.0');
+    expect(s?.fill.isZero()).toBe(true);
+  });
+
+  it('has no answer before settlement', () => {
+    expect(settlementFor(auction(), amount('10'), DEPOSIT_END)).toBeNull();
+  });
+});
+
+describe('formatting', () => {
+  it('never shows a small positive amount as zero', () => {
+    expect(fmtAmount(amount('0.001'))).toBe('<0.01');
+    expect(fmtAmount(amount('0'))).toBe('0');
+    expect(fmtAmount(amount('4950.126'))).toBe('4,950.13');
+  });
+
+  it.each([
+    ['99999', '99,999'],
+    ['1500000', '1.5M'],
+    ['2000000', '2.0M'],
+    ['999500000', '1,000M'],
+  ])('shortens %s to %s', (text, shown) => {
+    expect(fmtM(amount(text))).toBe(shown);
+  });
+});
