@@ -1,5 +1,4 @@
 interface Subgraphs {
-  templeCore: string;
   protocolMetrics: string;
   protocolMetricsArbitrum: string;
   balancerV2: string;

@@ -5,7 +5,6 @@ import { NotificationProvider } from 'providers/NotificationProvider';
 import { WalletProvider } from 'providers/WalletProvider';
 import { StakingProvider } from 'providers/StakingProvider';
 import { FaithProvider } from 'providers/FaithProvider';
-import { VaultContextProvider } from 'components/Pages/Core/VaultContext';
 
 import { WrongNetworkPopover } from 'components/Layouts/CoreLayout/WrongNetworkPopover';
 
@@ -30,18 +29,14 @@ export const AppProvider = (props: PropsWithChildren<object>) => {
         <WalletProvider>
           <StakingProvider>
             <FaithProvider>
-              <VaultContextProvider>
-                <ThemeProvider theme={theme}>
-                  <AppContext.Provider value={{}}>
-                    <WrongNetworkPopover />
-                    <SpiceAuctionProvider>
-                      <SpiceBazaarProvider>
-                        {props.children}
-                      </SpiceBazaarProvider>
-                    </SpiceAuctionProvider>
-                  </AppContext.Provider>
-                </ThemeProvider>
-              </VaultContextProvider>
+              <ThemeProvider theme={theme}>
+                <AppContext.Provider value={{}}>
+                  <WrongNetworkPopover />
+                  <SpiceAuctionProvider>
+                    <SpiceBazaarProvider>{props.children}</SpiceBazaarProvider>
+                  </SpiceAuctionProvider>
+                </AppContext.Provider>
+              </ThemeProvider>
             </FaithProvider>
           </StakingProvider>
         </WalletProvider>
