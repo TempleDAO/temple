@@ -7693,11 +7693,6 @@ hosted-git-info@^4.0.0, hosted-git-info@^4.0.1:
   dependencies:
     lru-cache "^6.0.0"
 
-howler@^2.2.3:
-  version "2.2.4"
-  resolved "https://registry.yarnpkg.com/howler/-/howler-2.2.4.tgz#bd3df4a4f68a0118a51e4bd84a2bfc2e93e6e5a1"
-  integrity sha512-iARIBPgcQrwtEr+tALF+rapJ8qSc+Set2GJQl7xT1MQzWaVkFebdJhR3alVlSiUf5U7nAANKuj3aWpwerocD5w==
-
 http-errors@1.7.3:
   version "1.7.3"
   resolved "https://registry.yarnpkg.com/http-errors/-/http-errors-1.7.3.tgz#6c619e4f9c60308c38519498c14fbb10aacebb06"
@@ -9890,13 +9885,6 @@ react-transition-group@^4.3.0, react-transition-group@^4.4.5:
     dom-helpers "^5.0.1"
     loose-envify "^1.4.0"
     prop-types "^15.6.2"
-
-react-use-audio-player@^3.0.2:
-  version "3.0.2"
-  resolved "https://registry.yarnpkg.com/react-use-audio-player/-/react-use-audio-player-3.0.2.tgz#a272782f3358a26c6697e040a62dff904227c0a0"
-  integrity sha512-WyTPXyKTyH6vnTS9MiGYcLHuK8DPTGjrtZ+UBWQM1TYVB4k/NFD8O6h94RhNUF3eGvP4EXYF0rFugNjbYL/Adg==
-  dependencies:
-    howler "^2.2.3"
 
 react@^18.2.0:
   version "18.3.1"

@@ -1,8 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
-import expandLess from 'assets/icons/mobile_expand_less.svg?react';
-import expandMore from 'assets/icons/mobile_expand_more.svg?react';
 import { createPortal } from 'react-dom';
 
 interface NavCellProps {
@@ -183,22 +181,6 @@ const NavCell = styled.div<NavCellProps>`
   color: ${({ selected, theme }) =>
     selected ? theme.palette.brandLight : theme.palette.brand};
   // position: relative;
-`;
-
-const StyledIconWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 5px;
-`;
-
-const ExpandMoreIcon = styled(expandMore)`
-  width: 20px;
-  height: 20px;
-`;
-
-const ExpandLessIcon = styled(expandLess)`
-  width: 20px;
-  height: 20px;
 `;
 
 const Dropdown = styled.div`

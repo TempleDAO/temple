@@ -10,14 +10,11 @@ import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/env/getSpiceBazaar
 type UseMyActivityTxnHistoryReturn = {
   data: Transaction[] | null;
   loading: boolean;
-  error: string | null;
-  refetch: () => void;
 };
 
 export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
   const [data, setData] = useState<Transaction[] | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
 
   const { wallet } = useWallet();
 
@@ -28,7 +25,6 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    setError(null);
 
     try {
       if (!wallet) {
@@ -74,7 +70,6 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
       setData(parsedData);
     } catch (err) {
       console.error('Failed to fetch txn history', err);
-      setError('Failed to fetch txn history.');
     } finally {
       setLoading(false);
     }
@@ -87,7 +82,5 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
   return {
     data,
     loading,
-    error,
-    refetch: fetchData,
   };
 };

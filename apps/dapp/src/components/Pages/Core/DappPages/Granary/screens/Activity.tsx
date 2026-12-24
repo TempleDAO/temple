@@ -398,7 +398,7 @@ const ExcludedRow = ({
   );
 };
 
-// The old Bids for TGLD and Bids for spice claims, unchanged, so nobody loses what they're owed.
+// Past Spice Bazaar bids, and claims for the auctions that have ended.
 export const LegacyActivity = () => {
   const [tab, setTab] = useState<'tgld' | 'spice'>('tgld');
   return (
@@ -415,11 +415,7 @@ export const LegacyActivity = () => {
           Bids for spice
         </button>
       </Seg>
-      {tab === 'tgld' ? (
-        <MyActivityTGLD embedded />
-      ) : (
-        <MyActivitySpice embedded />
-      )}
+      {tab === 'tgld' ? <MyActivityTGLD /> : <MyActivitySpice />}
     </Stack>
   );
 };

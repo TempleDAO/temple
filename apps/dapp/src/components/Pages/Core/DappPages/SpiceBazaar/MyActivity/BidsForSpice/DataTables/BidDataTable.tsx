@@ -1,15 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
-import { Popover } from 'components/Pages/Core/DappPages/SpiceBazaar/components/Popover';
 import * as breakpoints from 'styles/breakpoints';
-import { BidUSDS, BidUSDSMode } from '../../../Bid/BidUSDS';
 import { formatNumberWithCommas } from 'utils/formatter';
 import { ScrollBar } from 'components/Pages/Core/DappPages/SpiceBazaar/components/CustomScrollBar';
-import {
-  BidTGLD,
-  BidTGLDMode,
-} from 'components/Pages/Core/DappPages/SpiceBazaar/Spend/BidTGLD';
 import { SpiceAuctionConfig } from 'constants/newenv/types';
 
 export type Transaction = {
@@ -19,8 +13,6 @@ export type Transaction = {
   claimableTokens: number | undefined;
   unitPrice: string;
   bidTotal: string;
-  action: 'Bid' | 'Claim' | '';
-  auctionTokenSymbol?: string;
   name?: string;
   auctionStaticConfig: SpiceAuctionConfig;
   token: string;
@@ -31,32 +23,21 @@ type TableHeader = { name: string };
 type TableProps = {
   tableHeaders: TableHeader[];
   transactions: Transaction[];
-  modal: 'bidDai' | 'bidTgld';
   loading: boolean;
   title: string;
-  refetch?: () => void;
-  onClaim?: (
+  onClaim: (
     auctionStaticConfig: SpiceAuctionConfig,
     epoch: number
   ) => Promise<void>;
-  dataRefetching?: boolean;
 };
 
 export const DataTable: React.FC<TableProps> = ({
-  modal,
   tableHeaders,
   transactions,
   loading,
   title,
-  refetch,
   onClaim,
 }) => {
-  const [modalState, setModalState] = useState<{
-    type: 'closed' | 'bidDai' | 'bidTgld';
-    transaction?: Transaction;
-    currentBidAmount?: string;
-  }>({ type: 'closed' });
-
   const [filter, setFilter] = useState('Last 5 Shown');
   const [filteredTransactions, setFilteredTransactions] =
     useState<Transaction[]>(transactions);
@@ -74,163 +55,87 @@ export const DataTable: React.FC<TableProps> = ({
     }
   }, [filter, transactions]);
 
-  const [resolvedActions, setResolvedActions] = useState<
-    Record<string, '' | 'Bid' | 'Claim'>
-  >({});
-
-  const onBidSubmitted = () => {
-    refetch?.();
-    setModalState({ type: 'closed' });
-  };
-
-  useEffect(() => {
-    const resolveActions = async () => {
-      const resolved = await Promise.all(
-        transactions.map(async (transaction) => ({
-          kekId: transaction.auctionEndDateTime,
-          action: await transaction.action,
-        }))
-      );
-
-      setResolvedActions(
-        resolved.reduce((acc, curr) => {
-          acc[curr.kekId] = curr.action;
-          return acc;
-        }, {} as Record<string, 'Bid' | 'Claim' | ''>) // The state will hold "Bid", "Claim", or ""
-      );
-    };
-    resolveActions();
-  }, [transactions]);
-
   return (
-    <>
-      <PageContainer>
-        <Header>
-          <HeaderLeft>
-            <Title>{title}</Title>
-          </HeaderLeft>
-          <FilterContainer>
-            {filterOptions.map((option) => (
-              <FilterButton
-                key={option}
-                onClick={() => setFilter(option)}
-                selected={filter === option}
-              >
-                {option}
-              </FilterButton>
-            ))}
-          </FilterContainer>
-        </Header>
-        <ScrollBar autoHide={false}>
-          <TableData>
-            <thead>
-              <HeaderRow>
-                {tableHeaders.map((h) => (
-                  <TableHeader key={h.name} name={h.name}>
-                    {h.name}
-                  </TableHeader>
-                ))}
-              </HeaderRow>
-            </thead>
-            <tbody>
-              {loading ? (
-                <DataRow>
-                  <DataCell colSpan={6}>Loading...</DataCell>
-                </DataRow>
-              ) : filteredTransactions.length === 0 ? (
-                <DataRow>
-                  <DataCell colSpan={6}>No data available</DataCell>
-                </DataRow>
-              ) : (
-                filteredTransactions.map((transaction) => {
-                  const action =
-                    resolvedActions[transaction.auctionEndDateTime];
-                  return (
-                    // <DataRow key={transaction.auctionEndDateTime}> commented out for testing multiple endpoints
-                    <DataRow key={transaction.id}>
-                      <DataCell>{transaction.epoch}</DataCell>
-                      <DataCell>{transaction.name || '-'}</DataCell>
-                      <DataCell>
-                        {new Date(
-                          Number(transaction.auctionEndDateTime) * 1000
-                        ).toLocaleDateString('en-GB')}
-                      </DataCell>
-                      <DataCell>
-                        {transaction.claimableTokens !== undefined
-                          ? formatNumberWithCommas(transaction.claimableTokens)
-                          : '-'}
-                      </DataCell>
-                      <DataCell>{transaction.unitPrice}</DataCell>
-                      <DataCell>{transaction.bidTotal}</DataCell>
-                      <DataCell>
-                        <ButtonContainer>
-                          {action === 'Bid' && (
-                            <TradeButton
-                              onClick={() => {
-                                setModalState({
-                                  type: modal,
-                                  transaction: transaction,
-                                  currentBidAmount: Number(
-                                    transaction.bidTotal
-                                  ).toString(),
-                                });
-                              }}
-                              style={{ whiteSpace: 'nowrap', margin: 0 }}
-                            >
-                              Increase Bid
-                            </TradeButton>
-                          )}
-                          {action === 'Claim' &&
-                            Number(transaction.claimableTokens) > 0 && (
-                              <TradeButton
-                                onClick={() =>
-                                  onClaim?.(
-                                    transaction.auctionStaticConfig,
-                                    Number(transaction.epoch)
-                                  )
-                                }
-                                style={{ whiteSpace: 'nowrap', margin: 0 }}
-                              >
-                                Claim
-                              </TradeButton>
-                            )}
-                        </ButtonContainer>
-                      </DataCell>
-                    </DataRow>
-                  );
-                })
-              )}
-            </tbody>
-          </TableData>
-        </ScrollBar>
-      </PageContainer>
-      <Popover
-        isOpen={modalState.type !== 'closed'}
-        onClose={() => setModalState({ type: 'closed' })}
-        closeOnClickOutside
-        showCloseButton
-      >
-        {modalState.type === 'bidDai' && (
-          <BidUSDS
-            onBidSubmitted={onBidSubmitted}
-            mode={BidUSDSMode.IncreaseBid}
-            currentBidAmount={modalState.currentBidAmount}
-          />
-        )}
-        {modalState.type === 'bidTgld' && (
-          <BidTGLD
-            mode={BidTGLDMode.IncreaseBid}
-            currentBidAmount={modalState.currentBidAmount}
-            onBidSuccess={async () => {
-              await refetch?.();
-              setModalState({ type: 'closed' });
-            }}
-            isLoadingUserMetrics={false}
-            auctionConfig={modalState.transaction?.auctionStaticConfig}
-          />
-        )}
-      </Popover>
-    </>
+    <PageContainer>
+      <Header>
+        <HeaderLeft>
+          <Title>{title}</Title>
+        </HeaderLeft>
+        <FilterContainer>
+          {filterOptions.map((option) => (
+            <FilterButton
+              key={option}
+              onClick={() => setFilter(option)}
+              selected={filter === option}
+            >
+              {option}
+            </FilterButton>
+          ))}
+        </FilterContainer>
+      </Header>
+      <ScrollBar autoHide={false}>
+        <TableData>
+          <thead>
+            <HeaderRow>
+              {tableHeaders.map((h) => (
+                <TableHeader key={h.name} name={h.name}>
+                  {h.name}
+                </TableHeader>
+              ))}
+            </HeaderRow>
+          </thead>
+          <tbody>
+            {loading ? (
+              <DataRow>
+                <DataCell colSpan={6}>Loading...</DataCell>
+              </DataRow>
+            ) : filteredTransactions.length === 0 ? (
+              <DataRow>
+                <DataCell colSpan={6}>No data available</DataCell>
+              </DataRow>
+            ) : (
+              filteredTransactions.map((transaction) => {
+                return (
+                  <DataRow key={transaction.id}>
+                    <DataCell>{transaction.epoch}</DataCell>
+                    <DataCell>{transaction.name || '-'}</DataCell>
+                    <DataCell>
+                      {new Date(
+                        Number(transaction.auctionEndDateTime) * 1000
+                      ).toLocaleDateString('en-GB')}
+                    </DataCell>
+                    <DataCell>
+                      {transaction.claimableTokens !== undefined
+                        ? formatNumberWithCommas(transaction.claimableTokens)
+                        : '-'}
+                    </DataCell>
+                    <DataCell>{transaction.unitPrice}</DataCell>
+                    <DataCell>{transaction.bidTotal}</DataCell>
+                    <DataCell>
+                      <ButtonContainer>
+                        {Number(transaction.claimableTokens) > 0 && (
+                          <TradeButton
+                            onClick={() =>
+                              onClaim(
+                                transaction.auctionStaticConfig,
+                                Number(transaction.epoch)
+                              )
+                            }
+                            style={{ whiteSpace: 'nowrap', margin: 0 }}
+                          >
+                            Claim
+                          </TradeButton>
+                        )}
+                      </ButtonContainer>
+                    </DataCell>
+                  </DataRow>
+                );
+              })
+            )}
+          </tbody>
+        </TableData>
+      </ScrollBar>
+    </PageContainer>
   );
 };
 

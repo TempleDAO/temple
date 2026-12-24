@@ -1,15 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
-import { Popover } from 'components/Pages/Core/DappPages/SpiceBazaar/components/Popover';
 import * as breakpoints from 'styles/breakpoints';
-import { BidUSDS, BidUSDSMode } from '../../../Bid/BidUSDS';
 import { formatNumberWithCommas } from 'utils/formatter';
 import { ScrollBar } from 'components/Pages/Core/DappPages/SpiceBazaar/components/CustomScrollBar';
-import {
-  BidTGLD,
-  BidTGLDMode,
-} from 'components/Pages/Core/DappPages/SpiceBazaar/Spend/BidTGLD';
 import { SpiceAuctionConfig } from 'constants/newenv/types';
 
 export type Transaction = {
@@ -19,8 +13,6 @@ export type Transaction = {
   claimableTokens: number | undefined;
   unitPrice: string;
   bidTotal: string;
-  action: 'Bid' | 'Claim' | '';
-  auctionTokenSymbol?: string;
   name?: string;
   auctionStaticConfig: SpiceAuctionConfig;
   token: string;
@@ -40,32 +32,21 @@ export enum FieldLabels {
 type TableProps = {
   tableHeaders: TableHeadersMobile[];
   transactions: Transaction[];
-  modal: 'bidDai' | 'bidTgld';
   loading: boolean;
   title: string;
-  refetch?: () => void;
-  onClaim?: (
+  onClaim: (
     auctionStaticConfig: SpiceAuctionConfig,
     epoch: number
   ) => Promise<void>;
-  dataRefetching?: boolean;
 };
 
 export const DataTableMobile: React.FC<TableProps> = ({
-  modal,
   tableHeaders,
   transactions,
   loading,
   title,
-  refetch,
   onClaim,
 }) => {
-  const [modalState, setModalState] = useState<'closed' | 'bidDai' | 'bidTgld'>(
-    'closed'
-  );
-
-  const [currentBidAmount, setCurrentBidAmount] = useState<string>('');
-
   const [filter, setFilter] = useState('Last 3 Shown');
   const [filteredTransactions, setFilteredTransactions] =
     useState<Transaction[]>(transactions);
@@ -83,207 +64,123 @@ export const DataTableMobile: React.FC<TableProps> = ({
     }
   }, [filter, transactions]);
 
-  const [resolvedActions, setResolvedActions] = useState<
-    Record<string, '' | 'Bid' | 'Claim'>
-  >({});
-
-  const onBidSubmitted = () => {
-    refetch?.();
-    setModalState('closed');
-  };
-
-  useEffect(() => {
-    const resolveActions = async () => {
-      const resolved = await Promise.all(
-        transactions.map(async (transaction) => ({
-          kekId: transaction.auctionEndDateTime,
-          action: await transaction.action,
-        }))
-      );
-
-      setResolvedActions(
-        resolved.reduce((acc, curr) => {
-          acc[curr.kekId] = curr.action;
-          return acc;
-        }, {} as Record<string, 'Bid' | 'Claim' | ''>) // The state will hold "Bid", "Claim", or ""
-      );
-    };
-    resolveActions();
-  }, [transactions]);
-
   return (
-    <>
-      <PageContainer>
-        <Header>
-          <HeaderLeft>
-            <Title>{title}</Title>
-          </HeaderLeft>
-          <FilterContainer>
-            {filterOptions.map((option) => (
-              <FilterButton
-                key={option}
-                onClick={() => setFilter(option)}
-                selected={filter === option}
-              >
-                {option}
-              </FilterButton>
-            ))}
-          </FilterContainer>
-        </Header>
-        <ScrollBar autoHide={false}>
-          <TableData>
-            <thead>
-              <HeaderRow>
-                {tableHeaders.map((h) => (
-                  <TableHeader key={h.name} name={h.name}>
-                    {h.name.includes('\n')
-                      ? h.name.split('\n').map((line, i) => (
-                          <React.Fragment key={h.name}>
-                            {line}
-                            <br />
-                          </React.Fragment>
-                        ))
-                      : h.name}
-                  </TableHeader>
-                ))}
-              </HeaderRow>
-            </thead>
-            <tbody>
-              {loading ? (
-                <DataRow>
-                  <DataCell colSpan={6}>Loading...</DataCell>
-                </DataRow>
-              ) : filteredTransactions.length === 0 ? (
-                <DataRow>
-                  <DataCell colSpan={6}>No data available</DataCell>
-                </DataRow>
-              ) : (
-                filteredTransactions.map((transaction) => {
-                  const action =
-                    resolvedActions[transaction.auctionEndDateTime];
-                  return (
-                    <CardRow key={transaction.auctionEndDateTime}>
-                      <DataCell>
-                        <DataRowContainer>
-                          <DataRowTitle>{FieldLabels.Epoch}:</DataRowTitle>
-                          <DataRowValue>{transaction.epoch}</DataRowValue>
-                        </DataRowContainer>
-                        <DataRowContainer>
-                          <DataRowTitle>
-                            {FieldLabels.AuctionName}:
-                          </DataRowTitle>
-                          <DataRowValue>{transaction.name || '-'}</DataRowValue>
-                        </DataRowContainer>
-                        <DataRowContainer>
-                          <DataRowTitle>{FieldLabels.AuctionEnd}:</DataRowTitle>
-                          <DataRowValue>
-                            {new Date(
-                              Number(transaction.auctionEndDateTime) * 1000
-                            ).toLocaleDateString('en-GB')}
-                          </DataRowValue>
-                        </DataRowContainer>
-                      </DataCell>
-                      <DataCell>
-                        <DataRowContainer>
-                          <DataRowTitle>{FieldLabels.Claimable}:</DataRowTitle>
-                          <DataRowValue>
-                            {transaction.claimableTokens !== undefined
-                              ? formatNumberWithCommas(
-                                  transaction.claimableTokens
-                                )
-                              : '-'}
-                            {transaction.claimableTokens !== undefined
-                              ? ' ' + transaction.token
-                              : ''}
-                          </DataRowValue>
-                        </DataRowContainer>
-                        <DataRowContainer>
-                          <DataRowTitle>{FieldLabels.UnitPrice}:</DataRowTitle>
-                          <DataRowValue>
-                            {transaction.unitPrice} TGLD
-                          </DataRowValue>
-                        </DataRowContainer>
-                        <DataRowContainer>
-                          <DataRowTitle>{FieldLabels.BidTotal}:</DataRowTitle>
-                          <DataRowValue>
-                            {transaction.bidTotal} TGLD
-                          </DataRowValue>
-                        </DataRowContainer>
-                      </DataCell>
-                      <DataCell>
-                        <ButtonContainer>
-                          {action === 'Bid' && (
-                            <TradeButton
-                              onClick={() => {
-                                console.log(
-                                  'Setting currentBidAmount:',
-                                  transaction.bidTotal
-                                );
-                                setCurrentBidAmount(transaction.bidTotal);
-                                setModalState(modal);
-                              }}
-                              style={{ whiteSpace: 'nowrap', margin: 0 }}
-                            >
-                              Increase Bid
-                            </TradeButton>
-                          )}
-                          {action === 'Claim' &&
-                            Number(transaction.claimableTokens) > 0 && (
-                              <TradeButton
-                                onClick={() =>
-                                  onClaim?.(
-                                    transaction.auctionStaticConfig,
-                                    Number(transaction.epoch)
-                                  )
-                                }
-                                style={{ whiteSpace: 'nowrap', margin: 0 }}
-                              >
-                                Claim
-                              </TradeButton>
-                            )}
-                        </ButtonContainer>
-                      </DataCell>
-                    </CardRow>
-                  );
-                })
-              )}
-            </tbody>
-          </TableData>
-        </ScrollBar>
-      </PageContainer>
-      <Popover
-        isOpen={modalState != 'closed'}
-        onClose={() => setModalState('closed')}
-        closeOnClickOutside
-        showCloseButton
-      >
-        {modal === 'bidDai' && (
-          <BidUSDS
-            onBidSubmitted={onBidSubmitted}
-            mode={BidUSDSMode.IncreaseBid}
-            currentBidAmount={currentBidAmount}
-          />
-        )}
-        {modal === 'bidTgld' && (
-          <BidTGLD
-            mode={BidTGLDMode.IncreaseBid}
-            currentBidAmount={currentBidAmount}
-            onBidSuccess={async () => {
-              await refetch?.();
-              setModalState('closed');
-            }}
-            isLoadingUserMetrics={false}
-            auctionConfig={(() => {
-              const transaction = transactions.find(
-                (t) => Number(t.bidTotal) === Number(currentBidAmount)
-              );
-
-              return transaction?.auctionStaticConfig;
-            })()}
-          />
-        )}
-      </Popover>
-    </>
+    <PageContainer>
+      <Header>
+        <HeaderLeft>
+          <Title>{title}</Title>
+        </HeaderLeft>
+        <FilterContainer>
+          {filterOptions.map((option) => (
+            <FilterButton
+              key={option}
+              onClick={() => setFilter(option)}
+              selected={filter === option}
+            >
+              {option}
+            </FilterButton>
+          ))}
+        </FilterContainer>
+      </Header>
+      <ScrollBar autoHide={false}>
+        <TableData>
+          <thead>
+            <HeaderRow>
+              {tableHeaders.map((h) => (
+                <TableHeader key={h.name} name={h.name}>
+                  {h.name.includes('\n')
+                    ? h.name.split('\n').map((line) => (
+                        <React.Fragment key={h.name}>
+                          {line}
+                          <br />
+                        </React.Fragment>
+                      ))
+                    : h.name}
+                </TableHeader>
+              ))}
+            </HeaderRow>
+          </thead>
+          <tbody>
+            {loading ? (
+              <DataRow>
+                <DataCell colSpan={6}>Loading...</DataCell>
+              </DataRow>
+            ) : filteredTransactions.length === 0 ? (
+              <DataRow>
+                <DataCell colSpan={6}>No data available</DataCell>
+              </DataRow>
+            ) : (
+              filteredTransactions.map((transaction) => {
+                return (
+                  <CardRow key={transaction.auctionEndDateTime}>
+                    <DataCell>
+                      <DataRowContainer>
+                        <DataRowTitle>{FieldLabels.Epoch}:</DataRowTitle>
+                        <DataRowValue>{transaction.epoch}</DataRowValue>
+                      </DataRowContainer>
+                      <DataRowContainer>
+                        <DataRowTitle>{FieldLabels.AuctionName}:</DataRowTitle>
+                        <DataRowValue>{transaction.name || '-'}</DataRowValue>
+                      </DataRowContainer>
+                      <DataRowContainer>
+                        <DataRowTitle>{FieldLabels.AuctionEnd}:</DataRowTitle>
+                        <DataRowValue>
+                          {new Date(
+                            Number(transaction.auctionEndDateTime) * 1000
+                          ).toLocaleDateString('en-GB')}
+                        </DataRowValue>
+                      </DataRowContainer>
+                    </DataCell>
+                    <DataCell>
+                      <DataRowContainer>
+                        <DataRowTitle>{FieldLabels.Claimable}:</DataRowTitle>
+                        <DataRowValue>
+                          {transaction.claimableTokens !== undefined
+                            ? formatNumberWithCommas(
+                                transaction.claimableTokens
+                              )
+                            : '-'}
+                          {transaction.claimableTokens !== undefined
+                            ? ' ' + transaction.token
+                            : ''}
+                        </DataRowValue>
+                      </DataRowContainer>
+                      <DataRowContainer>
+                        <DataRowTitle>{FieldLabels.UnitPrice}:</DataRowTitle>
+                        <DataRowValue>
+                          {transaction.unitPrice} TGLD
+                        </DataRowValue>
+                      </DataRowContainer>
+                      <DataRowContainer>
+                        <DataRowTitle>{FieldLabels.BidTotal}:</DataRowTitle>
+                        <DataRowValue>{transaction.bidTotal} TGLD</DataRowValue>
+                      </DataRowContainer>
+                    </DataCell>
+                    <DataCell>
+                      <ButtonContainer>
+                        {Number(transaction.claimableTokens) > 0 && (
+                          <TradeButton
+                            onClick={() =>
+                              onClaim(
+                                transaction.auctionStaticConfig,
+                                Number(transaction.epoch)
+                              )
+                            }
+                            style={{ whiteSpace: 'nowrap', margin: 0 }}
+                          >
+                            Claim
+                          </TradeButton>
+                        )}
+                      </ButtonContainer>
+                    </DataCell>
+                  </CardRow>
+                );
+              })
+            )}
+          </tbody>
+        </TableData>
+      </ScrollBar>
+    </PageContainer>
   );
 };
 

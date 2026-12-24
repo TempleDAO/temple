@@ -1,5 +1,6 @@
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { Contract, providers, Signer } from 'ethers';
+import { DaiGoldAuction, SpiceAuction } from 'types/typechain';
 
 export type ChainId = number;
 export type ContractAddress = string;
@@ -38,7 +39,7 @@ export type SpiceAuctionConfig = {
   auctionToken: TokenConfig;
   templeGoldToken: TokenConfig;
   templeGoldTokenBalanceTickerSymbol: TICKER_SYMBOL;
-  contractConfig: ContractConfig<Contract>;
+  contractConfig: ContractConfig<SpiceAuction>;
   subgraphUrl: string;
 };
 
@@ -76,7 +77,7 @@ export type AppConfig = {
   };
   contracts: {
     templeGoldStaking: ContractConfig<Contract>;
-    daiGoldAuction: ContractConfig<Contract>;
+    daiGoldAuction: ContractConfig<DaiGoldAuction>;
     templeGold: ContractConfig<Contract>;
     templeGoldBerachain?: ContractConfig<Contract>;
     templeGoldArbitrum?: ContractConfig<Contract>;

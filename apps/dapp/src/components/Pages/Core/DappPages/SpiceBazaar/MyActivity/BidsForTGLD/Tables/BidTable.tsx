@@ -1,5 +1,7 @@
 import styled from 'styled-components';
 import { DataTable } from '../DataTables/BidDataTable';
+import { getAppConfig } from 'constants/newenv';
+import { useClaimPastAuction } from '../../hooks/use-claim-past-auction';
 import { useMyActivityBidsTGLDHistory } from '../hooks/use-myActivity-bidsTGLDHistory';
 
 enum TableHeaders {
@@ -23,17 +25,26 @@ const tableHeaders = [
 ];
 
 export const BidHistory = () => {
-  const { data, loading, error, refetch } = useMyActivityBidsTGLDHistory();
+  const { data, loading, refetch } = useMyActivityBidsTGLDHistory();
+  const claim = useClaimPastAuction();
+
+  const handleClaim = async (epoch: number) => {
+    await claim(
+      getAppConfig().contracts.daiGoldAuction,
+      epoch,
+      'Claimed your TGLD'
+    );
+    refetch();
+  };
 
   return (
     <AuctionsHistoryContainer>
       <DataTable
         transactions={data || []}
         loading={loading}
-        refetch={refetch}
+        onClaim={handleClaim}
         title="Bids for TGLD History"
         tableHeaders={tableHeaders}
-        modal={'bidDai'}
       />
     </AuctionsHistoryContainer>
   );

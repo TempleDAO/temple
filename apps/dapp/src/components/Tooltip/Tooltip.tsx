@@ -42,10 +42,6 @@ const Tooltip = ({
   );
 };
 
-export const TooltipIcon = () => {
-  return <TooltipIconStyled>¡</TooltipIconStyled>;
-};
-
 const tippyStyles = css`
   ${(props) => props.theme.typography.meta};
   background: ${({ theme }) => theme.palette.brand};
@@ -57,21 +53,6 @@ const tippyStyles = css`
 
 const TippyStyled = styled(Tippy)`
   ${tippyStyles}
-`;
-
-const TooltipIconStyled = styled.small`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 100%;
-  color: ${(props) => props.theme.palette.brand};
-  background-color: ${(props) => props.theme.palette.dark};
-  border: 0.125rem /* 2/16 */ solid ${(props) => props.theme.palette.brand};
-  user-select: none;
-  cursor: help;
 `;
 
 const ChildrenWrapper = styled.div<{ inline?: boolean }>`

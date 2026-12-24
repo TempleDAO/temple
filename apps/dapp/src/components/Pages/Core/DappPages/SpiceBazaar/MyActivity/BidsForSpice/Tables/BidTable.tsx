@@ -5,9 +5,8 @@ import { DataTableMobile } from '../DataTables/BidDataTableMobile';
 import { DataTable } from '../DataTables/BidDataTable';
 import { useMyActivityBidsSpiceHistory } from '../hooks/use-myActivity-bidsSpiceHistory';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSpiceAuction } from 'providers/SpiceAuctionProvider';
+import { useClaimPastAuction } from '../../hooks/use-claim-past-auction';
 import { SpiceAuctionConfig } from 'constants/newenv/types';
-import { useEffect } from 'react';
 
 enum TableHeaders {
   EpochId = 'EPOCH ID',
@@ -45,31 +44,21 @@ export const BidHistory = () => {
   const isPhoneOrAbove = useMediaQuery({ query: queryPhone });
   const { data, loading, refetch } = useMyActivityBidsSpiceHistory();
   const queryClient = useQueryClient();
-  const {
-    spiceAuctions,
-    allSpiceAuctions: {
-      fetch: fetchAllSpiceAuctions,
-      data: allSpiceAuctionsData,
-      loading: allSpiceAuctionsLoading,
-    },
-  } = useSpiceAuction();
-
-  useEffect(() => {
-    fetchAllSpiceAuctions();
-  }, [fetchAllSpiceAuctions]);
+  const claim = useClaimPastAuction();
 
   const handleClaim = async (
     auctionStaticConfig: SpiceAuctionConfig,
     epoch: number
   ) => {
-    await spiceAuctions.claim(auctionStaticConfig, epoch);
-    queryClient.invalidateQueries({
-      queryKey: ['currentUserMetrics'],
-    });
+    await claim(
+      auctionStaticConfig.contractConfig,
+      epoch,
+      `Claimed rewards from epoch ${epoch}`
+    );
     queryClient.invalidateQueries({
       queryKey: ['spiceRedeemAmount'],
     });
-    refetch?.();
+    refetch();
   };
 
   return (
@@ -78,21 +67,17 @@ export const BidHistory = () => {
         <DataTableMobile
           transactions={data || []}
           loading={loading}
-          refetch={refetch}
           onClaim={handleClaim}
           title="Bids for SPICE History"
           tableHeaders={tableHeadersMobile}
-          modal="bidTgld"
         />
       ) : (
         <DataTable
           transactions={data || []}
           loading={loading}
-          refetch={refetch}
           onClaim={handleClaim}
           title="Bids for SPICE History"
           tableHeaders={tableHeaders}
-          modal="bidTgld"
         />
       )}
     </AuctionsHistoryContainer>

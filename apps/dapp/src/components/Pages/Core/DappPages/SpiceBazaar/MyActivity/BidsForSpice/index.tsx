@@ -1,30 +1,20 @@
 import styled from 'styled-components';
-import { MyActivityTopNav } from '../TopNav';
 import linkSvg from 'assets/icons/link.svg?react';
 import { BidHistory } from './Tables/BidTable';
 import { TransactionsHistory } from './Tables/TransactionsTable';
-import { Button } from 'components/Button/Button';
 import * as breakpoints from 'styles/breakpoints';
 import { useMyActivityRedeemAmountSpice } from './hooks/use-myActivity-redeemAmount';
 import Loader from 'components/Loader/Loader';
 import { useMemo } from 'react';
 import { useWallet } from 'providers/WalletProvider';
-import { useSpiceAuction } from 'providers/SpiceAuctionProvider';
+import { useSpiceAuctionsUnclaimed } from '../hooks/use-spice-auctions-unclaimed';
 import { formatNumberWithCommasAndDecimals } from 'utils/formatter';
 
-// embedded: shown inside another page (the Granary), so skip the sub-nav
-export const MyActivitySpice = ({
-  embedded = false,
-}: {
-  embedded?: boolean;
-}) => {
+export const MyActivitySpice = () => {
   const redeemAmount = useMyActivityRedeemAmountSpice();
 
-  const { currentUser } = useSpiceAuction();
-  const {
-    data: { unclaimedAmount },
-    loading: currentUserMetricsLoading,
-  } = currentUser;
+  const { data: unclaimedAmount = 0, isLoading: unclaimedLoading } =
+    useSpiceAuctionsUnclaimed();
 
   const { wallet } = useWallet();
   // if wallet is not connected, set redeemAmount to 0
@@ -33,17 +23,8 @@ export const MyActivitySpice = ({
     return redeemAmount;
   }, [wallet, redeemAmount]);
 
-  const unclaimedAmountIfConnected = useMemo(() => {
-    if (!wallet) return '0';
-
-    if (currentUserMetricsLoading) return '0';
-
-    return unclaimedAmount;
-  }, [wallet, unclaimedAmount, currentUserMetricsLoading]);
-
   return (
-    <PageContainer $embedded={embedded}>
-      {!embedded && <MyActivityTopNav />}
+    <PageContainer>
       <Title>
         <TitleText>Bids for Spice</TitleText>
         <LinkIcon
@@ -70,13 +51,10 @@ export const MyActivitySpice = ({
           </BalanceBox>
           <BalanceBox>
             <Status>
-              {unclaimedAmountIfConnected !== null &&
-              !currentUserMetricsLoading ? (
+              {!unclaimedLoading ? (
                 <>
                   <StatusValue>
-                    {formatNumberWithCommasAndDecimals(
-                      unclaimedAmountIfConnected
-                    )}
+                    {formatNumberWithCommasAndDecimals(unclaimedAmount)}
                   </StatusValue>
                   <StatusText>Unclaimed Rewards</StatusText>
                 </>
@@ -84,17 +62,6 @@ export const MyActivitySpice = ({
                 <Loader iconSize={32} />
               )}
             </Status>
-            {/* <TradeButton
-              style={{
-                whiteSpace: "nowrap",
-                marginTop: "0px",
-                padding: "10px 20px 10px 20px",
-                width: "150px",
-              }}
-              onClick={() => console.log("clicked")}
-            >
-              Claim
-            </TradeButton> */}
           </BalanceBox>
         </StatusContainer>
         <TablesContainer>
@@ -106,9 +73,7 @@ export const MyActivitySpice = ({
   );
 };
 
-// The negative margin tucks the page under its sub-nav; embedded, there is none.
-const PageContainer = styled.div<{ $embedded?: boolean }>`
-  margin-top: -40px;
+const PageContainer = styled.div`
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -116,11 +81,8 @@ const PageContainer = styled.div<{ $embedded?: boolean }>`
   z-index: 1;
 
   ${breakpoints.phoneAndAbove(`
-    margin-top: -20px;
     gap: 40px;
   `)}
-
-  ${({ $embedded }) => ($embedded ? 'margin-top: 0;' : '')}
 `;
 
 const ContentContainer = styled.div`
@@ -188,27 +150,6 @@ const BalanceBox = styled.div`
     `)}
 `;
 
-const UnclaimedBox = styled.div`
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  flex-basis: 0;
-  justify-content: center;
-  align-items: center;
-  min-height: 190px;
-  padding: 20px 10px 20px 10px;
-  border: 1px solid ${({ theme }) => theme.palette.brand};
-  border-radius: 10px;
-  gap: 20px;
-  background: linear-gradient(180deg, #0b0a0a 0%, #1d1a1a 100%);
-
-  ${breakpoints.phoneAndAbove(`
-    padding: 10px 20px 0px 20px;
-    background: none;
-    min-height: 180px;
-  `)}
-`;
-
 const StatusValue = styled.div`
   color: ${({ theme }) => theme.palette.brandLight};
   font-size: 24px;
@@ -239,19 +180,4 @@ const TablesContainer = styled.div`
   ${breakpoints.phoneAndAbove(`
     gap: 80px;
   `)}
-`;
-
-const TradeButton = styled(Button)`
-  padding: 10px 20px 10px 20px;
-  width: ${(props) => props.width || 'min-content'};
-  height: min-content;
-  background: ${({ theme }) => theme.palette.gradients.dark};
-  border: 1px solid ${({ theme }) => theme.palette.brandDark}; //if button is not active this is not used
-  box-shadow: 0px 0px 20px rgba(222, 92, 6, 0.4); //if button is not active this is not used
-  border-radius: 10px;
-  font-weight: 700;
-  font-size: 12px;
-  line-height: 18px;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.palette.brandLight};
 `;
