@@ -32,9 +32,9 @@ export const ClaimFromVaults = () => {
   const [{ wallet }, connect] = useConnectWallet();
   const { walletAddress, signer } = useWallet();
   const [claimState, setClaimState] = useState(EMPTY_CLAIM_STATE);
-  const [vaultBalances, setVaultBalances] = useState<
-    Record<string, BigNumber>
-  >({});
+  const [vaultBalances, setVaultBalances] = useState<Record<string, BigNumber>>(
+    {}
+  );
 
   const fetchVaultBalances = useCallback(async () => {
     if (!signer || !walletAddress) {
@@ -79,7 +79,6 @@ export const ClaimFromVaults = () => {
   }, [fetchVaultBalances]);
 
   const { withdrawEarly: earlyWithdrawRequest } = useWithdrawFromVault(
-    '',
     async () => {
       await fetchVaultBalances();
       // AnalyticsService.captureEvent(AnalyticsEvent.Vault.Claim, { name: vault.id, amount });
@@ -93,7 +92,7 @@ export const ClaimFromVaults = () => {
   const { openNotification } = useNotification();
 
   const fetchAllowance = useCallback(async () => {
-    if (!signer || !walletAddress) return;
+    if (!signer || !walletAddress || !claimState.claimSubvaultAddress) return;
     const subvaultContract = new ERC20__factory(signer).attach(
       claimState.claimSubvaultAddress
     );

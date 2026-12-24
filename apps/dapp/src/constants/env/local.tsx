@@ -65,7 +65,6 @@ const env: Environment = {
   },
   infuraId: '4cd22916292d4fb6be156454978c326b',
   subgraph: {
-    templeCore: 'http://localhost:8000/subgraphs/name/templedao-core',
     protocolMetrics:
       'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/temple-metrics/prod/gn',
     protocolMetricsArbitrum:

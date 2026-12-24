@@ -1,19 +1,13 @@
-import { VaultEarlyWithdraw__factory, Vault__factory } from 'types/typechain';
+import { VaultEarlyWithdraw__factory } from 'types/typechain';
 import { useWallet } from 'providers/WalletProvider';
-import { Callback } from './types';
 import useRequestState from 'hooks/use-request-state';
 import { useNotification } from 'providers/NotificationProvider';
-import { Operation, useVaultContext } from 'components/Pages/Core/VaultContext';
 import { getBigNumberFromString } from 'components/Vault/utils';
 import env from 'constants/env';
 
-export const useWithdrawFromVault = (
-  vaultContractAddress: string,
-  onSuccess?: Callback
-) => {
+export const useWithdrawFromVault = (onSuccess: () => Promise<void>) => {
   const { signer, wallet } = useWallet();
   const { openNotification } = useNotification();
-  const { optimisticallyUpdateVaultStaked } = useVaultContext();
 
   const withdrawEarly = async (subvaultAddress: string, amount: string) => {
     if (!signer || !wallet) {
@@ -35,20 +29,12 @@ export const useWithdrawFromVault = (
     );
     await receipt.wait();
 
-    optimisticallyUpdateVaultStaked(
-      vaultContractAddress,
-      Operation.Decrease,
-      bigAmount
-    );
-
     openNotification({
       title: 'Early withdraw success',
       hash: receipt.hash,
     });
 
-    if (onSuccess) {
-      await onSuccess();
-    }
+    await onSuccess();
   };
 
   return {
