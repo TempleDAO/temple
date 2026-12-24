@@ -135,10 +135,6 @@ export class DecimalBigNumber {
     return this.value.isZero();
   }
 
-  min(other: DecimalBigNumber): DecimalBigNumber {
-    return this.lt(other) ? this : other;
-  }
-
   // Note this rounds 'half away from zero'
   private rescaledValue(todivisor: BigNumber): BigNumber {
     let result = this.value.mul(todivisor).div(this.divisor);

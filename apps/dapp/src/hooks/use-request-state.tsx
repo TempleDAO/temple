@@ -6,26 +6,6 @@ type Request<T, Args extends any[]> =
   | ((...args: Args) => Promise<T>)
   | (() => Promise<T>);
 
-export const createMockRequest = <T,>(
-  response: T,
-  requestTimeMs = 500,
-  canThrowError = false
-): ((...args: any[]) => Promise<T>) => {
-  return () => {
-    // If chance of error is enabled, throw 25% of the time.
-    const shouldThrow = canThrowError ? Math.random() >= 0.75 : false;
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        if (shouldThrow) {
-          reject(new Error('Mock Request Failed'));
-          return;
-        }
-        resolve(response);
-      }, requestTimeMs);
-    });
-  };
-};
-
 type RequestResponseState<T, Args> = {
   isLoading: boolean;
   error: Nullable<Error>;

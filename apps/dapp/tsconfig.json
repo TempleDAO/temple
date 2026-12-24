@@ -25,16 +25,13 @@
     "baseUrl": "src",
     "paths": {
       "components/*": ["./components/*"],
-      "pages/*": ["./pages/*"],
       "providers/*": ["./providers/*"],
       "assets/*": ["./assets/*"],
       "styles/*": ["./styles/*"],
       "utils/*": ["./utils/*"],
       "hooks/*": ["./hooks/*"],
       "services/*": ["./services/*"],
-      "hoc/*": ["./hoc/*"],
       "enums/*": ["./enums/*"],
-      "data/*": ["./data/*"],
       "types/*": ["./types/*"],
       "constants/*": ["./constants/*"],
       "safe/*": ["./safe/*"]

@@ -1,5 +1,4 @@
 import styled from 'styled-components';
-import { Button } from 'components/Button/Button';
 import { useWallet } from 'providers/WalletProvider';
 import { useRefreshWalletState } from 'hooks/use-refresh-wallet-state';
 import { useEffect, useState } from 'react';

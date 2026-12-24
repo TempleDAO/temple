@@ -51,22 +51,6 @@ export const phoneToTablet = (styles: string | Css) => {
   `;
 };
 
-export const smallTabletToTablet = (styles: string | Css) => {
-  return css`
-    @media screen and ${querySmalTabletToTablet} {
-      ${styles}
-    }
-  `;
-};
-
-export const tabletToDesktop = (styles: string | Css) => {
-  return css`
-    @media screen and ${queryTabletToDesktop} {
-      ${styles}
-    }
-  `;
-};
-
 export const minTablet = (styles: string | Css) => {
   return css`
     @media screen and ${queryMinTablet} {
@@ -98,14 +82,6 @@ export const queryMinTablet = toQuery({
   minWidth: theme.metrics.devices.tablet,
 });
 
-export const queryMaxTablet = toQuery({
-  maxWidth: theme.metrics.devices.tablet,
-});
-
-export const queryMaxLaptop = toQuery({
-  maxWidth: theme.metrics.devices.laptop,
-});
-
 export const queryPhoneToSmallTablet = toQuery({
   minWidth: theme.metrics.devices.phone,
   maxWidth: theme.metrics.devices.smallTablet,
@@ -114,16 +90,6 @@ export const queryPhoneToSmallTablet = toQuery({
 export const queryPhoneToTablet = toQuery({
   minWidth: theme.metrics.devices.phone,
   maxWidth: theme.metrics.devices.tablet,
-});
-
-export const querySmalTabletToTablet = toQuery({
-  minWidth: theme.metrics.devices.smallTablet,
-  maxWidth: theme.metrics.devices.tablet,
-});
-
-export const queryTabletToDesktop = toQuery({
-  minWidth: theme.metrics.devices.tablet,
-  maxWidth: theme.metrics.desktop.maxWidth,
 });
 
 export const queryVerySmallDesktop = toQuery({

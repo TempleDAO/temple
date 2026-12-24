@@ -1,8 +1,7 @@
 import env from 'constants/env';
-import { nullable, z } from 'zod';
+import { z } from 'zod';
 import { backOff } from 'exponential-backoff';
-import { SpiceAuction } from 'types/typechain';
-import { useQuery, QueryClient } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 
 /** A typed query to subgraph  */
 interface SubGraphQuery<T> {
@@ -650,38 +649,6 @@ class FetchError extends Error {
 
 //----------------------------------------------------------------------------------------------------
 
-export function userTransactions(): SubGraphQuery<UserTransactionsResp> {
-  const label = 'UserTransactions';
-  const request = `
-  {
-    userTransactions(orderBy: timestamp, orderDirection: desc) {
-        id
-        timestamp
-        hash
-        name
-    }
-  }`;
-  return {
-    label,
-    request,
-    parse: UserTransactionsResp.parse,
-  };
-}
-
-const UserTransactionsResp = z.object({
-  userTransactions: z.array(
-    z.object({
-      id: z.string(),
-      timestamp: z.string(),
-      hash: z.string(),
-      name: z.string(),
-    })
-  ),
-});
-export type UserTransactionsResp = z.infer<typeof UserTransactionsResp>;
-
-//----------------------------------------------------------------------------------------------------
-
 export function userTransactionsDAIGoldAuctions(
   id: string
 ): SubGraphQuery<UserTransactionsDAIGoldAuctionsResp> {
@@ -998,148 +965,6 @@ const UserResp = z.object({
     .nullable(),
 });
 export type UserResp = z.infer<typeof UserResp>;
-
-//----------------------------------------------------------------------------------------------------
-
-export function priceHistory(epoch: string): SubGraphQuery<PriceHistoryResp> {
-  const label = 'PriceHistory';
-  const request = `
-  query PriceHistoryQuery {
-    stableGoldAuctionInstances(where: { epoch: "${epoch}" }) {
-        epoch
-        auctionInstanceDailySnapshots {
-            id
-            timeframe
-            timestamp
-            priceRatio
-            price
-            totalBidTokenAmount
-        }
-        auctionInstanceHourlySnapshots {
-            id
-            timeframe
-            timestamp
-            priceRatio
-            price
-        }
-    }
-  }`;
-
-  return {
-    label,
-    request,
-    parse: PriceHistoryResp.parse,
-  };
-}
-
-const PriceHistoryResp = z.object({
-  stableGoldAuctionInstances: z.array(
-    z.object({
-      epoch: z.string(),
-      auctionInstanceDailySnapshots: z.array(
-        z.object({
-          id: z.string(),
-          timeframe: z.string(),
-          timestamp: z.string(),
-          priceRatio: z.string(),
-          price: z.string(),
-          totalBidTokenAmount: z.string(),
-        })
-      ),
-      auctionInstanceHourlySnapshots: z.array(
-        z.object({
-          id: z.string(),
-          timeframe: z.string(),
-          timestamp: z.string(),
-          priceRatio: z.string(),
-          price: z.string(),
-        })
-      ),
-    })
-  ),
-});
-
-export type PriceHistoryResp = z.infer<typeof PriceHistoryResp>;
-
-//----------------------------------------------------------------------------------------------------
-
-export function spiceAuctionFactories(
-  id: string
-): SubGraphQuery<SpiceAuctionFactoriesResp> {
-  const label = 'SpiceAuctionFactories';
-  const request = `
-  query SpiceAuctionFactoriesQuery {
-    spiceAuctionFactories(where: { id: "${id}" }) {
-      spiceAuctions {
-        auctionInstanceCount
-        id
-        name
-        spiceToken {
-          id
-          name
-          symbol
-        }
-        templeGold {
-          id
-          name
-          symbol
-        }
-        isTempleGoldAuctionToken
-        auctionInstances {
-          epoch
-          duration
-          startCooldown
-          startTime
-          totalAuctionTokenAmount
-        }
-      }
-    }
-  }`;
-
-  return {
-    label,
-    request,
-    parse: SpiceAuctionFactoriesResp.parse,
-  };
-}
-
-const SpiceAuctionFactoriesResp = z.object({
-  spiceAuctionFactories: z.array(
-    z.object({
-      spiceAuctions: z.array(
-        z.object({
-          auctionInstanceCount: z.number(),
-          id: z.string(),
-          name: z.string(),
-          spiceToken: z.object({
-            id: z.string(),
-            name: z.string(),
-            symbol: z.string(),
-          }),
-          templeGold: z.object({
-            id: z.string(),
-            name: z.string(),
-            symbol: z.string(),
-          }),
-          isTempleGoldAuctionToken: z.boolean(),
-          auctionInstances: z.array(
-            z.object({
-              epoch: z.string(),
-              duration: z.string(),
-              startCooldown: z.string(),
-              startTime: z.string(),
-              totalAuctionTokenAmount: z.string(),
-            })
-          ),
-        })
-      ),
-    })
-  ),
-});
-
-export type SpiceAuctionFactoriesResp = z.infer<
-  typeof SpiceAuctionFactoriesResp
->;
 
 //----------------------------------------------------------------------------------------------------
 
@@ -1473,17 +1298,4 @@ export const cachedSubgraphQuery = async <T>(
   });
 
   return result;
-};
-
-// Hook version for use in React components
-export const useCachedSubgraphQuery = <T>(
-  subgraphUrl: string,
-  query: SubGraphQuery<T>
-) => {
-  return useQuery<T>({
-    queryKey: [subgraphUrl, query.label] as const,
-    queryFn: () => subgraphQuery(subgraphUrl, query),
-    staleTime: TTL_IN_SECONDS * 1000,
-    cacheTime: TTL_IN_SECONDS * 1000,
-  });
 };

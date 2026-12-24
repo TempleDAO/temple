@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ZERO, fromAtto, toAtto } from 'utils/bigNumber';
+import { ZERO, fromAtto } from 'utils/bigNumber';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { useWallet } from 'providers/WalletProvider';
 import {
@@ -16,7 +16,7 @@ import {
   queryTlcPrices,
   subgraphQuery,
 } from 'utils/subgraph';
-import { BigNumber, Contract } from 'ethers';
+import { BigNumber } from 'ethers';
 import daiImg from 'assets/images/newui-images/tokens/dai.png';
 import templeImg from 'assets/images/newui-images/tokens/temple.png';
 import { formatToken } from 'utils/formatter';
@@ -1106,14 +1106,6 @@ const MetricContainer = styled.div`
 
 export const RemoveMargin = styled.div`
   margin-top: -25px;
-`;
-
-export const BackButton = styled.img`
-  width: 0.75rem;
-  cursor: pointer;
-  position: absolute;
-  top: 1.25rem;
-  left: 1rem;
 `;
 
 export const Title = styled.div`

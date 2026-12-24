@@ -1,8 +1,6 @@
-import React from 'react';
 import Image from 'components/Image/Image';
 import styled from 'styled-components';
 import { Link } from 'react-router-dom';
-import { Flex } from 'components/Layout/Flex';
 import socialDiscordIcon from 'assets/images/social-discord.png';
 import socialDocsIcon from 'assets/images/social-docs.png';
 import socialCodexIcon from 'assets/images/social-codex.png';
@@ -60,11 +58,7 @@ export const Footer = () => {
                 </a>
               </li>
               <li>
-                <a
-                  href={'https://t.me/'}
-                  target={'_blank'}
-                  rel="noreferrer"
-                >
+                <a href={'https://t.me/'} target={'_blank'} rel="noreferrer">
                   <Image
                     src={socialTelegramIcon}
                     alt={''}

@@ -55,10 +55,6 @@ const tippyStyles = css`
   }
 `;
 
-export const TippyDiv = styled.div`
-  ${tippyStyles}
-`;
-
 const TippyStyled = styled(Tippy)`
   ${tippyStyles}
 `;

@@ -49,31 +49,6 @@ export const formatToken = (
   )}`;
 };
 
-export const formatMillions = (n: number | string): string => {
-  if (typeof n === 'string') n = Number(n);
-  const million = 1000000;
-  return `${Number(n / million).toFixed(2)}M`;
-};
-
-export const allocationToIncense = (allocation: number): number => {
-  return formatNumberFixedDecimals(allocation / 1000, 0);
-};
-
-export const truncateDecimals = (
-  number: string | number,
-  targetDecimals = 2
-): string => {
-  const stringNumber = number.toString();
-  // eslint-disable-next-line prefer-const
-  let [int, decimals] = (stringNumber || '0').split('.');
-
-  if (decimals && decimals.length > targetDecimals) {
-    decimals = decimals.substring(0, targetDecimals);
-  }
-
-  return decimals ? `${int}.${decimals}` : int;
-};
-
 export const formatNumberAbbreviated = (number: number) => {
   const stringified = number.toString();
   const decimalPlaces = stringified.includes('.')

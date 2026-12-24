@@ -79,14 +79,6 @@ const BERACHAIN_MAINNET: Chain = {
 // TOKENS
 ////////////////////////////////////////////////////////////
 
-const SPICE_TOKEN_ON_ETH_MAINNET: TokenConfig = {
-  chainId: ETH_MAINNET.id,
-  name: 'SPICE',
-  address: '0xBD61837DD6261580B2F0aC41B544AC67BedA4361',
-  decimals: 18,
-  symbol: 'SPICE',
-};
-
 const ENA_TOKEN_ON_ETH_MAINNET: TokenConfig = {
   chainId: ETH_MAINNET.id,
   name: 'ENA',
@@ -109,14 +101,6 @@ const TGLD_TOKEN_ON_ETH_MAINNET: TokenConfig = {
   address: '0x0E7B53dDe30754A94D4B10C9CdCaCA1C749ECd1b',
   decimals: 18,
   symbol: 'TGLD',
-};
-
-const PLACEHOLDER_NULL_ADDRESS_TOKEN: TokenConfig = {
-  chainId: ETH_MAINNET.id,
-  name: 'PLACEHOLDER',
-  address: '0x0000000000000000000000000000000000000000',
-  decimals: 18,
-  symbol: 'PLACEHOLDER',
 };
 
 const OG_TEMPLE_TOKEN_ON_ETH_MAINNET: TokenConfig = {
@@ -253,12 +237,6 @@ const TEMPLECIRCUITBREAKER_ON_ETH_MAINNET: ContractConfig<TempleCircuitBreakerAl
     contractFactory: TempleCircuitBreakerAllUsersPerPeriod__factory,
   };
 
-const TGLD_SPICE_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
-  chainId: ETH_MAINNET.id,
-  address: '0x49DabEC17025C2D06ac2Ad99Ab8369C902c4b2Ec',
-  contractFactory: SpiceAuction__factory,
-};
-
 const TGLD_S_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
   chainId: ETH_MAINNET.id,
   address: '0x9c6badfda8854135d316344f196487583f0974c7',
@@ -308,10 +286,6 @@ const prodEnv: AppConfig = {
     usdsToken: USDS_TOKEN_ON_ETH_MAINNET,
     wethToken: WETH_TOKEN_ON_ETH_MAINNET,
     ohmToken: OHM_TOKEN_ON_ETH_MAINNET,
-    // templeGoldTokenBerachain: PLACEHOLDER_NULL_ADDRESS_TOKEN,
-    // spiceTokenBerachain: PLACEHOLDER_NULL_ADDRESS_TOKEN,
-    // templeGoldTokenArbitrum: PLACEHOLDER_NULL_ADDRESS_TOKEN,
-    // spiceTokenArbitrum: PLACEHOLDER_NULL_ADDRESS_TOKEN,
   },
   contracts: {
     templeGoldStaking: TEMPLE_GOLD_STAKING_ON_ETH_MAINNET,

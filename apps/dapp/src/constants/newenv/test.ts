@@ -206,14 +206,6 @@ const OHM_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
   symbol: 'OHM',
 };
 
-const TGLD_TOKEN_ON_ARBITRUM_SEPOLIA: TokenConfig = {
-  chainId: ARB_SEPOLIA.id,
-  name: 'Temple Gold',
-  address: '0xca3e16f6f204D221193EF83eC3d67B5A957C032c',
-  decimals: 18,
-  symbol: 'TGLD',
-};
-
 ////////////////////////////////////////////////////////////
 // CONTRACTS
 ////////////////////////////////////////////////////////////
@@ -340,9 +332,6 @@ const testEnv: AppConfig = {
     // Berachain
     templeGoldTokenBerachain: TGLD_TOKEN_ON_BERACHAIN_BEPOLIA,
     spiceTokenBerachain: SPICE_TOKEN_ON_BERACHAIN_BEPOLIA,
-    // Arbitrum
-    // templeGoldTokenArbitrum: TGLD_TOKEN_ON_ARBITRUM_SEPOLIA,
-    // spiceTokenArbitrum: SPICE_TOKEN_ON_ARBITRUM_SEPOLIA,
   },
   contracts: {
     templeGoldStaking: TEMPLE_GOLD_STAKING_ON_ETH_SEPOLIA,

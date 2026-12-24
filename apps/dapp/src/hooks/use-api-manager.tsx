@@ -4,7 +4,7 @@ import { ProviderApi } from 'services/ProviderApi';
 
 import { createProviderApi } from 'services/ProviderApi';
 
-import { AppConfig, ChainId } from 'constants/newenv/types';
+import { AppConfig } from 'constants/newenv/types';
 
 interface ApiManager {
   papi: ProviderApi;
@@ -39,9 +39,3 @@ export function useApiManager(): ApiManager {
   }
   return chainSigner;
 }
-
-export type AsyncWithSigner = (papi: ProviderApi) => Promise<void>;
-export type RequestActionFn = (
-  chainId: ChainId,
-  action: AsyncWithSigner
-) => void;

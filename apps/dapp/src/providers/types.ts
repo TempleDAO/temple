@@ -3,20 +3,6 @@ import { Nullable } from 'types/util';
 import { TransactionReceipt } from '@ethersproject/abstract-provider';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 
-export enum RitualKind {
-  OFFERING_STAKING = 'OFFERING_STAKING',
-  OGT_UNLOCK = 'OGT_UNLOCK',
-  // SELL
-  SURRENDER = 'SURRENDER',
-  VERIFYING = 'VERIFYING',
-  INVITE_FRIEND = 'INVITE_FRIEND',
-}
-
-export enum ETH_ACTIONS {
-  REQUEST_ACCOUNTS = 'eth_requestAccounts',
-  REQUEST_PERMISSIONS = 'wallet_requestPermissions',
-}
-
 export type Balance = Record<TICKER_SYMBOL, BigNumber>;
 
 export type FaithBalance = {
@@ -44,18 +30,6 @@ export interface ExitQueueData {
   lastClaimableEpochAt: number;
   // list of epochs with a claimable amount
   claimableEpochs: Array<number>;
-}
-
-export interface JoinQueueData {
-  // current queue length
-  queueLength: number;
-  // how is going to take to process OG TEMPLE
-  processTime: number;
-}
-
-export interface FaithQuote {
-  canClaim: boolean;
-  claimableFaith: number;
 }
 
 export interface StakingService {

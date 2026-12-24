@@ -2,7 +2,6 @@ import { ADDRESS_ZERO } from 'utils/bigNumber';
 import { Environment } from './types';
 
 const ENV_VARS = import.meta.env;
-const BALANCER_SUBGRAPH_API_KEY = ENV_VARS.VITE_BALANCER_SUBGRAPH_API_KEY;
 const ENABLE_SUBGRAPH_LOGS = ENV_VARS.VITE_ENABLE_SUBGRAPH_LOGS === 'true';
 
 const env: Environment = {
@@ -67,9 +66,6 @@ const env: Environment = {
   subgraph: {
     protocolMetrics:
       'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/temple-metrics/prod/gn',
-    protocolMetricsArbitrum:
-      'https://api.studio.thegraph.com/query/76011/temple-metrics-arbitrum/version/latest',
-    balancerV2: `https://gateway.thegraph.com/api/${BALANCER_SUBGRAPH_API_KEY}/subgraphs/id/C4ayEZP2yTXRAB8vSaTrgN4m9anTe9Mdm2ViyiAuV9TV`,
     ramos:
       'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/temple-ramos/prod/gn',
     templeV2:
