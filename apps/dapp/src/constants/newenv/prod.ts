@@ -197,6 +197,13 @@ const TGLD_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
   contractFactory: SpiceAuction__factory,
 };
 
+// The first ENA auction, from December 2025. Bidders still have ENA to claim.
+const TGLD_ENA_FIRST_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
+  chainId: ETH_MAINNET.id,
+  address: '0xa68e1a9a93223f812191f35d102a4b2fb16b60f4',
+  contractFactory: SpiceAuction__factory,
+};
+
 // Temple Granary. The factory was deployed at block 26618253.
 const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_MAINNET: ContractConfig<IFixedPriceAuctionFactory> =
   {
@@ -256,6 +263,12 @@ const prodEnv: AppConfig = {
         chainId: ETH_MAINNET.id,
         auctionTokenSymbol: S_ENA_TOKEN_ON_ETH_MAINNET.symbol,
         contractConfig: TGLD_S_ENA_AUCTION_ON_ETH_MAINNET,
+        subgraphUrl: ETH_SPICE_BAZAAR_SUBGRAPH_URL,
+      },
+      {
+        chainId: ETH_MAINNET.id,
+        auctionTokenSymbol: ENA_TOKEN_ON_ETH_MAINNET.symbol,
+        contractConfig: TGLD_ENA_FIRST_AUCTION_ON_ETH_MAINNET,
         subgraphUrl: ETH_SPICE_BAZAAR_SUBGRAPH_URL,
       },
     ],
