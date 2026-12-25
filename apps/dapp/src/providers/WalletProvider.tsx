@@ -94,21 +94,15 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
     return provider.getSigner();
   }, [wallet]);
 
-  const getCurrentChainId = useCallback(async (): Promise<number> => {
-    if (!ethersProvider) {
-      throw new Error('No provider available');
-    }
-
-    const { chainId } = await ethersProvider.getNetwork();
-    return chainId;
-  }, [ethersProvider]);
-
   const switchNetwork = useCallback(
     async (chainId: number) => {
       try {
+        // the wallet's own chain: ethersProvider's can be stale
+        const signer = getConnectedSigner();
+        if ((await signer.getChainId()) === chainId) return;
         await setChain({ chainId: '0x' + chainId.toString(16) });
 
-        const currentChainId = await getCurrentChainId();
+        const currentChainId = await signer.getChainId();
         if (currentChainId !== chainId) {
           throw new Error(
             `Network switch failed: expected ${chainId}, but got ${currentChainId}`
@@ -120,7 +114,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
         console.error('Failed to switch network:', error);
       }
     },
-    [getCurrentChainId, setChain]
+    [getConnectedSigner, setChain]
   );
 
   const getChainIdForToken = useCallback(() => {

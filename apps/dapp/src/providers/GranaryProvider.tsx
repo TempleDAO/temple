@@ -63,7 +63,9 @@ export type GranaryQuery<T> = {
 
 export type GranaryActions = {
   // Each resolves true once the transaction is mined, false if it failed or
-  // needed a wallet first. Failures are shown as a notification.
+  // needed a wallet first. Failures are shown as a notification. A deposit
+  // whose wait was stopped, or a stake that a newer one took over from,
+  // resolves false without one.
   deposit: (
     auction: Auction,
     amount: string,
@@ -168,6 +170,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     ensureAllowanceWithSigner,
   } = useWallet();
   const { papi } = useApiManager();
+  const { openNotification } = useNotification();
 
   // The source asks for the wallet when it sends; keep the latest callbacks.
   const config = getAppConfig();
@@ -176,10 +179,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
   useLayoutEffect(() => {
     wallet.current = {
       getSigner: async () => {
-        if (
-          (await getConnectedSigner().getChainId()) !== config.granary.chainId
-        )
-          await switchNetwork(config.granary.chainId);
+        await switchNetwork(config.granary.chainId);
         const signer = getConnectedSigner();
         if ((await signer.getChainId()) !== config.granary.chainId)
           throw new GranaryError('WrongNetwork');
@@ -187,6 +187,13 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
       },
       ensureAllowance: (symbol, token, spender, amount, signer) =>
         ensureAllowanceWithSigner(symbol, token, spender, amount, true, signer),
+      onSafeWait: (safeTxOrTxHash) =>
+        openNotification({
+          title: 'Sent to your Safe. Waiting for it to execute.',
+          // not a bare hash: a proposal's has no page on the explorer, and an
+          // executed one's is the key of the notification that follows
+          hash: `safe-${safeTxOrTxHash}`,
+        }),
     };
   });
   const source = useMemo(
@@ -209,7 +216,6 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     [papi]
   );
   const [, connectWallet] = useConnectWallet();
-  const { openNotification } = useNotification();
   const queryClient = useQueryClient();
   const connect = useCallback(() => {
     connectWallet();

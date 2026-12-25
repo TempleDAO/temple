@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import styled, { css } from 'styled-components';
+import { utils } from 'ethers';
 
 import Image from 'components/Image/Image';
 import { useNotification } from 'providers/NotificationProvider';
@@ -9,7 +10,7 @@ import openInNewTabImage from 'assets/images/open-in-new.svg';
 import env from 'constants/env';
 
 export type NotificationProps = {
-  // Transaction Hash
+  // Transaction hash, or any other unique key for one without a transaction
   hash: string;
   // The title for the notification
   title: string;
@@ -41,7 +42,7 @@ const Notification = ({ hash, title, isOpen, isError }: NotificationProps) => {
         />
       </CloseIcon>
       <h5 title={title}>{title}</h5>
-      {!isError && (
+      {!isError && utils.isHexString(hash, 32) && (
         <a
           href={`${env.etherscan}/tx/${hash}`}
           target={'_blank'}
