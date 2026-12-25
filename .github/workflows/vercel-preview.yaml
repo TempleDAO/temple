@@ -21,14 +21,17 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320
+        with:
+          package_json_file: apps/dapp/package.json
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
-          node-version: '24'
+          node-version-file: apps/dapp/package.json
       - name: Install Dependencies
-        run: yarn install
+        run: pnpm install --frozen-lockfile
         working-directory: apps/dapp
       - name: Generate typechain
-        run: yarn typechain
+        run: pnpm typechain
         working-directory: apps/dapp
       - name: Deploy to Vercel
         id: deploy_step
