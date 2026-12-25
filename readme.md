@@ -4,6 +4,7 @@
 ### Requirements
 * node 
 * yarn
+* pnpm (for apps/dapp; version pinned in its package.json)
 * Docker
 
 This repository uses `.nvmrc` to dictate the version of node required to compile and run the project. This will allow you to use `nvm` followed by either `nvm use` or `nvm install` to automatically set the right version of node in that terminal session.
