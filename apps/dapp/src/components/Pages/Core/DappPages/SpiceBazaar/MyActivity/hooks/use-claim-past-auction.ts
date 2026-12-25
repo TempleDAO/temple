@@ -5,6 +5,7 @@ import { useNotification } from 'providers/NotificationProvider';
 import { useWallet } from 'providers/WalletProvider';
 import { DaiGoldAuction, SpiceAuction } from 'types/typechain';
 import { estimateAndMine } from 'utils/ethers';
+import { clearSubgraphCache } from 'utils/subgraph';
 
 export const UNCLAIMED_KEY = 'pastAuctionsUnclaimed';
 
@@ -37,6 +38,7 @@ export const useClaimPastAuction = () => {
       );
       openNotification({ title: successTitle, hash: receipt.transactionHash });
 
+      clearSubgraphCache();
       queryClient.invalidateQueries({ queryKey: [UNCLAIMED_KEY] });
       updateBalance();
     } catch (err) {
