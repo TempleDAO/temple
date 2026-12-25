@@ -46,4 +46,13 @@ describe('cachedSubgraphQuery', () => {
     await read('0x1');
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('lets a pending read finish when cleared, without reusing it', async () => {
+    const pending = read('0x1');
+    clearSubgraphCache();
+    const next = read('0x1');
+    await expect(pending).resolves.toEqual({ user: null });
+    await expect(next).resolves.toEqual({ user: null });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

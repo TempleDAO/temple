@@ -834,7 +834,7 @@ export type UserTransactionsSpiceAuctionsResp = z.infer<
 
 const TTL_IN_SECONDS = 30;
 
-const subgraphCache = new QueryClient();
+let subgraphCache = new QueryClient();
 
 /** Runs a subgraph query, reusing its result for 30 seconds. */
 export const cachedSubgraphQuery = <T>(
@@ -850,4 +850,7 @@ export const cachedSubgraphQuery = <T>(
   });
 
 /** Call after a transaction, so the next reads don't reuse older results. */
-export const clearSubgraphCache = () => subgraphCache.clear();
+export const clearSubgraphCache = () => {
+  // a new client, because clear() would cancel reads that are still loading
+  subgraphCache = new QueryClient();
+};
