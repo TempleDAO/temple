@@ -78,7 +78,7 @@ You can also run and test locally by replacing `yarn hardhat:testnet` with `yarn
 in order to setup the right local state
 
 ### Dapp
-The Dapp uses [Vite](https://vitejs.dev/) but we've created some convenience methods on top. Copy `.env.local.example` to `.env.local` before you start: it selects the `preview` settings, which use the contracts on Sepolia. Then set `VITE_RPC_KEY` in `.env.local` to a [PublicNode](https://publicnode.com) token, which the dapp needs to read the chain.
+The Dapp uses [Vite](https://vitejs.dev/) but we've created some convenience methods on top. Copy `.env.local.example` to `.env.local` before you start: it selects the `preview` settings, which use the contracts on Sepolia.
 
 ```
 # Enter the correct dir
