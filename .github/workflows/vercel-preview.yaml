@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   vercel-deploy:
-    if: github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'preview-deploy')
+    if: github.event.pull_request.state == 'open' && contains(github.event.pull_request.labels.*.name, 'preview-deploy')
     runs-on: ubuntu-latest
     permissions:
       contents: read
