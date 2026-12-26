@@ -38,12 +38,14 @@ export const useClaimPastAuction = () => {
       );
       openNotification({ title: successTitle, hash: receipt.transactionHash });
 
-      clearSubgraphCache();
       queryClient.invalidateQueries({ queryKey: [UNCLAIMED_KEY] });
       updateBalance();
     } catch (err) {
       console.error('Error while claiming rewards', err);
       openNotification({ title: 'Error claiming rewards', hash: '' });
+    } finally {
+      // the claim can still be mined when waiting for it fails
+      clearSubgraphCache();
     }
   };
 };
