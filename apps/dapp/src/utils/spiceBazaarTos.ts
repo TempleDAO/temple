@@ -1,4 +1,5 @@
 import { ethers } from 'ethers';
+import { isRevert } from './ethers';
 
 export const SPICE_BAZAAR_TOS_URL = 'https://templedao.link/granary-disclaimer';
 
@@ -89,21 +90,25 @@ export const setPendingTosTimestamp = (
   }
 };
 
-/** A Safe's signing threshold; undefined for any other wallet. */
+/**
+ * A Safe's signing threshold; undefined for any other wallet. A failed read
+ * throws, so a Safe can't be taken for an ordinary wallet.
+ */
 export const getSafeThreshold = async (
   walletAddress: string,
   provider: ethers.providers.Provider
 ): Promise<number | undefined> => {
+  if ((await provider.getCode(walletAddress)) === '0x') return undefined;
   try {
-    if ((await provider.getCode(walletAddress)) === '0x') return undefined;
     const safe = new ethers.Contract(
       walletAddress,
       ['function getThreshold() view returns (uint256)'],
       provider
     );
     return ((await safe.getThreshold()) as ethers.BigNumber).toNumber();
-  } catch {
-    return undefined;
+  } catch (err) {
+    if (isRevert(err)) return undefined;
+    throw err;
   }
 };
 

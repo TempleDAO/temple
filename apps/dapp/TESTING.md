@@ -1,8 +1,9 @@
 # Testing the dapp
 
-`yarn test` runs the unit tests. They cover amounts, the Granary calculations
-and terms signatures. Nothing automated covers sending a transaction, so run
-the checklist below on https://stage.templedao.link before a release that
+`yarn test` runs the unit tests. They cover amounts, the Granary calculations,
+terms signatures, and the Granary's deposit, stake and Safe wait against a
+scripted chain. Nothing automated covers a real wallet or Safe, so run the
+checklist below on https://stage.templedao.link before a release that
 touches wallets, approvals or transactions.
 
 Stage runs on Sepolia. Its addresses are in `src/constants/env/preview.tsx` and
@@ -26,6 +27,16 @@ For each action, check three things:
 For a trade, check that the order appears in the widget's own order list instead.
 
 Also reject one request in the wallet, and check that the dapp recovers.
+
+With the Safe, also:
+
+- press Stop waiting on a Granary deposit's approval, then on the deposit
+  itself. After the second, the amount clears and a note stays until you dismiss
+  it, complete another deposit or leave the page;
+- delete one proposal in the Safe app, and check that the dapp reports it. That
+  can take about as long as the dapp has already waited, up to an hour or so;
+- repeat a Granary deposit with a Safe that needs one signer. It executes at
+  once, so the wallet returns a transaction hash instead of a proposal's.
 
 | Page                                  | Actions                                                                                 | Needs                                                 |
 | ------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -55,6 +66,8 @@ a limit.
 ## Known gaps with a Safe
 
 Outside the Safe app, a Safe can return a proposal hash instead of a transaction
-hash. Most actions then keep waiting after the Safe has executed, and an
-approval never leads to its second step. Once the approval has executed, reload
-and run the action again. Signing the terms already follows the Safe's owners.
+hash. The Granary's own actions and its terms follow the Safe's owners. Past
+auction claims at `/dapp/granary/activity/legacy` and the other pages that send
+their own transactions don't: they keep waiting after the Safe has executed, and
+an approval there never leads to its second step. Once the approval has
+executed, reload and run the action again.
