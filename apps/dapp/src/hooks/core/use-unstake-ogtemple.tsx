@@ -7,6 +7,8 @@ import { useStaking } from 'providers/StakingProvider';
 import { getBigNumberFromString } from 'components/Vault/utils';
 import { getAppConfig } from 'constants/config';
 
+const { templeStaking } = getAppConfig().contracts;
+
 type Callback = () => void | (() => Promise<void>);
 
 export const useUnstakeOGTemple = (onSuccess?: Callback) => {
@@ -21,7 +23,6 @@ export const useUnstakeOGTemple = (onSuccess?: Callback) => {
       return;
     }
 
-    const { templeStaking } = getAppConfig().contracts;
     const stakingContract = templeStaking.contractFactory.connect(
       templeStaking.address,
       signer

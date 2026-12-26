@@ -28,6 +28,8 @@ import { estimateAndMine } from 'utils/ethers';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
 
+const { contracts, teamPayments, tokens } = getAppConfig();
+
 // We want to save gas burn $ for the Templars,
 // so we approving 1M up front, so only 1 approve TXN is required for approve
 const DEFAULT_ALLOWANCE = toAtto(100000000);
@@ -154,34 +156,34 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
         TGLD: ZERO,
       };
 
-      if (getAppConfig().tokens.daiToken?.address) {
+      if (tokens.daiToken.address) {
         const daiBalance = await papi.getTokenBalance(
           walletAddress,
-          getAppConfig().tokens.daiToken
+          tokens.daiToken
         );
         response = { ...response, DAI: daiBalance };
       }
 
-      if (getAppConfig().tokens.ogTempleToken?.address) {
+      if (tokens.ogTempleToken.address) {
         const ogTempleBalance = await papi.getTokenBalance(
           walletAddress,
-          getAppConfig().tokens.ogTempleToken
+          tokens.ogTempleToken
         );
         response = { ...response, OGTEMPLE: ogTempleBalance };
       }
 
-      if (getAppConfig().tokens.templeToken?.address) {
+      if (tokens.templeToken.address) {
         const templeBalance = await papi.getTokenBalance(
           walletAddress,
-          getAppConfig().tokens.templeToken
+          tokens.templeToken
         );
         response = { ...response, TEMPLE: templeBalance };
       }
 
-      if (getAppConfig().contracts.templeGoldStaking.address) {
+      if (contracts.templeGoldStaking.address) {
         const tgldBalance = await papi.getTokenBalance(
           walletAddress,
-          getAppConfig().tokens.templeGoldToken
+          tokens.templeGoldToken
         );
         response = { ...response, TGLD: tgldBalance };
       }
@@ -283,7 +285,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
 
   const collectTempleTeamPayment = useCallback(
     async (epoch: number) => {
-      const { teamPayments } = getAppConfig();
       if (walletAddress && signer && teamPayments) {
         const contractAddress = teamPayments[epoch].address;
         const teamPaymentContract = new TempleTeamPayments__factory(

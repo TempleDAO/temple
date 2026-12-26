@@ -11,6 +11,8 @@ import {
   queryStrategyTransactionsMeta,
 } from 'utils/subgraph';
 
+const { subgraphs } = getAppConfig();
+
 type AvailableRows = {
   totalRowCount: number;
   blockNumber: number;
@@ -131,7 +133,7 @@ const fetchTransactions = async (
     : 'desc';
 
   const res = await subgraphQuery(
-    getAppConfig().subgraphs.templeV2,
+    subgraphs.templeV2,
     queryStrategyTransactions(orderBy, orderType, offset, limit, whereQuery)
   );
   return res.strategyTransactions;
@@ -176,7 +178,7 @@ const fetchTxHistoryAvailableRows = async (
     }`;
 
   const res = await subgraphQuery(
-    getAppConfig().subgraphs.templeV2,
+    subgraphs.templeV2,
     queryStrategyTransactionsMeta(whereQuery)
   );
 

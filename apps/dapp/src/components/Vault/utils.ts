@@ -10,6 +10,8 @@ import { getAppConfig } from 'constants/config';
 import { TokenConfig } from 'constants/config/types';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 
+const { tokens } = getAppConfig();
+
 export const formatTemple = (templeValue: Nullable<number | BigNumber>) => {
   if (!templeValue) {
     return '0';
@@ -42,9 +44,7 @@ export const formatBigNumber = (number: BigNumber, decimals?: number) => {
 };
 
 export const getTokenInfo = (symbol: TICKER_SYMBOL): TokenConfig => {
-  const token = Object.values(getAppConfig().tokens).find(
-    (t) => t.symbol === symbol
-  );
+  const token = Object.values(tokens).find((t) => t.symbol === symbol);
   if (!token) throw new Error(`No token configured for ${symbol}`);
   return token;
 };

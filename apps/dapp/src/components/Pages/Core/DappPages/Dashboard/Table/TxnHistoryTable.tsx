@@ -23,6 +23,8 @@ import {
   StrategyKey,
 } from '../DashboardConfig';
 
+const { explorer } = getAppConfig().defaultChain;
+
 type Props = {
   dashboardData: DashboardData;
   txFilter: TxHistoryFilterType;
@@ -301,12 +303,7 @@ const TxnHistoryTable = (props: Props) => {
                 </ColText>
                 <LinkIcon
                   onClick={() =>
-                    window.open(
-                      getAppConfig().defaultChain.explorer.transactionUrl(
-                        tx.hash
-                      ),
-                      '_blank'
-                    )
+                    window.open(explorer.transactionUrl(tx.hash), '_blank')
                   }
                 />
               </FlexContainer>

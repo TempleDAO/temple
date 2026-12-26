@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react';
 import { queryProtocolData, queryTrvData, subgraphQuery } from 'utils/subgraph';
 import { getAppConfig } from 'constants/config';
 
+const { subgraphs } = getAppConfig();
+
 interface Metrics {
   price: number;
   tpi: number;
@@ -25,12 +27,12 @@ const Home = () => {
   useEffect(() => {
     const fetchMetrics = async () => {
       const treasuryData = await subgraphQuery(
-        getAppConfig().subgraphs.templeV2Balances,
+        subgraphs.templeV2Balances,
         queryTrvData()
       );
 
       const protocolData = await subgraphQuery(
-        getAppConfig().subgraphs.protocolMetrics,
+        subgraphs.protocolMetrics,
         queryProtocolData()
       );
 

@@ -8,6 +8,8 @@ import { fromAtto } from 'utils/bigNumber';
 import { getAppConfig } from 'constants/config';
 import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
 
+const { spiceAuctions } = getAppConfig().spiceBazaar;
+
 export const useMyActivityBidsSpiceHistory = (): {
   data: Transaction[] | null;
   loading: boolean;
@@ -59,7 +61,7 @@ export const useMyActivityBidsSpiceHistory = (): {
 
           const auctionId = p.auctionInstance.id;
           const auctionAddress = auctionId?.split('-')[0]?.toLowerCase();
-          const targetAuction = getAppConfig().spiceBazaar.spiceAuctions.find(
+          const targetAuction = spiceAuctions.find(
             (a) => a.contractConfig.address.toLowerCase() === auctionAddress
           );
 

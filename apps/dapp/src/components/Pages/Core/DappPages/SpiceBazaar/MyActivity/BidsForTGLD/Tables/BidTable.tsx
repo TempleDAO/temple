@@ -4,6 +4,8 @@ import { getAppConfig } from 'constants/config';
 import { useClaimPastAuction } from '../../hooks/use-claim-past-auction';
 import { useMyActivityBidsTGLDHistory } from '../hooks/use-myActivity-bidsTGLDHistory';
 
+const { daiGoldAuction } = getAppConfig().contracts;
+
 enum TableHeaders {
   EpochId = 'EPOCH\nID',
   AuctionEndDateTime = 'Auction End\nDate/Time',
@@ -29,11 +31,7 @@ export const BidHistory = () => {
   const claim = useClaimPastAuction();
 
   const handleClaim = async (epoch: number) => {
-    await claim(
-      getAppConfig().contracts.daiGoldAuction,
-      epoch,
-      'Claimed your TGLD'
-    );
+    await claim(daiGoldAuction, epoch, 'Claimed your TGLD');
     refetch();
   };
 

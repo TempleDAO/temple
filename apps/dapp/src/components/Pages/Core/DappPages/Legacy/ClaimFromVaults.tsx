@@ -16,6 +16,8 @@ import { useWallet } from 'providers/WalletProvider';
 import { useNotification } from 'providers/NotificationProvider';
 import { VaultButton } from '../../VaultPages/VaultContent';
 
+const { vaultEarlyExit } = getAppConfig().contracts;
+
 const EMPTY_CLAIM_STATE = {
   claimSubvaultAddress: '',
   claimAmount: '',
@@ -97,7 +99,7 @@ export const ClaimFromVaults = () => {
     );
     const allowance = await subvaultContract.allowance(
       walletAddress,
-      getAppConfig().contracts.vaultEarlyExit.address
+      vaultEarlyExit.address
     );
     setAllowance(allowance);
   }, [signer, walletAddress, claimState.claimSubvaultAddress]);
@@ -114,7 +116,7 @@ export const ClaimFromVaults = () => {
     );
     try {
       const tx = await subvaultContract.approve(
-        getAppConfig().contracts.vaultEarlyExit.address,
+        vaultEarlyExit.address,
         ethers.constants.MaxUint256
       );
       const receipt = await tx.wait();

@@ -30,6 +30,10 @@ import { aprToApy } from 'utils/helpers';
 import { getAppConfig } from 'constants/config';
 import { useApiManager } from 'hooks/use-api-manager';
 
+const { contracts, strategies, subgraphs, tokens } = getAppConfig();
+const { daiCircuitBreaker, templeCircuitBreaker, tlc, trv } = contracts;
+const { daiToken, templeToken } = tokens;
+
 export type State = {
   supplyValue: string;
   withdrawValue: string;
@@ -102,10 +106,7 @@ export const BorrowPage = () => {
   const [metricsLoading, setMetricsLoading] = useState(false);
 
   const getPrices = useCallback(async () => {
-    const response = await subgraphQuery(
-      getAppConfig().subgraphs.templeV2,
-      queryTlcPrices()
-    );
+    const response = await subgraphQuery(subgraphs.templeV2, queryTlcPrices());
     setPrices({
       templePrice: parseFloat(
         response.tokens.filter((t) => t.symbol == 'TEMPLE')[0].price
@@ -118,13 +119,10 @@ export const BorrowPage = () => {
   }, []);
 
   const getCircuitBreakers = useCallback(async () => {
-    const daiCircuitBreakerContract = await papi.getContract(
-      getAppConfig().contracts.daiCircuitBreaker
-    );
+    const daiCircuitBreakerContract = await papi.getContract(daiCircuitBreaker);
 
-    const templeCircuitBreakerContract = await papi.getContract(
-      getAppConfig().contracts.templeCircuitBreaker
-    );
+    const templeCircuitBreakerContract =
+      await papi.getContract(templeCircuitBreaker);
 
     const daiCircuitBreakerCap = await daiCircuitBreakerContract.cap();
     const daiCircuitBreakerUtilisation =
@@ -148,9 +146,9 @@ export const BorrowPage = () => {
   }, [papi]);
 
   const getTlcInfoFromContracts = useCallback(async () => {
-    const tlcContract = await papi.getContract(getAppConfig().contracts.tlc);
+    const tlcContract = await papi.getContract(tlc);
 
-    const trvContract = await papi.getContract(getAppConfig().contracts.trv);
+    const trvContract = await papi.getContract(trv);
 
     const [
       debtPosition,
@@ -161,14 +159,11 @@ export const BorrowPage = () => {
       circuitBreakers,
     ] = await Promise.all([
       tlcContract.totalDebtPosition(),
-      trvContract.strategyDebtCeiling(
-        getAppConfig().strategies.tlcStrategy,
-        getAppConfig().tokens.daiToken.address
-      ),
-      trvContract.totalAvailable(getAppConfig().tokens.daiToken.address),
+      trvContract.strategyDebtCeiling(strategies.tlcStrategy, daiToken.address),
+      trvContract.totalAvailable(daiToken.address),
       trvContract.availableForStrategyToBorrow(
-        getAppConfig().strategies.tlcStrategy,
-        getAppConfig().tokens.daiToken.address
+        strategies.tlcStrategy,
+        daiToken.address
       ),
       tlcContract.debtTokenDetails(),
       getCircuitBreakers(),
@@ -201,7 +196,7 @@ export const BorrowPage = () => {
         setAccountPosition(undefined);
         return;
       }
-      const tlcContract = await papi.getContract(getAppConfig().contracts.tlc);
+      const tlcContract = await papi.getContract(tlc);
 
       const position = await tlcContract.accountPosition(wallet);
       setAccountPosition(position);
@@ -211,7 +206,7 @@ export const BorrowPage = () => {
 
     try {
       const response = await subgraphQuery(
-        getAppConfig().subgraphs.templeV2,
+        subgraphs.templeV2,
         queryTlcMinBorrowAmount()
       );
 
@@ -275,25 +270,22 @@ export const BorrowPage = () => {
 
     // TODO: Possibly move to signer API
     // E.g. wrap the entire block below in a signer api call
-    await switchNetwork(getAppConfig().contracts.tlc.chainId);
+    await switchNetwork(tlc.chainId);
 
     try {
       const connectedSigner = await getConnectedSigner();
 
       await ensureAllowanceWithSigner(
         TICKER_SYMBOL.TEMPLE_TOKEN,
-        getAppConfig().tokens.templeToken.address, // token address
-        getAppConfig().contracts.tlc.address, // spender
+        templeToken.address, // token address
+        tlc.address, // spender
         amount,
         true,
         connectedSigner
       );
 
       // get the contract from provider api
-      const tlcContract = await papi.getConnectedContract(
-        getAppConfig().contracts.tlc,
-        connectedSigner
-      );
+      const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
 
       const populatedTransaction =
         await tlcContract.populateTransaction.addCollateral(amount, wallet);
@@ -329,15 +321,12 @@ export const BorrowPage = () => {
       getTokenInfo(state.inputToken).decimals
     );
 
-    await switchNetwork(getAppConfig().contracts.tlc.chainId);
+    await switchNetwork(tlc.chainId);
 
     try {
       const connectedSigner = await getConnectedSigner();
 
-      const tlcContract = await papi.getConnectedContract(
-        getAppConfig().contracts.tlc,
-        connectedSigner
-      );
+      const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
 
       const populatedTransaction =
         await tlcContract.populateTransaction.removeCollateral(amount, wallet);
@@ -368,7 +357,7 @@ export const BorrowPage = () => {
       return;
     }
 
-    await switchNetwork(getAppConfig().contracts.tlc.chainId);
+    await switchNetwork(tlc.chainId);
     const amount = getBigNumberFromString(
       state.borrowValue,
       getTokenInfo(state.outputToken).decimals
@@ -377,10 +366,7 @@ export const BorrowPage = () => {
     try {
       const connectedSigner = await getConnectedSigner();
 
-      const tlcContract = await papi.getConnectedContract(
-        getAppConfig().contracts.tlc,
-        connectedSigner
-      );
+      const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
 
       const populatedTransaction = await tlcContract.populateTransaction.borrow(
         amount,
@@ -413,7 +399,7 @@ export const BorrowPage = () => {
       return;
     }
 
-    await switchNetwork(getAppConfig().contracts.tlc.chainId);
+    await switchNetwork(tlc.chainId);
 
     const amount = getBigNumberFromString(
       state.repayValue,
@@ -425,17 +411,14 @@ export const BorrowPage = () => {
       // Ensure allowance for TLC to spend DAI
       await ensureAllowanceWithSigner(
         TICKER_SYMBOL.DAI,
-        getAppConfig().tokens.daiToken.address, // token address
-        getAppConfig().contracts.tlc.address, // spender
+        daiToken.address, // token address
+        tlc.address, // spender
         amount,
         true,
         connectedSigner
       );
 
-      const tlcContract = await papi.getConnectedContract(
-        getAppConfig().contracts.tlc,
-        connectedSigner
-      );
+      const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
 
       // Note Repay vs RepayAll
       const populatedTransaction = await tlcContract.populateTransaction.repay(
@@ -465,7 +448,6 @@ export const BorrowPage = () => {
 
   const repayAll = async () => {
     if (!signer || !wallet) return;
-    const { tlc } = getAppConfig().contracts;
     const tlcContract = tlc.contractFactory.connect(tlc.address, signer);
     const amount = getBigNumberFromString(
       state.repayValue,
@@ -473,9 +455,7 @@ export const BorrowPage = () => {
     );
     try {
       // Ensure allowance for TLC to spend DAI
-      const daiContract = new ERC20__factory(signer).attach(
-        getAppConfig().tokens.daiToken.address
-      );
+      const daiContract = new ERC20__factory(signer).attach(daiToken.address);
       await ensureAllowance(
         TICKER_SYMBOL.DAI,
         daiContract,

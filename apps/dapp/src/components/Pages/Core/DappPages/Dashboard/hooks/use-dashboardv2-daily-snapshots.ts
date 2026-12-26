@@ -8,6 +8,8 @@ import {
   V2StrategySnapshot,
 } from 'utils/subgraph';
 
+const { subgraphs } = getAppConfig();
+
 const V2SnapshotMetrics = [
   'totalMarketValueUSD',
   'debtUSD',
@@ -50,7 +52,7 @@ async function fetchStrategyHourlySnapshots() {
   // if # of strategies * 24 > 1000 we would be missing data
   // but we shouldnt be getting anywhere close to that
   const resp = await subgraphQuery(
-    getAppConfig().subgraphs.templeV2Balances,
+    subgraphs.templeV2Balances,
     queryStrategyHourlySnapshots(
       V2SnapshotMetrics,
       STRATEGY_TOKEN_FIELDS,
@@ -80,7 +82,7 @@ async function fetchStrategyDailySnapshots() {
   let skip = 0;
   while (true) {
     const page = await subgraphQuery(
-      getAppConfig().subgraphs.templeV2Balances,
+      subgraphs.templeV2Balances,
       queryStrategyDailySnapshots(
         V2SnapshotMetrics,
         STRATEGY_TOKEN_FIELDS,

@@ -13,6 +13,8 @@ import { useGoldAuctionUnclaimed } from '../hooks/use-gold-auction-unclaimed';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { useEffect } from 'react';
 
+const { daiGoldAuction } = getAppConfig().contracts;
+
 export const MyActivityTGLD = () => {
   const { balance, updateBalance, wallet } = useWallet();
   const claim = useClaimPastAuction();
@@ -88,11 +90,7 @@ export const MyActivityTGLD = () => {
               }}
               disabled={lastEpoch.unclaimedTgld === 0}
               onClick={() =>
-                claim(
-                  getAppConfig().contracts.daiGoldAuction,
-                  lastEpoch.epoch,
-                  'Claimed your TGLD'
-                )
+                claim(daiGoldAuction, lastEpoch.epoch, 'Claimed your TGLD')
               }
             >
               Claim

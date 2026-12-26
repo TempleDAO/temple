@@ -8,6 +8,8 @@ import crossImage from 'assets/images/cross.svg';
 import openInNewTabImage from 'assets/images/open-in-new.svg';
 import { getAppConfig } from 'constants/config';
 
+const { explorer } = getAppConfig().defaultChain;
+
 export type NotificationProps = {
   // Transaction Hash
   hash: string;
@@ -43,7 +45,7 @@ const Notification = ({ hash, title, isOpen, isError }: NotificationProps) => {
       <h5 title={title}>{title}</h5>
       {!isError && (
         <a
-          href={getAppConfig().defaultChain.explorer.transactionUrl(hash)}
+          href={explorer.transactionUrl(hash)}
           target={'_blank'}
           rel="noreferrer"
         >

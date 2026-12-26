@@ -18,6 +18,8 @@ import { queryTlcDailySnapshots, subgraphQuery } from 'utils/subgraph';
 import IntervalToggler from 'components/Charts/IntervalToggler';
 import { getAppConfig } from 'constants/config';
 
+const { subgraphs } = getAppConfig();
+
 type XAxisTickFormatter = (timestamp: number) => string;
 
 type ChartIntervals = '1W' | '1M' | '1Y';
@@ -55,7 +57,7 @@ export const TlcChart = () => {
   useEffect(() => {
     const fetchMetrics = async () => {
       const response = await subgraphQuery(
-        getAppConfig().subgraphs.templeV2,
+        subgraphs.templeV2,
         queryTlcDailySnapshots()
       );
 

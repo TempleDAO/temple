@@ -6,6 +6,9 @@ import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
 import { fromAtto } from 'utils/bigNumber';
 
+const { contracts, subgraphs } = getAppConfig();
+const { daiGoldAuction } = contracts;
+
 export enum Auction {
   SpiceAuction = 'SpiceAuction',
   StableGoldAuction = 'StableGoldAuction',
@@ -37,7 +40,7 @@ export const useMyActivityBidsTGLDHistory =
         }
 
         const response = await subgraphQuery(
-          getAppConfig().subgraphs.spiceBazaar, // stable/gold auctions only on eth network
+          subgraphs.spiceBazaar, // stable/gold auctions only on eth network
           user(wallet, Auction.StableGoldAuction)
         );
 
@@ -51,9 +54,7 @@ export const useMyActivityBidsTGLDHistory =
             let claimableTokens: number | undefined = undefined;
             if (canClaim) {
               try {
-                const auction = await papi.getContract(
-                  getAppConfig().contracts.daiGoldAuction
-                );
+                const auction = await papi.getContract(daiGoldAuction);
                 claimableTokens = fromAtto(
                   await auction.getClaimableAtEpoch(
                     wallet,

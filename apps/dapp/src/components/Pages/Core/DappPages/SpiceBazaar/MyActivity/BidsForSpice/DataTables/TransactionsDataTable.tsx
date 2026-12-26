@@ -4,6 +4,8 @@ import styled from 'styled-components';
 import * as breakpoints from 'styles/breakpoints';
 import { ScrollBar } from 'components/Pages/Core/DappPages/SpiceBazaar/components/CustomScrollBar';
 
+const { explorer } = getAppConfig().defaultChain;
+
 export type Transaction = {
   epoch: string;
   type: string;
@@ -91,7 +93,7 @@ export const DataTable: React.FC<TableProps> = ({
                     <a
                       target="_blank"
                       rel="noreferrer"
-                      href={getAppConfig().defaultChain.explorer.transactionUrl(
+                      href={explorer.transactionUrl(
                         transaction.transactionHash
                       )}
                     >

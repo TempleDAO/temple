@@ -23,6 +23,8 @@ import {
 import { RowFilter } from '../hooks/use-dashboardv2-txHistory';
 import { StrategyKey } from '../DashboardConfig';
 
+const { explorer } = getAppConfig().defaultChain;
+
 export enum TxType {
   Borrow = 'Borrow',
   Repay = 'Repay',
@@ -176,9 +178,7 @@ export const TxnDataTable = (props: Props) => {
                     </DataCell>
                     <DataCell isHidden={tableHeaders[5].isHidden}>
                       <LinkStyled
-                        href={getAppConfig().defaultChain.explorer.transactionUrl(
-                          row.txHash
-                        )}
+                        href={explorer.transactionUrl(row.txHash)}
                         target="_blank"
                       >
                         {row.txHash.slice(0, 12) + '...'}
