@@ -4,8 +4,7 @@ import styled, { css } from 'styled-components';
 import Loader from '../Loader/Loader';
 
 export interface ButtonProps
-  extends ButtonStyledProps,
-    HTMLProps<HTMLButtonElement> {
+  extends ButtonStyledProps, HTMLProps<HTMLButtonElement> {
   type?: 'submit' | 'reset' | 'button' | undefined;
   label?: string;
 
@@ -93,7 +92,9 @@ export const ButtonStyled = styled.button<ButtonStyledProps>`
   justify-content: center;
   align-items: center;
   padding: 0 1rem;
-  transition: color 250ms linear, background-color 250ms linear;
+  transition:
+    color 250ms linear,
+    background-color 250ms linear;
 
   ${(props) =>
     !props.autoWidth &&

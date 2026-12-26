@@ -58,8 +58,8 @@ export const SkyChart = () => {
     range === '4 months'
       ? monthStart(wall, 3)
       : range === '1 year'
-      ? monthStart(wall, 12)
-      : monthStart(earliest);
+        ? monthStart(wall, 12)
+        : monthStart(earliest);
   const rows = pairs.map((pair) => ({
     pair,
     ls: lanes(

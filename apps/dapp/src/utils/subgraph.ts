@@ -621,7 +621,10 @@ async function _rawSubgraphQuery(
 }
 
 class FetchError extends Error {
-  constructor(readonly httpStatus: number, message: string) {
+  constructor(
+    readonly httpStatus: number,
+    message: string
+  ) {
     super(message);
   }
 }

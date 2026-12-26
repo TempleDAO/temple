@@ -13,7 +13,7 @@ type RequestResponseState = {
 
 type UseRequestStateReturnType<T, Args extends unknown[]> = [
   Request<Maybe<T>, Args>,
-  RequestResponseState
+  RequestResponseState,
 ];
 
 const useRequestState = <Resp, Args extends unknown[]>(

@@ -106,8 +106,8 @@ const fromDecimal = (text: string, decimals: number) => {
     point <= 0
       ? `0.${'0'.repeat(-point)}${digits}`
       : point >= digits.length
-      ? digits + '0'.repeat(point - digits.length)
-      : `${digits.slice(0, point)}.${digits.slice(point)}`;
+        ? digits + '0'.repeat(point - digits.length)
+        : `${digits.slice(0, point)}.${digits.slice(point)}`;
   return DecimalBigNumber.parseUnits(`${neg ? '-' : ''}${padded}`, decimals);
 };
 const toDate = (secs: BigNumber | number | string) =>
@@ -570,8 +570,8 @@ export const createLiveSource = ({
           // hidden while the indexer reports errors (docs: suppress demand)
           wishedFor: m.hasIndexingErrors
             ? undefined
-            : demand.get(`${bidAddr}${fillAddr.slice(2)}`.toLowerCase()) ??
-              ZERO,
+            : (demand.get(`${bidAddr}${fillAddr.slice(2)}`.toLowerCase()) ??
+              ZERO),
         });
       };
       pairs.forEach((p) => add(p.bidToken.id, p.fillToken.id));
@@ -619,9 +619,9 @@ export const createLiveSource = ({
         const counted =
           m.hasIndexingErrors || !positions
             ? undefined
-            : demandByPair([w], positions, m.block.timestamp, tokenOf).get(
+            : (demandByPair([w], positions, m.block.timestamp, tokenOf).get(
                 `${w.fromToken}${w.toToken.slice(2)}`.toLowerCase()
-              ) ?? ZERO;
+              ) ?? ZERO);
         return [
           {
             give: give.symbol,

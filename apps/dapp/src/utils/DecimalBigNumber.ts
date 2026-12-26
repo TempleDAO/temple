@@ -1,7 +1,10 @@
 import { BigNumber, ethers } from 'ethers';
 
 export class DecimalBigNumber {
-  constructor(readonly value: BigNumber, readonly divisor: BigNumber) {}
+  constructor(
+    readonly value: BigNumber,
+    readonly divisor: BigNumber
+  ) {}
 
   static fromBN(value: BigNumber, decimals: number): DecimalBigNumber {
     return new DecimalBigNumber(value, divisorFromDecimals(decimals));

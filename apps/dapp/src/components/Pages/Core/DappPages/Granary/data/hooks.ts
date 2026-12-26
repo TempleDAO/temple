@@ -103,7 +103,7 @@ export const useClaimable = (auction?: Auction) => {
     refetchOnWindowFocus: false,
   });
   return {
-    data: owes ? q.data ?? null : null,
+    data: owes ? (q.data ?? null) : null,
     isLoading: q.isLoading,
   };
 };

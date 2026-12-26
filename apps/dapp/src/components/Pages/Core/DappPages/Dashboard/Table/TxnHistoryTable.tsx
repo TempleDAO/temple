@@ -262,8 +262,8 @@ const TxnHistoryTable = (props: Props) => {
     const amountResponsive = isBiggerThanTablet
       ? tx.amount
       : tx.name === TxType.Borrow
-      ? Number(tx.amount) * -1
-      : tx.amount;
+        ? Number(tx.amount) * -1
+        : tx.amount;
     const amountFmt = formatNumberWithCommas(amountResponsive);
     const datetime = format(
       new Date(Number(tx.timestamp) * 1000),

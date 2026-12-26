@@ -46,10 +46,10 @@ export const PairHistory = () => {
     return p === 'Scheduled'
       ? 'Scheduled'
       : p === 'Deposit' || p === 'Fulfillment'
-      ? 'Pending'
-      : p === 'Cancelled'
-      ? 'Cancelled'
-      : `${fillPct(a)}%`;
+        ? 'Pending'
+        : p === 'Cancelled'
+          ? 'Cancelled'
+          : `${fillPct(a)}%`;
   };
   const you = (a: Auction) => {
     const pos = mine(a);

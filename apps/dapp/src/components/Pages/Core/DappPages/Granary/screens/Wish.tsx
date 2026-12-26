@@ -105,10 +105,10 @@ export const Wish = () => {
       t,
       get && get !== t && isSupported(t, get)
         ? get
-        : pick(
+        : (pick(
             WISH_PAIRS.filter(([g]) => g === t).map(([, x]) => x),
             t
-          ) ?? t
+          ) ?? t)
     );
   const setGet = (t: Token) => give && go(give, t);
 
@@ -276,7 +276,8 @@ const WishPanel = ({
   );
   // until you type, the form shows your wish for the pair, or the link's amount
   const [edited, setAmount] = useState<string | null>(null);
-  const amount = edited ?? (current ? plain(current.amount) : linkAmount ?? '');
+  const amount =
+    edited ?? (current ? plain(current.amount) : (linkAmount ?? ''));
   const [days, setDays] = useState(DURATIONS[0]);
   const [stage, setStage] = useState<'form' | 'well' | 'done'>('form');
   const [made, setMade] = useState({ n: ZERO, until: wall });

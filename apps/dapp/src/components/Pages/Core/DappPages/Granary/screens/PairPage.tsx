@@ -234,10 +234,10 @@ const otherState = (a: Auction, p: Phase) =>
   a.paused
     ? `${p}, paused`
     : p === 'Fulfillment'
-    ? `Fulfillment, ${fillPct(a)}% funded`
-    : p === 'Deposit'
-    ? 'taking deposits'
-    : `opens ${fmtDayTime(a.depositStart)}`;
+      ? `Fulfillment, ${fillPct(a)}% funded`
+      : p === 'Deposit'
+        ? 'taking deposits'
+        : `opens ${fmtDayTime(a.depositStart)}`;
 
 const PriceRow = ({ a }: { a: Auction }) => (
   <Spaced>
@@ -370,10 +370,10 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
             {!valid
               ? `Enter a number with at most ${decimals} decimal places`
               : below
-              ? `Your deposit must total at least ${fmt(a.minDeposit)} ${
-                  a.bidToken
-                }`
-              : `More than the ${fmt(balance)} ${a.bidToken} in your wallet`}
+                ? `Your deposit must total at least ${fmt(a.minDeposit)} ${
+                    a.bidToken
+                  }`
+                : `More than the ${fmt(balance)} ${a.bidToken} in your wallet`}
           </Note>
         )}
       </Field>
@@ -663,22 +663,22 @@ const ClaimCard = ({ a, phase }: { a: Auction; phase: Phase }) => {
               {flagged
                 ? FLAGGED_NOTE
                 : tgldBlocked(a)
-                ? TGLD_NOTE
-                : paused
-                ? `Claims are paused by the Temple until it unpauses, or ${fmtDayTime(
-                    a.claimPauseEndsAt
-                  )} at the latest.`
-                : // chosen by what the claim pays, not the rounded %
-                cancelled || refundOnly
-                ? 'The Treasury declined to provide funding. Your deposit is fully refunded and claimable with no expiry.'
-                : hasRefund
-                ? `The Temple provided funding for ${Math.min(
-                    99,
-                    Math.max(1, fillPct(a))
-                  )}% fill, claim your pro rata ${a.fillToken} and any ${
-                    a.bidToken
-                  } refund due with no expiry.`
-                : `The Temple provided funding for 100% fill. Claim your ${a.fillToken} with no expiry.`}
+                  ? TGLD_NOTE
+                  : paused
+                    ? `Claims are paused by the Temple until it unpauses, or ${fmtDayTime(
+                        a.claimPauseEndsAt
+                      )} at the latest.`
+                    : // chosen by what the claim pays, not the rounded %
+                      cancelled || refundOnly
+                      ? 'The Treasury declined to provide funding. Your deposit is fully refunded and claimable with no expiry.'
+                      : hasRefund
+                        ? `The Temple provided funding for ${Math.min(
+                            99,
+                            Math.max(1, fillPct(a))
+                          )}% fill, claim your pro rata ${a.fillToken} and any ${
+                            a.bidToken
+                          } refund due with no expiry.`
+                        : `The Temple provided funding for 100% fill. Claim your ${a.fillToken} with no expiry.`}
             </Note>
           )}
         </>
@@ -711,12 +711,12 @@ const ExcludedCard = ({ a }: { a: Auction }) => {
         {flagged
           ? FLAGGED_NOTE
           : tgld
-          ? TGLD_NOTE
-          : paused
-          ? `The auction is paused. You can withdraw this once it unpauses, or ${fmtDayTime(
-              a.claimPauseEndsAt
-            )} at the latest.`
-          : 'This part of your deposit was taken out of the auction and is returned to you in full.'}
+            ? TGLD_NOTE
+            : paused
+              ? `The auction is paused. You can withdraw this once it unpauses, or ${fmtDayTime(
+                  a.claimPauseEndsAt
+                )} at the latest.`
+              : 'This part of your deposit was taken out of the auction and is returned to you in full.'}
       </Note>
       <Row $start>
         <TxBtn
