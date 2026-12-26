@@ -334,8 +334,8 @@ const DelegateForm = ({ s }: { s: StakingSummary }) => {
           {!s.delegate
             ? 'nobody yet'
             : toSelf
-            ? `yourself (${short(s.delegate)})`
-            : short(s.delegate)}
+              ? `yourself (${short(s.delegate)})`
+              : short(s.delegate)}
         </V>
       </Row>
       <Seg role="radiogroup" aria-label="Delegate to">

@@ -15,7 +15,7 @@ interface FormattedTimestampedValue {
 
 type DataPointFormatter<
   U extends UnformattedTimestampedValue,
-  F extends FormattedTimestampedValue
+  F extends FormattedTimestampedValue,
 > = (dataPoint: U) => F;
 
 type FormattedChartData<T extends FormattedTimestampedValue> = Record<
@@ -27,7 +27,7 @@ export function formatTimestampedChartData<
   U extends UnformattedTimestampedValue,
   D extends U[],
   H extends U[],
-  F extends FormattedTimestampedValue
+  F extends FormattedTimestampedValue,
 >(
   dailySnapshots: D,
   hourlySnapshots: H,
@@ -57,7 +57,7 @@ export function formatTimestampedChartData<
 
 export function formatDailyDataPoints<
   U extends UnformattedTimestampedValue,
-  F extends FormattedTimestampedValue
+  F extends FormattedTimestampedValue,
 >(
   data: U[],
   timeIntervals: LabeledTimeIntervals,

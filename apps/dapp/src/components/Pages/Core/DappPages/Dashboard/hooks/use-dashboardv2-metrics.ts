@@ -111,9 +111,8 @@ export default function useDashboardV2Metrics(dashboardData: DashboardData) {
         subgraphQuery(env.subgraph.templeV2Balances, queryStrategyBalances()),
       ];
 
-      const [responses, responseExternalBalances] = await Promise.all(
-        allMetricsPromises
-      );
+      const [responses, responseExternalBalances] =
+        await Promise.all(allMetricsPromises);
 
       const subgraphData = (responses as StrategyDataResp).strategies.find(
         (_strategy) => _strategy.name === strategy

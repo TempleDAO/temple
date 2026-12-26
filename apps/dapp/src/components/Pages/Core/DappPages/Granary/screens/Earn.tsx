@@ -91,10 +91,10 @@ export const Earn = () => {
                 {mine(a.id)
                   ? `You have ${fmt(mine(a.id) ?? ZERO)} in it`
                   : p === 'Scheduled'
-                  ? `in ${fmtLeft(now, a.depositStart)}`
-                  : p === 'Fulfillment'
-                  ? `Treasury funding ${fillPct(a)}%`
-                  : `closes in ${fmtLeft(now, a.depositEnd)}`}
+                    ? `in ${fmtLeft(now, a.depositStart)}`
+                    : p === 'Fulfillment'
+                      ? `Treasury funding ${fillPct(a)}%`
+                      : `closes in ${fmtLeft(now, a.depositEnd)}`}
               </Note>
               <Price>{fmtPrice(a.price)}</Price>
             </ListRow>

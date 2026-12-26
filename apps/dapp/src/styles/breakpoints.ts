@@ -12,7 +12,7 @@ type Css = FlattenInterpolation<ThemeProps<DefaultTheme>>;
 export const tabletAndAbove = (styles: string | Css) => {
   return css`
     @media screen and (min-width: ${({ theme }) =>
-        theme.metrics.devices.tablet}) {
+      theme.metrics.devices.tablet}) {
       ${styles}
     }
   `;
@@ -21,7 +21,7 @@ export const tabletAndAbove = (styles: string | Css) => {
 export const phoneAndAbove = (styles: string | Css) => {
   return css`
     @media screen and (min-width: ${({ theme }) =>
-        theme.metrics.devices.phone}) {
+      theme.metrics.devices.phone}) {
       ${styles}
     }
   `;
@@ -62,7 +62,7 @@ export const minTablet = (styles: string | Css) => {
 export const phone = (styles: string | Css) => {
   return css`
     @media screen and (max-width: ${({ theme }) =>
-        theme.metrics.devices.phone}) {
+      theme.metrics.devices.phone}) {
       ${styles}
     }
   `;

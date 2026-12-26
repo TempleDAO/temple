@@ -32,6 +32,9 @@ jobs:
       - name: Lint
         run: pnpm lint
         working-directory: apps/dapp
+      - name: Check formatting
+        run: pnpm format:check
+        working-directory: apps/dapp
       - name: Build
         run: NODE_OPTIONS="--max_old_space_size=4096" pnpm build
         working-directory: apps/dapp

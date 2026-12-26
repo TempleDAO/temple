@@ -199,9 +199,8 @@ function useTempleTeamPayments(): TeamPaymentsState {
         setAllocationFixed(convertedFixedAlloc);
 
         if (convertedFixedAlloc > 0) {
-          const fixedClaimable = await fixedTeamPayments.calculateClaimable(
-            wallet
-          );
+          const fixedClaimable =
+            await fixedTeamPayments.calculateClaimable(wallet);
           const convertedFixedClaimable = fromAtto(fixedClaimable);
 
           if (convertedFixedClaimable > 0) dispatch({ type: 'default-fixed' });

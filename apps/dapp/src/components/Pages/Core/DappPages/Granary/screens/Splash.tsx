@@ -244,7 +244,8 @@ const Wrap = styled.div<{ $painted: boolean }>`
   border: 1px solid ${({ theme }) => theme.palette.brandDark};
   border-radius: 14px;
   overflow: hidden;
-  background: radial-gradient(
+  background:
+    radial-gradient(
       500px 300px at 70% 30%,
       rgba(241, 221, 176, 0.08),
       transparent 70%
@@ -272,13 +273,15 @@ const Wrap = styled.div<{ $painted: boolean }>`
     phone(css`
       min-height: 0;
       padding: 220px 20px 24px;
-      background: linear-gradient(
+      background:
+        linear-gradient(
           180deg,
           rgba(11, 10, 10, 0) 0,
           rgba(11, 10, 10, 0) 110px,
           #0b0a0a 220px
         ),
-        url(${paintedWell}) center top / 100% auto no-repeat, #0b0a0a;
+        url(${paintedWell}) center top / 100% auto no-repeat,
+        #0b0a0a;
       > div {
         max-width: none;
       }

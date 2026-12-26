@@ -1127,7 +1127,7 @@ export const RangeSlider = styled.input.attrs({ type: 'range' })<{
   background: linear-gradient(
     90deg,
     ${({ theme }) => theme.palette.brand} ${({ progress }) => progress}%,
-    ${({ theme }) => theme.palette.brandLight} ${({ progress }) => progress}%
+      ${({ theme }) => theme.palette.brandLight} ${({ progress }) => progress}%
   );
   transition: background 0.2s ease-in-out;
 

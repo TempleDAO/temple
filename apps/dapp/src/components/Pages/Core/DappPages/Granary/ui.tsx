@@ -682,21 +682,21 @@ const spineNodes = (a: Auction | undefined, now: Date): Node[] => {
     p === 'Scheduled'
       ? `opens ${fmtDayTime(a.depositStart)}`
       : a.createdAt
-      ? `created ${fmtDay(a.createdAt)}`
-      : `opened ${fmtDay(a.depositStart)}`,
+        ? `created ${fmtDay(a.createdAt)}`
+        : `opened ${fmtDay(a.depositStart)}`,
     over
       ? fmtRange(a.depositStart, a.depositEnd)
       : cur > 1
-      ? `closed ${fmtDay(a.depositEnd)}`
-      : `until ${fmtDayTime(a.depositEnd)}`,
+        ? `closed ${fmtDay(a.depositEnd)}`
+        : `until ${fmtDayTime(a.depositEnd)}`,
     over
       ? fmtRange(a.depositEnd, endedAt(a))
       : `until ${fmtDayTime(a.fulfillmentEnd)}`,
     p === 'Cancelled'
       ? `cancelled ${fmtDay(a.cancelledAt ?? a.fulfillmentEnd)}`
       : over
-      ? `settled ${fmtDay(a.settledAt ?? a.fulfillmentEnd)}`
-      : `claim from ${fmtDay(a.fulfillmentEnd)}`,
+        ? `settled ${fmtDay(a.settledAt ?? a.fulfillmentEnd)}`
+        : `claim from ${fmtDay(a.fulfillmentEnd)}`,
   ];
   const ends = [a.depositStart, a.depositEnd, a.fulfillmentEnd];
   return ORDER.map((label, i) => ({

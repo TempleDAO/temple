@@ -47,18 +47,21 @@ function transpose(
   // group by timeframe;
 
   type Transposed = { [strategy: string]: number };
-  const out = data.reduce((acc, row) => {
-    // the timeframe is the UTC midnight for every snapshot
-    // so we use it as the group by key
-    const ix = row['timeframe'];
-    const d = acc[ix] || ({} as Transposed);
-    if (!d) {
+  const out = data.reduce(
+    (acc, row) => {
+      // the timeframe is the UTC midnight for every snapshot
+      // so we use it as the group by key
+      const ix = row['timeframe'];
+      const d = acc[ix] || ({} as Transposed);
+      if (!d) {
+        acc[ix] = d;
+      }
+      d[row['strategy']['name']] = format(row[metric]);
       acc[ix] = d;
-    }
-    d[row['strategy']['name']] = format(row[metric]);
-    acc[ix] = d;
-    return acc;
-  }, {} as { [timestamp: string]: Transposed });
+      return acc;
+    },
+    {} as { [timestamp: string]: Transposed }
+  );
   return Object.entries(out).map(([ts, values]) => ({
     timestamp: ts,
     ...values,

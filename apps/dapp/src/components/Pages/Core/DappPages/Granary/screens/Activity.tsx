@@ -121,10 +121,10 @@ export const Activity = () => {
               a.paused
                 ? 'Paused'
                 : p === 'Deposit'
-                ? `Deposit or withdraw offer until ${fmtDayTime(a.depositEnd)}`
-                : p === 'Fulfillment'
-                ? `Fill is in progress until ${fmtDayTime(a.fulfillmentEnd)}`
-                : `Opens ${fmtDayTime(a.depositStart)}`
+                  ? `Deposit or withdraw offer until ${fmtDayTime(a.depositEnd)}`
+                  : p === 'Fulfillment'
+                    ? `Fill is in progress until ${fmtDayTime(a.fulfillmentEnd)}`
+                    : `Opens ${fmtDayTime(a.depositStart)}`
             }
           />
         ))}

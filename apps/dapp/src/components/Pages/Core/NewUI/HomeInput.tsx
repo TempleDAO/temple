@@ -11,8 +11,7 @@ export interface CryptoValue {
 }
 
 export interface InputProps
-  extends SizeProps,
-    InputHTMLAttributes<HTMLInputElement> {
+  extends SizeProps, InputHTMLAttributes<HTMLInputElement> {
   // extra information for the input
   hint?: string;
   crypto?: CryptoValue;

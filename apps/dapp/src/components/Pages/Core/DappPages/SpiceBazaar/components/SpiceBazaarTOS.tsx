@@ -398,8 +398,7 @@ export const SpiceBazaarTOS = ({
       {safe ? (
         <Waiting>
           Waiting for your Safe&apos;s owners to sign the terms
-          {safe.signed > 0 &&
-            ` (${safe.signed} of ${safe.threshold} so far)`}.{' '}
+          {safe.signed > 0 && ` (${safe.signed} of ${safe.threshold} so far)`}.{' '}
           {safe.url ? (
             <a href={safe.url} target="_blank" rel="noopener noreferrer">
               Sign it in the Safe app
