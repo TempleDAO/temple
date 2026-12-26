@@ -7,11 +7,7 @@ import {
   useMemo,
   useRef,
 } from 'react';
-import {
-  useQuery,
-  useQueryClient,
-  UseQueryResult,
-} from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useConnectWallet } from '@web3-onboard/react';
 import { useWallet } from 'providers/WalletProvider';
 import { useNotification } from 'providers/NotificationProvider';
@@ -35,6 +31,10 @@ import {
   GranaryErrorCode,
 } from 'components/Pages/Core/DappPages/Granary/data/source';
 import {
+  GranaryQuery,
+  toQuery,
+} from 'components/Pages/Core/DappPages/Granary/data/query';
+import {
   createLiveSource,
   GranaryWallet,
 } from 'components/Pages/Core/DappPages/Granary/data/liveSource';
@@ -50,15 +50,6 @@ import {
 // All data comes from a GranaryDataSource: liveSource.ts, reading the Granary
 // indexer and the contracts in getAppConfig().granary (Sepolia on test,
 // mainnet on prod).
-
-export type GranaryQuery<T> = {
-  data: T;
-  // first load only; background refetches keep showing the last data
-  isLoading: boolean;
-  isError: boolean;
-  // the first load failed, so there is no data to show
-  failed: boolean;
-};
 
 export type GranaryActions = {
   // Each resolves true once the transaction is mined, false if it failed or
@@ -145,13 +136,6 @@ const walletMessage = (err: unknown) => {
   if (typeof m !== 'string' || !m) return undefined;
   return m.length > 120 ? `${m.slice(0, 117)}…` : m;
 };
-
-const toQuery = <T,>(q: UseQueryResult<T>, fallback: T): GranaryQuery<T> => ({
-  data: q.data ?? fallback,
-  isLoading: q.isLoading,
-  isError: q.isError,
-  failed: q.isError && q.data === undefined,
-});
 
 const EMPTY: never[] = [];
 
@@ -272,7 +256,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     queryKey: [...granaryKeys.balances(account), ...auctionTokens],
     queryFn: () => source.getBalances(account as string, auctionTokens),
     ...chainOpts,
-    enabled: !!account && !auctions.isLoading,
+    enabled: !!account && !auctions.isPending,
   });
   // pool totals show without a wallet
   const staking = useQuery({
