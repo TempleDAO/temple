@@ -1,4 +1,7 @@
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
+
+// Every chain gets the default chain's RPC URL, which is wrong for the others.
+const { rpcUrl } = getAppConfig().defaultChain;
 
 export const ENV_CHAIN_MAPPING = new Map<string, ChainDefinition>();
 
@@ -15,7 +18,7 @@ export const MAINNET_CHAIN: ChainDefinition = {
   name: 'Ethereum',
   label: 'Ethereum Mainnet',
   token: 'ETH',
-  rpcUrl: env.rpcUrl,
+  rpcUrl,
 };
 
 export const SEPOLIA_CHAIN: ChainDefinition = {
@@ -23,7 +26,7 @@ export const SEPOLIA_CHAIN: ChainDefinition = {
   name: 'Sepolia',
   label: 'Sepolia',
   token: 'SEP',
-  rpcUrl: env.rpcUrl,
+  rpcUrl,
 };
 
 export const ARBITRUM_CHAIN: ChainDefinition = {
@@ -31,7 +34,7 @@ export const ARBITRUM_CHAIN: ChainDefinition = {
   token: 'ETH',
   name: 'Arbitrum',
   label: 'Arbitrum',
-  rpcUrl: env.rpcUrl,
+  rpcUrl,
 };
 
 export const ARBITRUM_SEPOLIA_CHAIN: ChainDefinition = {
@@ -39,7 +42,7 @@ export const ARBITRUM_SEPOLIA_CHAIN: ChainDefinition = {
   token: 'ETH',
   name: 'Arbitrum Sepolia',
   label: 'Arbitrum Sepolia',
-  rpcUrl: env.rpcUrl,
+  rpcUrl,
 };
 
 export const ARBITRUM_GOERLI_CHAIN: ChainDefinition = {
@@ -47,7 +50,7 @@ export const ARBITRUM_GOERLI_CHAIN: ChainDefinition = {
   token: 'ETH',
   name: 'Arbitrum Goerli',
   label: 'Arbitrum Goerli',
-  rpcUrl: env.rpcUrl,
+  rpcUrl,
 };
 
 export const BERACHAIN_BEPOLIA_CHAIN: ChainDefinition = {
@@ -55,7 +58,7 @@ export const BERACHAIN_BEPOLIA_CHAIN: ChainDefinition = {
   token: 'ETH',
   name: 'Berachain Bepolia',
   label: 'Berachain Bepolia',
-  rpcUrl: env.rpcUrl, // TODO: Fixme
+  rpcUrl,
 };
 
 export const BERACHAIN_MAINNET_CHAIN_CHAIN: ChainDefinition = {
@@ -63,10 +66,9 @@ export const BERACHAIN_MAINNET_CHAIN_CHAIN: ChainDefinition = {
   token: 'ETH',
   name: 'Berachain',
   label: 'Berachain',
-  rpcUrl: env.rpcUrl, // TODO: Fixme
+  rpcUrl,
 };
 
-// TODO: Try to centralize with newenv
 const APP_CHAINS = [
   MAINNET_CHAIN,
   SEPOLIA_CHAIN,
@@ -84,6 +86,17 @@ export const getChainById = (id: string) => {
       (chainDefinition) => chainDefinition.id === _id
     ) as ChainDefinition) || MAINNET_CHAIN
   );
+};
+
+export const getChainExplorerURL = (ensOrAddress: string, chainId?: number) => {
+  switch (chainId) {
+    case MAINNET_CHAIN.id:
+      return `https://etherscan.io/address/${ensOrAddress}`;
+    case SEPOLIA_CHAIN.id:
+      return `https://sepolia.etherscan.io/address/${ensOrAddress}`;
+    default:
+      return '#';
+  }
 };
 
 export const APP_CHAINS_FOR_WEB3_INIT = APP_CHAINS.map((chainDefinition) => ({

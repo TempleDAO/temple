@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
 import { useWallet } from 'providers/WalletProvider';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 import { useConnectWallet } from '@web3-onboard/react';
 import * as breakpoints from 'styles/breakpoints';
 import { backgroundImage, buttonResets } from 'styles/mixins';

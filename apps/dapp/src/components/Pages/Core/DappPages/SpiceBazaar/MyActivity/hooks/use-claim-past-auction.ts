@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ContractConfig } from 'constants/newenv/types';
+import { ContractConfig } from 'constants/config/types';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useNotification } from 'providers/NotificationProvider';
 import { useWallet } from 'providers/WalletProvider';

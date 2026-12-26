@@ -1,6 +1,6 @@
 import type { Auction, Token } from './data/types';
 import { pairIdOf } from './data/derive';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 
 // A contract on the Granary chain's block explorer, if that chain has one configured.
 export const explorerUrl = (address: string) => {

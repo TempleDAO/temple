@@ -8,13 +8,15 @@ import { ZERO } from 'utils/bigNumber';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BigNumber, ethers } from 'ethers';
 import { useWithdrawFromVault } from 'hooks/core/use-withdraw-from-vault';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import { useConnectWallet } from '@web3-onboard/react';
 import { TradeButton } from '../../NewUI/Home';
 import { ERC20__factory, Vault__factory } from 'types/typechain';
 import { useWallet } from 'providers/WalletProvider';
 import { useNotification } from 'providers/NotificationProvider';
 import { VaultButton } from '../../VaultPages/VaultContent';
+
+const { vaultEarlyExit } = getAppConfig().contracts;
 
 const EMPTY_CLAIM_STATE = {
   claimSubvaultAddress: '',
@@ -97,7 +99,7 @@ export const ClaimFromVaults = () => {
     );
     const allowance = await subvaultContract.allowance(
       walletAddress,
-      env.contracts.vaultEarlyExit
+      vaultEarlyExit.address
     );
     setAllowance(allowance);
   }, [signer, walletAddress, claimState.claimSubvaultAddress]);
@@ -114,7 +116,7 @@ export const ClaimFromVaults = () => {
     );
     try {
       const tx = await subvaultContract.approve(
-        env.contracts.vaultEarlyExit,
+        vaultEarlyExit.address,
         ethers.constants.MaxUint256
       );
       const receipt = await tx.wait();

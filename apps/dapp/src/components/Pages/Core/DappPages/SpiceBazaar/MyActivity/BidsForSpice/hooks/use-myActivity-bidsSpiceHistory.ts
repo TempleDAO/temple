@@ -5,8 +5,10 @@ import type { Transaction } from '../DataTables/BidDataTable';
 import { Auction } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForTGLD/hooks/use-myActivity-bidsTGLDHistory';
 import { useApiManager } from 'hooks/use-api-manager';
 import { fromAtto } from 'utils/bigNumber';
-import { getAppConfig } from 'constants/newenv';
-import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/env/getSpiceBazaarEndpoints';
+import { getAppConfig } from 'constants/config';
+import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
+
+const { spiceAuctions } = getAppConfig().spiceBazaar;
 
 export const useMyActivityBidsSpiceHistory = (): {
   data: Transaction[] | null;
@@ -59,7 +61,7 @@ export const useMyActivityBidsSpiceHistory = (): {
 
           const auctionId = p.auctionInstance.id;
           const auctionAddress = auctionId?.split('-')[0]?.toLowerCase();
-          const targetAuction = getAppConfig().spiceBazaar.spiceAuctions.find(
+          const targetAuction = spiceAuctions.find(
             (a) => a.contractConfig.address.toLowerCase() === auctionAddress
           );
 

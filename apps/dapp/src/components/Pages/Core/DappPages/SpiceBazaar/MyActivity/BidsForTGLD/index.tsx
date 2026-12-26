@@ -7,11 +7,13 @@ import * as breakpoints from 'styles/breakpoints';
 import { useWallet } from 'providers/WalletProvider';
 import Loader from 'components/Loader/Loader';
 import { formatNumberWithCommas, formatToken } from 'utils/formatter';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 import { useClaimPastAuction } from '../hooks/use-claim-past-auction';
 import { useGoldAuctionUnclaimed } from '../hooks/use-gold-auction-unclaimed';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { useEffect } from 'react';
+
+const { daiGoldAuction } = getAppConfig().contracts;
 
 export const MyActivityTGLD = () => {
   const { balance, updateBalance, wallet } = useWallet();
@@ -88,11 +90,7 @@ export const MyActivityTGLD = () => {
               }}
               disabled={lastEpoch.unclaimedTgld === 0}
               onClick={() =>
-                claim(
-                  getAppConfig().contracts.daiGoldAuction,
-                  lastEpoch.epoch,
-                  'Claimed your TGLD'
-                )
+                claim(daiGoldAuction, lastEpoch.epoch, 'Claimed your TGLD')
               }
             >
               Claim

@@ -5,13 +5,12 @@ import { useNotification } from 'providers/NotificationProvider';
 import { NoWalletAddressError } from 'providers/errors';
 import { asyncNoop } from 'utils/helpers';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import { StakingService, LockedEntry } from 'providers/types';
-import {
-  OGTemple__factory,
-  TempleStaking__factory,
-  LockedOGTemple__factory,
-} from 'types/typechain';
+import { OGTemple__factory } from 'types/typechain';
+
+const { contracts, tokens } = getAppConfig();
+const { lockedOgTemple, templeStaking } = contracts;
 
 const INITIAL_STATE: StakingService = {
   lockedEntries: [],
@@ -37,16 +36,21 @@ export const StakingProvider = (props: PropsWithChildren) => {
     if (!walletAddress) {
       throw new NoWalletAddressError();
     }
-    if (!env.contracts.lockedOgTemple) return [];
+    if (!lockedOgTemple.address) return [];
 
-    const ogLockedTemple = new LockedOGTemple__factory(signerState).attach(
-      env.contracts.lockedOgTemple
+    const lockedOgTempleContract = lockedOgTemple.contractFactory.connect(
+      lockedOgTemple.address,
+      signerState
     );
 
-    const lockedNum = (await ogLockedTemple.numLocks(walletAddress)).toNumber();
+    const lockedNum = (
+      await lockedOgTempleContract.numLocks(walletAddress)
+    ).toNumber();
     const lockedEntriesPromises = [];
     for (let i = 0; i < lockedNum; i++) {
-      lockedEntriesPromises.push(ogLockedTemple.locked(walletAddress, i));
+      lockedEntriesPromises.push(
+        lockedOgTempleContract.locked(walletAddress, i)
+      );
     }
 
     const lockedEntries = await Promise.all(lockedEntriesPromises);
@@ -71,12 +75,13 @@ export const StakingProvider = (props: PropsWithChildren) => {
 
   const unstake = async (amount: BigNumber) => {
     if (wallet && signer) {
-      const TEMPLE_STAKING = new TempleStaking__factory(signer).attach(
-        env.contracts.templeStaking
+      const stakingContract = templeStaking.contractFactory.connect(
+        templeStaking.address,
+        signer
       );
 
       const OGTContract = new OGTemple__factory(signer).attach(
-        env.contracts.ogTemple
+        tokens.ogTempleToken.address
       );
 
       try {
@@ -84,8 +89,8 @@ export const StakingProvider = (props: PropsWithChildren) => {
         // ensure user input is not greater than user balance. if greater use all user balance.
         const offering = amount.lte(ogTempleBalance) ? amount : ogTempleBalance;
 
-        const unstakeTXN = await TEMPLE_STAKING.unstake(offering, {
-          gasLimit: Number(env.gas?.unstakeBase || 300000),
+        const unstakeTXN = await stakingContract.unstake(offering, {
+          gasLimit: 300000,
         });
 
         await unstakeTXN.wait();
@@ -103,14 +108,15 @@ export const StakingProvider = (props: PropsWithChildren) => {
 
   const claimOgTemple = async (lockedEntryIndex: number) => {
     if (wallet && signer) {
-      const lockedOGTempleContract = new LockedOGTemple__factory(signer).attach(
-        env.contracts.lockedOgTemple
+      const lockedOgTempleContract = lockedOgTemple.contractFactory.connect(
+        lockedOgTemple.address,
+        signer
       );
 
-      const withdrawTXN = await lockedOGTempleContract.withdraw(
+      const withdrawTXN = await lockedOgTempleContract.withdraw(
         lockedEntryIndex,
         {
-          gasLimit: env.gas?.claimOgTemple || 100000,
+          gasLimit: 100000,
         }
       );
 

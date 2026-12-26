@@ -20,7 +20,7 @@ import V2Layout from 'components/Layouts/V2Layout';
 import * as Granary from 'components/Pages/Core/DappPages/Granary';
 import { Web3OnboardInitProvider } from 'components/Web3OnboardInitProvider';
 import { ApiManagerProvider } from 'hooks/use-api-manager';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 
 const APP_CONFIG = getAppConfig();
 

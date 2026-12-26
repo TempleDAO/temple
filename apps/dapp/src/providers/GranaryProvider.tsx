@@ -12,7 +12,7 @@ import { useConnectWallet } from '@web3-onboard/react';
 import { useWallet } from 'providers/WalletProvider';
 import { useNotification } from 'providers/NotificationProvider';
 import { useApiManager } from 'hooks/use-api-manager';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 import type {
   Auction,
   Balances,

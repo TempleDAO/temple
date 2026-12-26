@@ -1,16 +1,13 @@
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import posthog from 'posthog-js';
-import { isDevelopmentEnv } from 'utils/helpers';
 
 export class AnalyticsService {
   private constructor() {}
 
   public static init(): void {
-    if (!isDevelopmentEnv()) {
-      if (!env.posthog) {
-        throw new Error('Missing posthog config');
-      }
-      posthog.init(env.posthog.token, { api_host: env.posthog.api_host });
+    const config = getAppConfig().posthog;
+    if (config) {
+      posthog.init(config.token, { api_host: config.api_host });
     }
   }
 }

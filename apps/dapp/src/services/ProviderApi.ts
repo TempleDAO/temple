@@ -4,7 +4,7 @@ import {
   ChainId,
   ContractConfig,
   TokenConfig,
-} from 'constants/newenv/types';
+} from 'constants/config/types';
 import { createMemoizedAsyncMap, MemoizedAsyncMap } from 'utils/memoized';
 import { VMap } from 'utils/vmap';
 import { BigNumber, Contract, providers, Signer } from 'ethers';
@@ -115,9 +115,6 @@ export class ProviderApiImpl implements ProviderApi {
     const provider = this.getProvider(tc.chainId);
     if (provider === undefined) {
       throw new Error('No provider configured for chain id ' + tc.chainId);
-    }
-    if (tc.address === undefined) {
-      throw new Error('Token address is undefined for token ' + tc.name);
     }
     return new Contract(tc.address, ERC20__factory.abi, provider);
   }

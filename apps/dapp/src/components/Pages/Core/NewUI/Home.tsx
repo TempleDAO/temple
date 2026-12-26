@@ -6,7 +6,9 @@ import { Link } from 'react-router-dom';
 import { Button } from 'components/Button/Button';
 import { useEffect, useState } from 'react';
 import { queryProtocolData, queryTrvData, subgraphQuery } from 'utils/subgraph';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
+
+const { subgraphs } = getAppConfig();
 
 interface Metrics {
   price: number;
@@ -25,12 +27,12 @@ const Home = () => {
   useEffect(() => {
     const fetchMetrics = async () => {
       const treasuryData = await subgraphQuery(
-        env.subgraph.templeV2Balances,
+        subgraphs.templeV2Balances,
         queryTrvData()
       );
 
       const protocolData = await subgraphQuery(
-        env.subgraph.protocolMetrics,
+        subgraphs.protocolMetrics,
         queryProtocolData()
       );
 
