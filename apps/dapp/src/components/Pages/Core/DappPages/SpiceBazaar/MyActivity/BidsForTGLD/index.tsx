@@ -24,7 +24,7 @@ export const MyActivityTGLD = () => {
   } = useGoldAuctionUnclaimed();
 
   useEffect(() => {
-    updateBalance();
+    void updateBalance();
     // oxlint-disable-next-line react/exhaustive-deps
   }, [wallet]);
 

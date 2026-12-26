@@ -1,6 +1,6 @@
 {
   "*.{js,ts,tsx}": [
-    "oxlint --deny-warnings --report-unused-disable-directives --no-error-on-unmatched-pattern --fix",
+    "oxlint --type-aware --deny-warnings --report-unused-disable-directives --no-error-on-unmatched-pattern --fix",
     "oxfmt --no-error-on-unmatched-pattern"
   ],
   "*.{html,css,json,yaml,webmanifest}": [

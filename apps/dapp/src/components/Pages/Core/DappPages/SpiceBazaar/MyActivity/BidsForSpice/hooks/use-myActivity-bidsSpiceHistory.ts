@@ -109,7 +109,7 @@ export const useMyActivityBidsSpiceHistory = (): {
   }, [wallet, papi]);
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
     // oxlint-disable-next-line react/exhaustive-deps
   }, [wallet]);
 

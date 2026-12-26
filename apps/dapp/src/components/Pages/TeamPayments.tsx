@@ -212,7 +212,7 @@ function useTempleTeamPayments(): TeamPaymentsState {
       }
     };
 
-    getAllocationAndClaimableAmounts();
+    void getAllocationAndClaimableAmounts();
   }, [wallet, signer, claimed, selectedEpoch]);
 
   async function onCollectTeamFixedPayment() {

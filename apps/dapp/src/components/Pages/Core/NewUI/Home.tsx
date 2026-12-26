@@ -45,7 +45,7 @@ const Home = () => {
           parseFloat(treasuryMetrics.benchmarkedEquityUSD),
       });
     };
-    fetchMetrics();
+    void fetchMetrics();
   }, []);
 
   return (

@@ -73,7 +73,7 @@ export const TradeWidget = () => {
       await switchNetwork(defaultChain.id);
     };
     if (wallet) {
-      _switchNetwork();
+      void _switchNetwork();
       console.debug('TRADE WIDGET: Using wallet provider');
       setProvider(ethersProvider?.provider as unknown as EthereumProvider);
     } else {

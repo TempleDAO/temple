@@ -55,10 +55,8 @@ export type GranaryActions = {
   // Each resolves true once the transaction is mined, false if it failed or
   // needed a wallet first. Failures are shown as a notification.
   deposit: (auction: Auction, amount: string) => Promise<boolean>;
-  withdrawDeposit: (
-    auction: Auction,
-    amount: string | 'all'
-  ) => Promise<boolean>;
+  // 'all' withdraws the exact deposit
+  withdrawDeposit: (auction: Auction, amount: string) => Promise<boolean>;
   claim: (auction: Auction) => Promise<boolean>;
   withdrawExcluded: (auction: Auction) => Promise<boolean>;
   setWish: (req: SetWishRequest) => Promise<boolean>;
@@ -188,7 +186,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
   const { openNotification } = useNotification();
   const queryClient = useQueryClient();
   const connect = useCallback(() => {
-    connectWallet();
+    void connectWallet();
   }, [connectWallet]);
 
   /* ---------- reads ---------- */

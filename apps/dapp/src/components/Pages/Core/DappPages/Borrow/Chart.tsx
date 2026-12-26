@@ -69,7 +69,7 @@ export const TlcChart = () => {
         }))
       );
     };
-    fetchMetrics();
+    void fetchMetrics();
   }, []);
 
   if (!metrics) return <Loader />;

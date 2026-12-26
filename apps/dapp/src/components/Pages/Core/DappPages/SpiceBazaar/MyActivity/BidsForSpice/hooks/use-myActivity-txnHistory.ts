@@ -67,7 +67,7 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
   }, [wallet]);
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, [wallet, fetchData]);
 
   return {
