@@ -48,13 +48,14 @@ export const TargetSet = {
 
 /**
  * What to send and what needs a human, given `isFlagged` at the run's block
- * for the Target set, the Exemptions and the index's Flagged addresses.
+ * for the Target set, the Exemptions and every address in the index.
  * Pure, and the only code that decides an address's fate:
  *
  * - in the Target set, not Flagged: the Bot flags it;
  * - Exempt and Flagged: ExemptFlag;
- * - Flagged in the index, not in the Target set, not Exempt, and still
- *   Flagged: UnbackedFlag, but only while no Source is Absent, since
+ * - in the index, not in the Target set, not Exempt, and Flagged:
+ *   UnbackedFlag, even if the index last saw it unflagged (a reflag within
+ *   its confirmations), but only while no Source is Absent, since
  *   "listed by no Source" can't be told apart from "Source unknown".
  *   While it can't check, the run pauses the UnbackedFlag check, so the
  *   ones already open stay open;
@@ -95,7 +96,7 @@ export function planFlags(
 
   const unbackedChecked = !target.absentSources.length;
   if (unbackedChecked)
-    for (const a of index.flagged)
+    for (const a of [...index.flagged, ...index.unflagged])
       if (!inTarget.has(a) && !exempt.has(a) && isFlagged.has(a))
         findings.push({
           kind: 'UnbackedFlag',

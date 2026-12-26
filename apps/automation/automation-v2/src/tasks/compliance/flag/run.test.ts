@@ -11,6 +11,7 @@ const A = lcAddress('0x00000000000000000000000000000000000000aa');
 const B = lcAddress('0x00000000000000000000000000000000000000bb');
 const C = lcAddress('0x00000000000000000000000000000000000000cc');
 const D = lcAddress('0x00000000000000000000000000000000000000dd');
+const E = lcAddress('0x00000000000000000000000000000000000000ee');
 
 const HEAD = 100n;
 
@@ -226,6 +227,21 @@ test('UnbackedFlag from the Flagged addresses index only for addresses still Fla
   expect(run.paused).toEqual([]);
 });
 
+test('UnbackedFlag for an address the index last saw unflagged but Flagged again at head', async () => {
+  const run = await runFlag(
+    deployment({
+      sources: [source('ofac-sdn', [A])],
+      // C stays unflagged at head.
+      index: { unflagged: new Set([B, C]) },
+      flagged: [A, B],
+    }),
+    config
+  );
+  expect(run.findings.map((f) => [f.kind, f.key])).toEqual([
+    ['UnbackedFlag', B],
+  ]);
+});
+
 test('while the index backfill is under way, UnbackedFlags it has seen still raise, and the check is paused', async () => {
   const run = await runFlag(
     deployment({
@@ -285,20 +301,25 @@ test('a Notice names the addresses it flags again after someone unflagged them',
 
 test('a batch that fails stops sending, and the Notices of mined batches still come out', async () => {
   const ctx = deployment({
-    sources: [source('manual', [A, B, C, D])],
+    sources: [source('manual', [A, B, C, D, E])],
   });
+  const attempted: LCAddress[][] = [];
   const failure = new Error('replacement underpriced');
   const run = await runFlag(
     {
       ...ctx,
       setFlagged: async (batch) => {
-        if (ctx.sent.length === 1) throw failure;
+        attempted.push([...batch]);
+        if (attempted.length === 2) throw failure;
         return ctx.setFlagged(batch);
       },
     },
     { ...config, maxFlagBatch: 2 }
   );
-  expect(ctx.sent).toEqual([[A, B]]);
+  expect(attempted).toEqual([
+    [A, B],
+    [C, D],
+  ]);
   expect(run.notices).toEqual([
     {
       kind: 'Flagged',

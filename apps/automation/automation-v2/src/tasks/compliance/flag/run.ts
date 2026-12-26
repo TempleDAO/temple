@@ -121,7 +121,14 @@ export async function runFlag(
 
   const target = TargetSet.from(sources, exemptions);
   const isFlagged = await ctx.readFlags(
-    [...new Set([...target.addresses, ...target.exempt, ...index.flagged])],
+    [
+      ...new Set([
+        ...target.addresses,
+        ...target.exempt,
+        ...index.flagged,
+        ...index.unflagged,
+      ]),
+    ],
     atBlock
   );
   const planned = planFlags(target, index, isFlagged);

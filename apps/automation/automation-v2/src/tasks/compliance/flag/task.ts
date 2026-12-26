@@ -126,7 +126,7 @@ function noticeText(deployment: ComplianceDeployment, n: FlagNotice): string {
       return (
         `flagged ${n.addresses.length} on ${deployment.name}: ${explorerTxUrl(deployment.chain.blockExplorers?.default.url, n.txHash) ?? n.txHash}` +
         (n.reflagged.length
-          ? `\nflagged again after an unflag: ${listUpTo(n.reflagged, NOTICE_LIST_MAX)}. To unflag a Listed address for good, add it to compliance_exemptions first.`
+          ? `\nflagged again after an unflag: ${listUpTo(n.reflagged, NOTICE_LIST_MAX)}. To unflag a Listed address for good, add it to compliance_exemptions, let any active flag run finish, then unflag it.`
           : '')
       );
     default:

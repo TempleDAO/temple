@@ -208,11 +208,10 @@ to `sepolia.ts` or `deploymentArgs`.
 Run from `protocol/`:
 
 ```sh
-node scripts/check-fpa-mock.cjs
+diff contracts/templegold/FixedPriceAuction.sol contracts/fakes/templegold/FixedPriceAuctionMock.sol
 ```
 
-The Protocol Tests workflow runs the same check. It compares the production contract
-and testnet mock, permitting only the explicit header/name differences and the three
-approved timing substitutions. Any other difference fails, so logic fixes must reach
-both files. Changing the approved timing values requires updating the check too.
+The only differences should be the header path, the contract name and the three timing
+constants (`MIN_DEPOSIT_START_DELAY`, `MIN_DEPOSIT_WINDOW` and `CLAIM_PAUSE_EXPIRY`).
+Logic fixes must reach both files. CI doesn't run this, so check it by hand.
 This is a source comparison, not a replacement for contract tests or bytecode review.
