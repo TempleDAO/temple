@@ -78,4 +78,4 @@ ABIs for the dapp's typechain are in `apps/dapp/abi/contracts/interfaces/templeg
 
 ## Legacy claims
 
-My Activity → Spice Bazaar (past) embeds the existing `MyActivityTGLD` and `MyActivitySpice` components, so old Spice Bazaar claims keep working. They take an `embedded` prop that hides their own sub-nav.
+My Activity → Spice Bazaar (past) shows `MyActivityTGLD` and `MyActivitySpice`: past bids, and claims for the auctions that have ended.

@@ -1,5 +1,4 @@
 import { HTMLProps, MouseEvent, useState } from 'react';
-import Image from 'components/Image/Image';
 import styled, { css } from 'styled-components';
 
 import Loader from '../Loader/Loader';
@@ -9,7 +8,6 @@ export interface ButtonProps
     HTMLProps<HTMLButtonElement> {
   type?: 'submit' | 'reset' | 'button' | undefined;
   label?: string;
-  loading?: boolean;
 
   onClick?(e?: MouseEvent): Promise<void> | void;
 }
@@ -20,13 +18,10 @@ export interface ButtonProps
 export const Button = ({
   type = 'button',
   label,
-  leadingIcon,
   onClick,
   isSmall = false,
   isUppercase = false,
-  showArrow,
   children,
-  loading: externalLoading,
   ...props
 }: ButtonProps) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -59,36 +54,20 @@ export const Button = ({
     }
   };
 
-  const loading = externalLoading || isLoading;
   const buttonContent = label || children;
   return (
     // @ts-ignore expected multiple children
     <ButtonStyled
       type={type}
-      leadingIcon={leadingIcon}
       onClick={onClickHandler}
       isSmall={isSmall}
       isUppercase={isUppercase}
-      showArrow={showArrow}
       {...props}
     >
-      {loading ? (
+      {isLoading ? (
         <Loader iconSize={20} />
       ) : (
-        <>
-          {leadingIcon && (
-            <ButtonLeadingIcon
-              src={leadingIcon}
-              alt={''}
-              width={24}
-              height={24}
-            />
-          )}
-          <ButtonLabel isUppercase={isUppercase} isSmall={isSmall}>
-            {buttonContent}
-          </ButtonLabel>
-          {showArrow && <i>&#10146;</i>}
-        </>
+        <ButtonLabel isUppercase={isUppercase}>{buttonContent}</ButtonLabel>
       )}
     </ButtonStyled>
   );
@@ -97,16 +76,10 @@ export const Button = ({
 interface ButtonStyledProps {
   isSmall?: boolean;
   isUppercase?: boolean;
-  showArrow?: boolean;
-  leadingIcon?: string;
   isActive?: boolean;
   // default takes fullwidth of parent
   autoWidth?: boolean;
 }
-
-const ButtonLeadingIcon = styled(Image)`
-  margin: 0 0.3rem 0;
-`;
 
 export const ButtonStyled = styled.button<ButtonStyledProps>`
   // common
@@ -132,16 +105,6 @@ export const ButtonStyled = styled.button<ButtonStyledProps>`
     css`
       ${(props) => props.theme.typography.meta};
       height: 2.625rem /* 42/16 */;
-    `}
-  ${(props) =>
-    props.showArrow &&
-    css`
-      justify-content: space-between;
-    `}
-  ${(props) =>
-    props.leadingIcon &&
-    css`
-      justify-content: space-evenly;
     `}
   &:disabled {
     color: ${(props) => props.theme.palette.brand50};

@@ -1,0 +1,39 @@
+import { useQuery } from '@tanstack/react-query';
+import { getAppConfig } from 'constants/newenv';
+import { useApiManager } from 'hooks/use-api-manager';
+import { useWallet } from 'providers/WalletProvider';
+import { fromAtto } from 'utils/bigNumber';
+import { lastEndedEpoch } from './last-ended-epoch';
+import { UNCLAIMED_KEY } from './use-claim-past-auction';
+
+/** What the wallet can still claim, summed over every past spice auction. */
+export const useSpiceAuctionsUnclaimed = () => {
+  const { wallet } = useWallet();
+  const { papi } = useApiManager();
+
+  return useQuery({
+    queryKey: [UNCLAIMED_KEY, 'spice', wallet],
+    queryFn: async () => {
+      if (!wallet) return 0;
+
+      const totals = await Promise.all(
+        getAppConfig().spiceBazaar.spiceAuctions.map(async (config) => {
+          const auction = await papi.getContract(config.contractConfig);
+          const lastEpoch = await lastEndedEpoch(auction);
+          const endedEpochs = Array.from(
+            { length: lastEpoch },
+            (_, i) => i + 1
+          );
+          const claimable = await auction.getClaimableForEpochs(
+            wallet,
+            endedEpochs
+          );
+          return claimable.reduce((sum, c) => sum + fromAtto(c.amount), 0);
+        })
+      );
+      return totals.reduce((sum, total) => sum + total, 0);
+    },
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+};

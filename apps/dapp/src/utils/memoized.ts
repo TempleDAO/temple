@@ -2,8 +2,6 @@ import { VMap } from './vmap';
 
 export interface MemoizedAsyncMap<K, V> {
   get(key: K): Promise<V>;
-  bulkGet(keys: K[]): Promise<VMap<K, V>>;
-  clear(): void;
 }
 
 type MemoizedAsyncMapState<T> =
@@ -38,18 +36,5 @@ export function createMemoizedAsyncMap<K, V>(
     }
   }
 
-  async function bulkGet(keys: K[]): Promise<VMap<K, V>> {
-    const values = await Promise.all(keys.map((k) => get(k)));
-    const result: VMap<K, V> = new VMap(keyfn);
-    for (let i = 0; i < keys.length; i++) {
-      result.put(keys[i], values[i]);
-    }
-    return result;
-  }
-
-  function clear() {
-    map.clear();
-  }
-
-  return { get, bulkGet, clear };
+  return { get };
 }

@@ -84,21 +84,10 @@ const Nav = () => {
     const s = scroller.getBoundingClientRect();
     scroller.scrollLeft += c.left + c.width / 2 - (s.left + s.width / 2);
   }, [current, wide]);
-  if (wide)
-    return (
-      <TopNav
-        menuNavItems={items}
-        onSelectMenuNavItems={() => undefined}
-        showSelector
-        positionSelector="-20%"
-      />
-    );
+  if (wide) return <TopNav menuNavItems={items} />;
   return (
     <div ref={strip}>
-      <MobileTopNav
-        menuNavItems={items}
-        onSelectMenuNavItems={() => undefined}
-      />
+      <MobileTopNav menuNavItems={items} />
     </div>
   );
 };

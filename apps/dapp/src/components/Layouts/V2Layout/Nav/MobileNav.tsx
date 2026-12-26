@@ -19,28 +19,22 @@ const MobileNav = (props: MobileNavProps) => {
   const { menuNavItems, onSelectMenuNavItems } = props;
   const [slideIn, setSlideIn] = useState(false);
 
-  const MenuItems = () => (
-    <StyledNav>
-      <NavLinks
-        menuNavItems={menuNavItems}
-        onSelectMenuNavItems={onSelectMenuNavItems}
-        isNavCollapsed={false}
-        onClickHandler={() => setSlideIn(false)}
-      />
-    </StyledNav>
-  );
-
   return (
     <NavContainer>
       <TempleLink to="/">
         <TempleLogo src={temple_dao_logo} />
       </TempleLink>
       <HamburgerIcon onClick={() => setSlideIn(!slideIn)} />
-      <MobileNavOverlay
-        Content={() => <MenuItems />}
-        hidePanel={() => setSlideIn(false)}
-        slideIn={slideIn}
-      />
+      <MobileNavOverlay hidePanel={() => setSlideIn(false)} slideIn={slideIn}>
+        <StyledNav>
+          <NavLinks
+            menuNavItems={menuNavItems}
+            onSelectMenuNavItems={onSelectMenuNavItems}
+            isNavCollapsed={false}
+            onClickHandler={() => setSlideIn(false)}
+          />
+        </StyledNav>
+      </MobileNavOverlay>
     </NavContainer>
   );
 };
