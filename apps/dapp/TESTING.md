@@ -31,7 +31,8 @@ Also reject one request in the wallet, and check that the dapp recovers.
 
 With the Safe, also:
 
-- press Stop waiting on a Granary deposit's approval, then on the deposit
+- revoke the auction's allowance first, so the deposit asks for an approval.
+  Then press Stop waiting on the deposit's approval, then on the deposit
   itself. After the second, the amount clears and a note stays until you dismiss
   it, complete another deposit or leave the page;
 - delete one proposal in the Safe app, and check that the dapp reports it. That
