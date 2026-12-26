@@ -5,6 +5,7 @@ import { useNotification } from 'providers/NotificationProvider';
 import { useWallet } from 'providers/WalletProvider';
 import { DaiGoldAuction, SpiceAuction } from 'types/typechain';
 import { estimateAndMine } from 'utils/ethers';
+import { clearSubgraphCache } from 'utils/subgraph';
 
 export const UNCLAIMED_KEY = 'pastAuctionsUnclaimed';
 
@@ -42,6 +43,9 @@ export const useClaimPastAuction = () => {
     } catch (err) {
       console.error('Error while claiming rewards', err);
       openNotification({ title: 'Error claiming rewards', hash: '' });
+    } finally {
+      // the claim can still be mined when waiting for it fails
+      clearSubgraphCache();
     }
   };
 };

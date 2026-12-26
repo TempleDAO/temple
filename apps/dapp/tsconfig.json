@@ -2,9 +2,6 @@
   "compilerOptions": {
     "module": "ESNext",
     "target": "ES6",
-    "composite": true,
-    "declaration": true,
-    "declarationMap": true,
     "incremental": true,
     "sourceMap": true,
     "noEmitOnError": true,

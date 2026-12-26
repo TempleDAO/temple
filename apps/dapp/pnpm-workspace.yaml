@@ -1,0 +1,19 @@
+minimumReleaseAge: 10080 # 7 days, in minutes
+blockExoticSubdeps: true
+# The workflows run typechain as their own step. Locally, run
+# `pnpm run prepare` after the first install to generate the types and set up
+# the git hooks.
+ignoreScripts: true
+
+# Each of these packages has a parent that asks for a version with a known
+# vulnerability. Drop an entry once its parent asks for a fixed version.
+overrides:
+  '@coinbase/wallet-sdk': 4.3.0
+  '@ethersproject/providers>ws': 7.5.14
+  '@remix-run/router': 1.23.3
+  '@vercel/python-analysis>minimatch': 10.2.3
+  crypto-es: 2.1.0
+  elliptic: 6.6.1
+  lodash: 4.18.1
+  tar: 7.5.24
+  viem>ws: 8.23.0

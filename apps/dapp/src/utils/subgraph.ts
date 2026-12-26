@@ -832,20 +832,26 @@ export type UserTransactionsSpiceAuctionsResp = z.infer<
 
 //----------------------------------------------------------------------------------------------------
 
-export const TTL_IN_SECONDS = 30;
+const TTL_IN_SECONDS = 30;
 
-export const cachedSubgraphQuery = async <T>(
+let subgraphCache = new QueryClient();
+
+/** Runs a subgraph query, reusing its result for 30 seconds. */
+export const cachedSubgraphQuery = <T>(
   subgraphUrl: string,
   query: SubGraphQuery<T>
-): Promise<T> => {
-  const queryClient = new QueryClient();
-
-  const result = await queryClient.fetchQuery<T>({
-    queryKey: [subgraphUrl, query.label] as const,
+): Promise<T> =>
+  subgraphCache.query({
+    queryKey: [subgraphUrl, query.request],
     queryFn: () => subgraphQuery(subgraphUrl, query),
     staleTime: TTL_IN_SECONDS * 1000,
     gcTime: TTL_IN_SECONDS * 1000,
+    // this client is never mounted, so a read paused offline would never resume
+    networkMode: 'always',
   });
 
-  return result;
+/** Call after a transaction, so the next reads don't reuse older results. */
+export const clearSubgraphCache = () => {
+  // a new client, because clear() would cancel reads that are still loading
+  subgraphCache = new QueryClient();
 };
