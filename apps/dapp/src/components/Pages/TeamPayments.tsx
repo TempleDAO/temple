@@ -124,7 +124,9 @@ const TeamPayments = () => {
             <InputSelect
               options={dropdownOptions}
               defaultValue={dropdownOptions[0]}
-              onChange={(e) => setSelectedEpoch(e.value)}
+              onChange={(e) => {
+                if (e) setSelectedEpoch(e.value);
+              }}
               maxMenuItems={10}
             ></InputSelect>
           </EpochDropdownContainer>
@@ -202,7 +204,7 @@ function useTempleTeamPayments(): TeamPaymentsState {
           );
           const convertedFixedClaimable = fromAtto(fixedClaimable);
 
-          convertedFixedClaimable > 0 && dispatch({ type: 'default-fixed' });
+          if (convertedFixedClaimable > 0) dispatch({ type: 'default-fixed' });
           setClaimableFixed(convertedFixedClaimable);
         } else {
           setClaimableFixed(0);

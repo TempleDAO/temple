@@ -1,10 +1,7 @@
 import { BigNumber, ethers } from 'ethers';
 
 export class DecimalBigNumber {
-  constructor(readonly value: BigNumber, readonly divisor: BigNumber) {
-    this.value = value;
-    this.divisor = divisor;
-  }
+  constructor(readonly value: BigNumber, readonly divisor: BigNumber) {}
 
   static fromBN(value: BigNumber, decimals: number): DecimalBigNumber {
     return new DecimalBigNumber(value, divisorFromDecimals(decimals));
@@ -21,7 +18,6 @@ export class DecimalBigNumber {
    * Create by parsing the floating point string using ethers.utils.parseUnits
    */
   static parseUnits(value: string, totalDecimals: number): DecimalBigNumber {
-    // eslint-disable-next-line prefer-const
     let [int, safeDecimals] = value.split('.');
 
     if (safeDecimals && safeDecimals.length > totalDecimals) {

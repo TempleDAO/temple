@@ -22,8 +22,7 @@ const INITIAL_STATE: StakingService = {
 
 const StakingContext = createContext<StakingService>(INITIAL_STATE);
 
-// eslint-disable-next-line @typescript-eslint/ban-types
-export const StakingProvider = (props: PropsWithChildren<{}>) => {
+export const StakingProvider = (props: PropsWithChildren) => {
   const [lockedEntries, setLockedEntries] = useState<Array<LockedEntry>>(
     INITIAL_STATE.lockedEntries
   );

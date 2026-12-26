@@ -207,8 +207,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
   const ensureAllowance = useCallback(
     async (
       tokenName: string,
-      // Should be ERC20, need to update Typechain (fix is in 8.0.x)
-      erc20Token: any,
+      token: ERC20,
       spender: string,
       minAllowance: BigNumber
     ) => {
@@ -217,7 +216,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
         throw new NoWalletAddressError();
       }
 
-      const token = erc20Token as ERC20;
       const allowance = await token.allowance(walletAddress, spender);
 
       if (allowance.lt(minAllowance)) {

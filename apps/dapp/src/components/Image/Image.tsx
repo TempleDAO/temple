@@ -7,7 +7,6 @@ export interface ImageProps {
   height?: number;
   fillContainer?: boolean;
   objectPosition?: string;
-  onClick?: Function; // eslint-disable-line
 }
 
 const Image = styled.img.attrs(({ src, alt }: ImageProps) => ({

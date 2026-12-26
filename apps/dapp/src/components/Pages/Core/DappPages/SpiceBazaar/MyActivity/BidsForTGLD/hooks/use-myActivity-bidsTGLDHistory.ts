@@ -43,7 +43,7 @@ export const useMyActivityBidsTGLDHistory =
         );
 
         const positions = await Promise.all(
-          (response.user?.positions || []).map(async (p: any) => {
+          (response.user?.positions || []).map(async (p) => {
             const canClaim =
               Number(p.auctionInstance.endTime) * 1000 <= Date.now() &&
               parseFloat(p.totalBidAmount) > 0 &&

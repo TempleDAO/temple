@@ -1,4 +1,7 @@
 {
-  "*.{js,ts,tsx}": ["eslint --fix", "prettier --write"],
+  "*.{js,ts,tsx}": [
+    "oxlint --deny-warnings --report-unused-disable-directives --no-error-on-unmatched-pattern --fix",
+    "prettier --write"
+  ],
   "*.{html,css}": ["prettier --write"]
 }

@@ -28,7 +28,8 @@ const lanes = (auctions: Auction[]) => {
     .sort((a, b) => +a.depositStart - +b.depositStart)
     .forEach((a) => {
       const lane = out.find((l) => endOf(l[l.length - 1]) <= a.depositStart);
-      lane ? lane.push(a) : out.push([a]);
+      if (lane) lane.push(a);
+      else out.push([a]);
     });
   return out;
 };

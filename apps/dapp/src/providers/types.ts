@@ -2,6 +2,7 @@ import { BigNumber, ethers, Signer } from 'ethers';
 import { Nullable } from 'types/util';
 import { TransactionReceipt } from '@ethersproject/abstract-provider';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
+import type { ERC20 } from 'types/typechain';
 
 export type Balance = Record<TICKER_SYMBOL, BigNumber>;
 
@@ -37,8 +38,7 @@ export interface WalletState {
 
   ensureAllowance(
     tokenName: string,
-    // Should be ERC20, need to update Typechain (fix is in 8.0.x)
-    erc20Token: any,
+    token: ERC20,
     spender: string,
     minAllowance: BigNumber
   ): Promise<void>;

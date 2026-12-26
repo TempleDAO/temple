@@ -1,6 +1,10 @@
-import { LabeledTimeIntervals, TIME_INTERVAL } from 'utils/time-intervals';
+import {
+  ChartSupportedTimeInterval,
+  LabeledTimeIntervals,
+  TIME_INTERVAL,
+} from 'utils/time-intervals';
 import type { AxisDomain } from 'recharts/types/util/types';
-import { useEffect, useState } from 'react';
+import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 import styled, { useTheme } from 'styled-components';
 import { format } from 'date-fns';
 import { LineChart } from 'components/Charts';
@@ -84,7 +88,11 @@ export const TlcChart = () => {
       <IntervalPosition>
         <IntervalToggler
           selectedInterval={selectedInterval}
-          setSelectedInterval={setSelectedInterval as any}
+          setSelectedInterval={
+            setSelectedInterval as Dispatch<
+              SetStateAction<ChartSupportedTimeInterval>
+            >
+          }
           intervals={CHART_INTERVALS}
         />
       </IntervalPosition>

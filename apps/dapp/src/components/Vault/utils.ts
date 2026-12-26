@@ -26,7 +26,6 @@ export const getBigNumberFromString = (
   tokenDecimals?: number
 ) => {
   // make sure number doesn't have more than 18 decimals
-  // eslint-disable-next-line prefer-const
   let [int, decimals] = (number || '0').split('.');
 
   if (decimals && decimals.length > 18) {

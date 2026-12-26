@@ -562,8 +562,7 @@ export async function rawSubgraphQuery(
   query: string
 ): Promise<unknown> {
   return backOff(() => _rawSubgraphQuery(url, label, query), {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    retry: (e: any, attemptNumber: number) => {
+    retry: (e: unknown, attemptNumber: number) => {
       if ((e as FetchError).httpStatus === 429) {
         console.info(
           `received 429 from subgraph api, retry ${attemptNumber} ...`
