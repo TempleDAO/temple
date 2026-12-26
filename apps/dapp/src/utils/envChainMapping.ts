@@ -88,6 +88,17 @@ export const getChainById = (id: string) => {
   );
 };
 
+export const getChainExplorerURL = (ensOrAddress: string, chainId?: number) => {
+  switch (chainId) {
+    case MAINNET_CHAIN.id:
+      return `https://etherscan.io/address/${ensOrAddress}`;
+    case SEPOLIA_CHAIN.id:
+      return `https://sepolia.etherscan.io/address/${ensOrAddress}`;
+    default:
+      return '#';
+  }
+};
+
 export const APP_CHAINS_FOR_WEB3_INIT = APP_CHAINS.map((chainDefinition) => ({
   id: `0x${chainDefinition.id.toString(16)}`,
   token: chainDefinition.token,
