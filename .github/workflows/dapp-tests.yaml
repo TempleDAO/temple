@@ -32,15 +32,9 @@ jobs:
       - name: Lint
         run: pnpm lint
         working-directory: apps/dapp
-      - name: Lint
-        run: yarn lint
-        working-directory: apps/dapp
       - name: Build
         run: NODE_OPTIONS="--max_old_space_size=4096" pnpm build
         working-directory: apps/dapp
       - name: Test
         run: pnpm test
-        working-directory: apps/dapp
-      - name: Test
-        run: yarn test
         working-directory: apps/dapp
