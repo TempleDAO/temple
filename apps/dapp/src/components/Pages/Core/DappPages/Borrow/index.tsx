@@ -55,10 +55,7 @@ export type TlcInfo = {
   borrowRate: number;
   liquidationLtv: number;
   debtCeiling: number;
-  circuitBreakers: {
-    daiCircuitBreakerRemaining: BigNumber;
-    templeCircuitBreakerRemaining: BigNumber;
-  };
+  templeCircuitBreakerRemaining: BigNumber;
   outstandingUserDebt: number;
   availableToBorrow: BigNumber;
 };
@@ -206,7 +203,7 @@ export const BorrowPage = () => {
     //   - The circuit breaker availability
     const trvAvailable = minBN(
       minBN(trvAvailableCash, tlcAvailalableToBorrow),
-      circuitBreakers?.daiCircuitBreakerRemaining || ZERO
+      circuitBreakers.daiCircuitBreakerRemaining
     );
 
     return {
@@ -215,7 +212,8 @@ export const BorrowPage = () => {
       borrowRate: aprToApy(fromAtto(debtTokenData.interestRate)),
       liquidationLtv: fromAtto(debtTokenConfig.maxLtvRatio),
       outstandingUserDebt: fromAtto(debtPosition.totalDebt),
-      circuitBreakers,
+      templeCircuitBreakerRemaining:
+        circuitBreakers.templeCircuitBreakerRemaining,
     };
   }, [papi, getCircuitBreakers]);
 
@@ -245,23 +243,9 @@ export const BorrowPage = () => {
       const tlcInfoFromContracts = await getTlcInfoFromContracts();
       setMetricsLoading(false);
 
-      // prevent showing 0s in UI if we don't have data from contracts
-      if (!tlcInfoFromContracts) {
-        setTlcInfo(undefined);
-        return;
-      }
-
       setTlcInfo({
         minBorrow: parseFloat(response.tlcDailySnapshots[0].minBorrowAmount),
-        borrowRate: tlcInfoFromContracts?.borrowRate || 0,
-        liquidationLtv: tlcInfoFromContracts?.liquidationLtv || 0,
-        debtCeiling: tlcInfoFromContracts?.debtCeiling || 0,
-        outstandingUserDebt: tlcInfoFromContracts?.outstandingUserDebt || 0,
-        availableToBorrow: tlcInfoFromContracts?.availableToBorrow || ZERO,
-        circuitBreakers: tlcInfoFromContracts?.circuitBreakers || {
-          daiCircuitBreakerRemaining: ZERO,
-          templeCircuitBreakerRemaining: ZERO,
-        },
+        ...tlcInfoFromContracts,
       });
     } catch (e) {
       setMetricsLoading(false);

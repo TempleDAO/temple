@@ -135,63 +135,8 @@ export const GlobalStyle = createGlobalStyle`
     padding-bottom: 64px;
   }
 
-  // helpers
-  .margin {
-    &-remove {
-      margin: 0;
-    }
-
-    &-remove--bottom {
-      margin-bottom: 0;
-    }
-    &-remove--top {
-      margin-top: 0;
-    }
-    &-remove--left {
-      margin-left: 0;
-    }
-    &-remove--right {
-      margin-right: 0;
-    }
-  }
-
-  .color {
-    &-brand {
-      color: ${theme.palette.brand};
-    }
-
-    &-brandLight {
-      color: ${theme.palette.brandLight};
-    }
-
-    &-brandDark {
-      color: ${theme.palette.brandDark};
-    }
-
-    &-brandDarker {
-      color: ${theme.palette.brandDarker};
-    }
-
-    &-dark {
-      color: ${theme.palette.dark};
-    }
-
-    &-light {
-      color: ${theme.palette.light};
-    }
-  }
-
-  .align-text {
-    &-center {
-      text-align: center;
-    }
-  }
-
-  .flex {
-    display: flex;
-    &-v-center {
-      align-items: center;
-    }
+  .margin-remove {
+    margin: 0;
   }
 
   // Scrollbars

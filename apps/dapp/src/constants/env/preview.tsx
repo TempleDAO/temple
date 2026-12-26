@@ -49,16 +49,6 @@ const env: Environment = {
     dai: { decimals: 18 },
   },
   etherscan: 'https://sepolia.etherscan.io',
-  safes: [
-    // {
-    //   name: 'Multisig Temple V2',
-    //   address: '0x7d1e9012aA41278349791f29C2cdaa3DF4ceDcEd',
-    // },
-    // {
-    //   name: 'Multisig Test Fostrich',
-    //   address: '0x5CE28cAE5aAb002DcBc076d5A551A473a7C9dF89',
-    // },
-  ],
   enableSubgraphLogs: ENABLE_SUBGRAPH_LOGS,
 };
 

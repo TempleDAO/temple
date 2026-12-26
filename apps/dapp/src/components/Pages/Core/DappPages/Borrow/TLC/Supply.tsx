@@ -85,7 +85,6 @@ export const Supply: React.FC<IProps> = ({
         handleChange={(value: string) =>
           setState({ ...state, supplyValue: value })
         }
-        isNumber
         value={state.supplyValue}
         placeholder="0"
         onHintClick={() => {

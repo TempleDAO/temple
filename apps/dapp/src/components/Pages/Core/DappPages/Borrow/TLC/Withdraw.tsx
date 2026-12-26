@@ -69,11 +69,9 @@ export const Withdraw: React.FC<IProps> = ({
 
     if (
       tlcInfo &&
-      tlcInfo.circuitBreakers.templeCircuitBreakerRemaining.lt(
-        userMaxWithdrawBigNumber
-      )
+      tlcInfo.templeCircuitBreakerRemaining.lt(userMaxWithdrawBigNumber)
     ) {
-      return fromAtto(tlcInfo.circuitBreakers.templeCircuitBreakerRemaining);
+      return fromAtto(tlcInfo.templeCircuitBreakerRemaining);
     }
 
     return userMaxWithdraw;
@@ -90,7 +88,6 @@ export const Withdraw: React.FC<IProps> = ({
         handleChange={(value: string) =>
           setState({ ...state, withdrawValue: value })
         }
-        isNumber
         value={state.withdrawValue}
         placeholder="0"
         onHintClick={() => {

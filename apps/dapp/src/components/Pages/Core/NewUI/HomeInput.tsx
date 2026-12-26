@@ -3,7 +3,6 @@ import styled, { css } from 'styled-components';
 import { theme } from 'styles/theme';
 
 interface SizeProps {
-  small?: boolean;
   width?: number | string | undefined;
 }
 
@@ -17,9 +16,6 @@ export interface InputProps
   // extra information for the input
   hint?: string;
   crypto?: CryptoValue;
-  // set our own type=number since we need type to be string
-  // for proper display and input masking
-  isNumber?: boolean;
 
   // Callback for input value change
   handleChange?(value: number | string): void;
@@ -35,26 +31,20 @@ export const Input = ({
   onHintClick,
   hint,
   crypto,
-  isNumber,
-  type,
-  value,
-  disabled,
   ...props
 }: InputProps) => {
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!handleChange) return;
     const val = event.target.value;
-    if (isNumber) {
-      // if starting with a period, prepend 0
-      if (val.charAt(0) === '.') {
-        handleChange('0' + val);
-        return;
-      }
-      // don't allow multiple periods
-      if (val.indexOf('.') != val.lastIndexOf('.')) {
-        event.preventDefault();
-        return;
-      }
+    // if starting with a period, prepend 0
+    if (val.charAt(0) === '.') {
+      handleChange('0' + val);
+      return;
+    }
+    // don't allow multiple periods
+    if (val.indexOf('.') != val.lastIndexOf('.')) {
+      event.preventDefault();
+      return;
     }
     handleChange(val);
   };
@@ -68,7 +58,7 @@ export const Input = ({
   };
 
   return (
-    <InputWrapper isDisabled={disabled} width={props.width}>
+    <InputWrapper width={props.width}>
       <InputTokenWrapper>
         {crypto && <Ticker>{crypto.value}</Ticker>}
         {hint && (
@@ -84,37 +74,24 @@ export const Input = ({
       </InputTokenWrapper>
       <InputStyled
         onChange={handleInputChange}
-        onKeyPress={isNumber ? numbersOnly : undefined}
-        type={type}
-        value={value}
-        disabled={disabled}
+        onKeyPress={numbersOnly}
         {...props}
       />
     </InputWrapper>
   );
 };
 
-interface InputWrapperProps extends SizeProps {
-  isDisabled?: boolean;
-}
-
-export const InputWrapper = styled.div<InputWrapperProps>`
+export const InputWrapper = styled.div<SizeProps>`
   display: flex;
   position: relative;
   margin-bottom: 0.2rem;
   background-color: ${(props) => props.theme.palette.dark};
-  height: ${({ small }) => (small ? '3rem' : '4.5rem')};
+  height: 4.5rem;
 
   border: 0.0625rem /* 2/16 */ solid ${(props) => props.theme.palette.brand};
   width: ${({ width }) => width || '90%'};
   border-radius: 10px;
   padding: 0.75rem;
-
-  ${(props) =>
-    props.isDisabled &&
-    css`
-      background-color: ${(props) => props.theme.palette.brand25};
-    `}
 `;
 
 const InputTokenWrapper = styled.div`

@@ -83,7 +83,6 @@ export const Borrow: React.FC<IProps> = ({
         handleChange={(value: string) =>
           setState({ ...state, borrowValue: value })
         }
-        isNumber
         value={state.borrowValue}
         placeholder="1000"
         onHintClick={() => {

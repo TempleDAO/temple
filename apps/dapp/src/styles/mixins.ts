@@ -6,20 +6,10 @@ export const buttonResets = css`
   cursor: pointer;
 `;
 
-interface BackgroundImageOptions {
-  size?: 'contain' | 'cover' | 'auto' | string;
-  position?: string;
-  repeat?: string;
-  color?: string;
-}
-
-export const backgroundImage = (
-  imageUrl: string,
-  options?: BackgroundImageOptions
-) => css`
+export const backgroundImage = (imageUrl: string) => css`
   background-image: url(${imageUrl});
-  background-color: ${options?.color || 'transparent'};
-  background-size: ${options?.size || 'contain'};
-  background-position: ${options?.position || 'center center'};
-  background-repeat: ${options?.repeat || 'no-repeat'};
+  background-color: transparent;
+  background-size: contain;
+  background-position: center center;
+  background-repeat: no-repeat;
 `;

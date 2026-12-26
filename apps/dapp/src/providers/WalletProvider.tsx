@@ -210,8 +210,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       // Should be ERC20, need to update Typechain (fix is in 8.0.x)
       erc20Token: any,
       spender: string,
-      minAllowance: BigNumber,
-      shouldUseMinAllowance = false
+      minAllowance: BigNumber
     ) => {
       // pre-condition
       if (!walletAddress || !signer) {
@@ -225,7 +224,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
         // increase allowance
         const populatedTransaction = await token.populateTransaction.approve(
           spender,
-          shouldUseMinAllowance ? minAllowance : DEFAULT_ALLOWANCE
+          DEFAULT_ALLOWANCE
         );
 
         const receipt = await estimateAndMine(signer, populatedTransaction);

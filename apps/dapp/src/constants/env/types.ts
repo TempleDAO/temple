@@ -55,11 +55,6 @@ interface Posthog {
   api_host: string;
 }
 
-export interface SafeWallet {
-  name: string;
-  address: string;
-}
-
 export interface Environment {
   rpcUrl: string;
   tradeTokenListUrl: string;
@@ -69,6 +64,5 @@ export interface Environment {
   posthog?: Posthog;
   subgraph: Subgraphs;
   etherscan: string;
-  safes: SafeWallet[];
   enableSubgraphLogs: boolean;
 }
