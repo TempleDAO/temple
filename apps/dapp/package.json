@@ -76,7 +76,7 @@
     "standard-version": "^9.3.2",
     "terser": "^5.30.4",
     "typechain": "^8.1.1",
-    "typescript": "^5.5.4",
+    "typescript": "7.0.2",
     "vercel": "65.1.0",
     "vite": "^6.4.3",
     "vite-plugin-svgr": "^4.2.0",
