@@ -184,7 +184,7 @@ function useTempleTeamPayments(): TeamPaymentsState {
 
   useEffect(() => {
     const getAllocationAndClaimableAmounts = async () => {
-      if (wallet && signer && selectedEpoch && teamPayments) {
+      if (wallet && signer && teamPayments) {
         // Retrieve fixed allocation & claimable amounts
         const fixedTeamPayments = new TempleTeamPayments__factory(
           signer
