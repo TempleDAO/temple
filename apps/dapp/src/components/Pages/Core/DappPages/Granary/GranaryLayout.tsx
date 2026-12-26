@@ -138,7 +138,11 @@ const Ready = ({ children }: { children: JSX.Element }) => {
       <Center>
         <Stack>
           <Note $bad>Couldn&apos;t reach the Granary indexer.</Note>
-          <Btn onClick={() => queryClient.refetchQueries(granaryKeys.all)}>
+          <Btn
+            onClick={() =>
+              queryClient.refetchQueries({ queryKey: granaryKeys.all })
+            }
+          >
             Try again
           </Btn>
         </Stack>

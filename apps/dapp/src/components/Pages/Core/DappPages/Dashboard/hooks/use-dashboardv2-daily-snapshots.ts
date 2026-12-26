@@ -104,7 +104,7 @@ const CACHE_TTL = 1000 * 60;
 export default function useV2StrategySnapshotData() {
   const {
     data: dailyMetrics,
-    isLoading: dL,
+    isPending: dL,
     isError: dE,
   } = useQuery({
     queryKey: getQueryKey.allStrategiesDailySnapshots(),
@@ -114,7 +114,7 @@ export default function useV2StrategySnapshotData() {
   });
   const {
     data: hourlyMetrics,
-    isLoading: hL,
+    isPending: hL,
     isError: hE,
   } = useQuery({
     queryKey: getQueryKey.allStrategiesHourlySnapshots(),

@@ -21,7 +21,7 @@
     "@cowprotocol/widget-react": "^0.12.0",
     "@safe-global/safe-apps-provider": "^0.18.0",
     "@safe-global/safe-apps-sdk": "^8.1.0",
-    "@tanstack/react-query": "^4.36.1",
+    "@tanstack/react-query": "^5.108.8",
     "@tippyjs/react": "^4.2.6",
     "@web3-onboard/coinbase": "^2.2.7",
     "@web3-onboard/gnosis": "^2.2.2",

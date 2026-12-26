@@ -13,7 +13,7 @@ import { formatNumberWithCommasAndDecimals } from 'utils/formatter';
 export const MyActivitySpice = () => {
   const redeemAmount = useMyActivityRedeemAmountSpice();
 
-  const { data: unclaimedAmount = 0, isLoading: unclaimedLoading } =
+  const { data: unclaimedAmount = 0, isPending: unclaimedLoading } =
     useSpiceAuctionsUnclaimed();
 
   const { wallet } = useWallet();
