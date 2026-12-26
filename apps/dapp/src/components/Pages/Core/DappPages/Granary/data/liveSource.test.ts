@@ -143,6 +143,30 @@ describe('a Safe', () => {
       expect(notified).toEqual([hash(1), hash(2), hash(3)]);
     });
 
+    it("keeps the later stake when the earlier one's Safe check ends last", async () => {
+      const send = chain.send.bind(chain);
+      let endCheck: (() => void) | undefined;
+      chain.send = async (method, params) => {
+        if (method === 'eth_getCode' && !endCheck)
+          await new Promise<void>((resolve) => (endCheck = resolve));
+        return send(method, params);
+      };
+      const live = source();
+      const first = live.stake(SAFE, '2').catch((err) => err.name);
+      await pass();
+      const second = live.stake(SAFE, '1');
+      await pass();
+      endCheck?.();
+      await pass();
+      execute(1);
+      await pass();
+      execute(2);
+      await pass();
+      expect(sent()).toEqual([APPROVE_STAKE, STAKE]);
+      expect(await first).toBe('AbortError');
+      expect((await second).hash).toBe(hash(2));
+    });
+
     it('still follows an earlier stake already proposed', async () => {
       chain.allowance = 2 ** 40;
       const live = source();

@@ -618,6 +618,9 @@ export const createLiveSource = ({
 
   // a Safe's stake that hasn't asked the wallet to stake yet
   let unsentStake: AbortController | undefined;
+  // stakes are numbered as they start: their Safe checks can end out of order
+  let stakesStarted = 0;
+  let latestSafeStake = 0;
 
   // Wishes made this session, for the "new" chip.
   const madeThisSession = new Set<string>();
@@ -955,6 +958,7 @@ export const createLiveSource = ({
     },
 
     async stake(account, amount) {
+      const order = ++stakesStarted;
       const s = stakingContract();
       const v = parseAmount(amount, 18);
       const temple = await stakingTokenAddress();
@@ -962,8 +966,13 @@ export const createLiveSource = ({
       // takes over from one still waiting, so the wallet is asked to stake once.
       let abort: AbortController | undefined;
       if (await isSafe(account)) {
-        unsentStake?.abort();
-        abort = unsentStake = new AbortController();
+        abort = new AbortController();
+        if (order < latestSafeStake) abort.abort();
+        else {
+          latestSafeStake = order;
+          unsentStake?.abort();
+          unsentStake = abort;
+        }
       }
       return sendSpending(
         account,

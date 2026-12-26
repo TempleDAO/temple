@@ -31,8 +31,8 @@ Also reject one request in the wallet, and check that the dapp recovers.
 With the Safe, also:
 
 - press Stop waiting on a Granary deposit's approval, then on the deposit
-  itself. After the second, the amount clears and a note stays until the deposit
-  executes, but only while you stay on the page;
+  itself. After the second, the amount clears and a note stays until you dismiss
+  it, complete another deposit or leave the page;
 - delete one proposal in the Safe app, and check that the dapp reports it. That
   can take about as long as the dapp has already waited, up to an hour or so;
 - repeat a Granary deposit with a Safe that needs one signer. It executes at

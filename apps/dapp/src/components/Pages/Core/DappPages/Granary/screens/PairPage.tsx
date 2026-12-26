@@ -320,25 +320,16 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const ok = valid && isPositive(typed) && !over && !below && !flagged && !wait;
   const controller = useRef<AbortController>();
   const [step, setStep] = useState<'checking' | DepositStep>();
-  // stopped waiting for a Safe to execute a deposit: the position at the time.
-  // The position grows once that deposit executes.
-  const [stoppedAt, setStoppedAt] = useState<Amount>();
-  // the position when the deposit in flight started
-  const startedAt = useRef<Amount>(ZERO);
-  useEffect(() => {
-    if (current.lt(startedAt.current)) startedAt.current = current;
-    setStoppedAt((at) =>
-      !at || current.gt(at) ? undefined : current.lt(at) ? current : at
-    );
-  }, [current]);
+  // Stopped waiting for a Safe to execute a deposit. A later deposit that
+  // completes clears it: a Safe executes in order, so this one is settled too.
+  const [stopped, setStopped] = useState(false);
   const stop = () => {
     controller.current?.abort();
     setStep('checking');
     if (step !== 'deposit') return;
     // the proposal is still live: a second click mustn't add another
     setText('');
-    // unless it has executed already: the position won't grow again
-    if (!current.gt(startedAt.current)) setStoppedAt(current);
+    setStopped(true);
   };
   // DepositCard is keyed by account and auction, and leaves on phase change.
   useLayoutEffect(() => () => controller.current?.abort(), []);
@@ -350,13 +341,12 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
       inflight.current = (async () => {
         const abort = new AbortController();
         controller.current = abort;
-        startedAt.current = current;
         setStep('checking');
         if (
           await deposit(a, clean, { signal: abort.signal, onStep: setStep })
         ) {
           setText('');
-          setStoppedAt(undefined);
+          setStopped(false);
           setDone(`Deposited ${fmtTyped(clean)} ${a.bidToken}.`);
         }
       })().finally(() => {
@@ -462,10 +452,13 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
           )}
         </Note>
       )}
-      {stoppedAt && (
+      {stopped && (
         <Note role="status">
-          When you stopped waiting, your deposit was still in your Safe. Check
-          it there before you deposit again.
+          You stopped waiting for a deposit. Check your Safe before you deposit
+          again.{' '}
+          <TextButton type="button" onClick={() => setStopped(false)}>
+            Dismiss
+          </TextButton>
         </Note>
       )}
       {/* the Granary terms: signed once per wallet */}
