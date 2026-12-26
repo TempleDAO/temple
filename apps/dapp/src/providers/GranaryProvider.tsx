@@ -154,7 +154,7 @@ const walletMessage = (err: unknown) => {
 
 const toQuery = <T,>(q: UseQueryResult<T>, fallback: T): GranaryQuery<T> => ({
   data: q.data ?? fallback,
-  isLoading: q.isInitialLoading,
+  isLoading: q.isLoading,
   isError: q.isError,
   failed: q.isError && q.data === undefined,
 });
@@ -288,7 +288,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     queryKey: [...granaryKeys.balances(account), ...auctionTokens],
     queryFn: () => source.getBalances(account as string, auctionTokens),
     ...chainOpts,
-    enabled: !!account && !auctions.isInitialLoading,
+    enabled: !!account && !auctions.isLoading,
   });
   // pool totals show without a wallet
   const staking = useQuery({
@@ -349,7 +349,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
         });
         return false;
       } finally {
-        await queryClient.invalidateQueries(granaryKeys.all);
+        await queryClient.invalidateQueries({ queryKey: granaryKeys.all });
       }
     },
     [account, connect, openNotification, queryClient]

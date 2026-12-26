@@ -77,7 +77,7 @@ You can also run and test locally by replacing `yarn hardhat:testnet` with `yarn
 in order to setup the right local state
 
 ### Dapp
-The Dapp uses [Vite](https://vitejs.dev/) but we've created some convenience methods on top. In order to properly communicate with the contracts deployed on the local node we need to update your `.env.local` file. Make a copy of the `env.local.example` and rename it to `.env.local`. Once the steps in Protocol Local Deployment have been completed, the deploy job output all the deployed contract addresses deployed to your local network in the correct Vite env var format. Copy these values and paste them into your `.env.local` file. 
+The Dapp uses [Vite](https://vitejs.dev/) but we've created some convenience methods on top. Copy `.env.local.example` to `.env.local` before you start: it selects the `preview` settings, which use the contracts on Sepolia.
 
 ```
 # Enter the correct dir

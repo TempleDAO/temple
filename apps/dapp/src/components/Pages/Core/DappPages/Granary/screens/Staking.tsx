@@ -41,7 +41,7 @@ import {
 import { TxBtn } from './common';
 
 // TempleGoldStaking on the Earn screen: stake TEMPLE, unstake, delegate its
-// votes, and claim the TGLD it earns. Moved here from Spice Bazaar's Earn tab.
+// votes, and claim the TGLD it earns.
 
 const DOCS = 'https://docs.templedao.link/spice-bazaar';
 
@@ -71,7 +71,9 @@ export const StakingCard = () => {
         <Row $start>
           <Btn
             onClick={() =>
-              queryClient.refetchQueries(granaryKeys.staking(account))
+              queryClient.refetchQueries({
+                queryKey: granaryKeys.staking(account),
+              })
             }
           >
             Try again

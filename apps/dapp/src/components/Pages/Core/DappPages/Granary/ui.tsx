@@ -195,16 +195,6 @@ export const Mk = styled.div`
   font-size: 15px;
   color: ${({ theme }) => theme.palette.brandLight};
 `;
-export const Ex = styled.span`
-  font-family: ${C.mono};
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: ${C.muted};
-  border: 1px dashed #4a3a30;
-  border-radius: 4px;
-  padding: 0 5px;
-`;
 
 /* ---------- layout ---------- */
 

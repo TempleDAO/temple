@@ -81,7 +81,6 @@ export const ClaimFromVaults = () => {
   const { withdrawEarly: earlyWithdrawRequest } = useWithdrawFromVault(
     async () => {
       await fetchVaultBalances();
-      // AnalyticsService.captureEvent(AnalyticsEvent.Vault.Claim, { name: vault.id, amount });
     }
   );
   const [

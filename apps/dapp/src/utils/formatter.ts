@@ -19,11 +19,10 @@ export const formatNumberWithCommas = (n: number | string): string => {
 };
 
 export const formatNumberWithCommasAndDecimals = (
-  n: number | string,
-  decimals = 2
+  n: number | string
 ): string => {
   if (typeof n === 'string') n = Number(n);
-  const fixed = Number(n).toFixed(decimals);
+  const fixed = Number(n).toFixed(2);
   const parts = fixed.split('.');
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return parts.join('.');
@@ -31,7 +30,7 @@ export const formatNumberWithCommasAndDecimals = (
 
 export const formatNumberFixedDecimals = (
   n: number | string,
-  decimals = 2
+  decimals: number
 ): number => {
   if (typeof n === 'string') n = Number(n);
   return +Number(n).toFixed(decimals);
@@ -39,39 +38,13 @@ export const formatNumberFixedDecimals = (
 
 export const formatToken = (
   value: BigNumber | undefined,
-  token: TICKER_SYMBOL,
-  decimals = 2
+  token: TICKER_SYMBOL
 ) => {
   if (!value) return '0';
   return `${formatNumberFixedDecimals(
     formatBigNumber(value, getTokenInfo(token).decimals),
-    decimals
+    2
   )}`;
-};
-
-export const formatMillions = (n: number | string): string => {
-  if (typeof n === 'string') n = Number(n);
-  const million = 1000000;
-  return `${Number(n / million).toFixed(2)}M`;
-};
-
-export const allocationToIncense = (allocation: number): number => {
-  return formatNumberFixedDecimals(allocation / 1000, 0);
-};
-
-export const truncateDecimals = (
-  number: string | number,
-  targetDecimals = 2
-): string => {
-  const stringNumber = number.toString();
-  // eslint-disable-next-line prefer-const
-  let [int, decimals] = (stringNumber || '0').split('.');
-
-  if (decimals && decimals.length > targetDecimals) {
-    decimals = decimals.substring(0, targetDecimals);
-  }
-
-  return decimals ? `${int}.${decimals}` : int;
 };
 
 export const formatNumberAbbreviated = (number: number) => {
@@ -98,13 +71,11 @@ export const formatNumberAbbreviated = (number: number) => {
       abbreviations[thousandsSeparatorCount - 1];
     return {
       number: numericValue,
-      thousandsSuffix: abbreviations[thousandsSeparatorCount - 1],
       string: displayString,
     };
   } else {
     return {
       number: parseFloat(number.toString()),
-      thousandsSuffix: '',
       string: number.toString(),
     };
   }

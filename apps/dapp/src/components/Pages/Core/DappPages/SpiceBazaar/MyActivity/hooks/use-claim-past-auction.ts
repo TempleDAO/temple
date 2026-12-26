@@ -1,0 +1,47 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { ContractConfig } from 'constants/newenv/types';
+import { useApiManager } from 'hooks/use-api-manager';
+import { useNotification } from 'providers/NotificationProvider';
+import { useWallet } from 'providers/WalletProvider';
+import { DaiGoldAuction, SpiceAuction } from 'types/typechain';
+import { estimateAndMine } from 'utils/ethers';
+
+export const UNCLAIMED_KEY = 'pastAuctionsUnclaimed';
+
+/** Claims one ended epoch. A failure shows a notification and does not throw. */
+export const useClaimPastAuction = () => {
+  const { wallet, updateBalance, getConnectedSigner, switchNetwork } =
+    useWallet();
+  const { papi } = useApiManager();
+  const { openNotification } = useNotification();
+  const queryClient = useQueryClient();
+
+  return async (
+    auctionConfig: ContractConfig<DaiGoldAuction | SpiceAuction>,
+    epoch: number,
+    successTitle: string
+  ) => {
+    if (!wallet) return;
+
+    try {
+      await switchNetwork(auctionConfig.chainId);
+      const signer = getConnectedSigner();
+      // switchNetwork does not throw when the wallet refuses to switch
+      if ((await signer.getChainId()) !== auctionConfig.chainId)
+        throw new Error(`Wallet is not on chain ${auctionConfig.chainId}`);
+
+      const auction = await papi.getConnectedContract(auctionConfig, signer);
+      const receipt = await estimateAndMine(
+        signer,
+        await auction.populateTransaction.claim(epoch)
+      );
+      openNotification({ title: successTitle, hash: receipt.transactionHash });
+
+      queryClient.invalidateQueries({ queryKey: [UNCLAIMED_KEY] });
+      updateBalance();
+    } catch (err) {
+      console.error('Error while claiming rewards', err);
+      openNotification({ title: 'Error claiming rewards', hash: '' });
+    }
+  };
+};

@@ -26,14 +26,6 @@ export const SEPOLIA_CHAIN: ChainDefinition = {
   rpcUrl: env.rpcUrl,
 };
 
-export const LOCAL_CHAIN: ChainDefinition = {
-  id: 31337,
-  name: 'Hardhat',
-  label: 'Local hardhat',
-  token: 'ETH',
-  rpcUrl: 'http://localhost:8545',
-};
-
 export const ARBITRUM_CHAIN: ChainDefinition = {
   id: 42161,
   token: 'ETH',
@@ -78,7 +70,6 @@ export const BERACHAIN_MAINNET_CHAIN_CHAIN: ChainDefinition = {
 const APP_CHAINS = [
   MAINNET_CHAIN,
   SEPOLIA_CHAIN,
-  LOCAL_CHAIN,
   ARBITRUM_CHAIN,
   ARBITRUM_GOERLI_CHAIN,
   BERACHAIN_BEPOLIA_CHAIN,
@@ -104,7 +95,6 @@ export const APP_CHAINS_FOR_WEB3_INIT = APP_CHAINS.map((chainDefinition) => ({
 
 ENV_CHAIN_MAPPING.set('production', MAINNET_CHAIN);
 ENV_CHAIN_MAPPING.set('preview', SEPOLIA_CHAIN);
-ENV_CHAIN_MAPPING.set('local', LOCAL_CHAIN);
 
 export const isSupportedChain = (chainId: number) => {
   return Array.from(ENV_CHAIN_MAPPING).some(

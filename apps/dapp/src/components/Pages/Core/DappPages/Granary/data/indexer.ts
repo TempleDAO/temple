@@ -234,5 +234,3 @@ export const createIndexer = (url: string) => {
       ),
   };
 };
-
-export type GranaryIndexer = ReturnType<typeof createIndexer>;

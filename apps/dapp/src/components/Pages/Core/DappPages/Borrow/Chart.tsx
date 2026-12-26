@@ -97,7 +97,7 @@ export const TlcChart = () => {
             { series: 'utilRatio', color: theme.palette.light },
           ]}
           xTickFormatter={tickFormatters[selectedInterval]}
-          yTickFormatter={(val, i) =>
+          yTickFormatter={(val) =>
             formatNumberAbbreviated(val).number.toFixed(2) + '%'
           }
           tooltipLabelFormatter={tooltipLabelFormatters[selectedInterval]}

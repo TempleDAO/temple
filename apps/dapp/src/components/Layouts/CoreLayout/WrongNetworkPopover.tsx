@@ -12,7 +12,6 @@ import { useSetChain } from '@web3-onboard/react';
 import {
   ChainDefinition,
   ENV_CHAIN_MAPPING,
-  LOCAL_CHAIN,
   MAINNET_CHAIN,
   getChainById,
   isSupportedChain,
@@ -123,17 +122,7 @@ export const WrongNetworkPopover = () => {
     );
   }
 
-  let errorMessage = error && <ErrorMessage>{error.message}</ErrorMessage>;
-  if (error && !IS_PROD && defaultChainForEnv.id === LOCAL_CHAIN.id) {
-    errorMessage = (
-      <ErrorMessage>
-        Error connecting to {LOCAL_CHAIN.name}. Please make sure you have{' '}
-        {LOCAL_CHAIN.name} added to your MetaMask Networks with RPC Url:
-        http://localhost:8545 and ChainId: {LOCAL_CHAIN.id}.
-      </ErrorMessage>
-    );
-  }
-
+  const errorMessage = error && <ErrorMessage>{error.message}</ErrorMessage>;
   return (
     <Popover
       isOpen={isOpen}

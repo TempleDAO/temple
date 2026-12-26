@@ -1,35 +1,17 @@
-import { ADDRESS_ZERO } from 'utils/bigNumber';
 import { Environment } from './types';
 
 const ENV_VARS = import.meta.env;
-const BALANCER_SUBGRAPH_API_KEY = ENV_VARS.VITE_BALANCER_SUBGRAPH_API_KEY;
 const ENABLE_SUBGRAPH_LOGS = ENV_VARS.VITE_ENABLE_SUBGRAPH_LOGS === 'true';
 const RPC_KEY = ENV_VARS.VITE_RPC_KEY;
 
 const env: Environment = {
-  alchemyId: 'XiIZxWykHU5AOFBwxKgxseXWN984Mp8F',
   rpcUrl: `https://ethereum-rpc.publicnode.com/${RPC_KEY}`,
-  backendUrl: 'https://backend.templedao.link',
   tradeTokenListUrl:
     'https://sf294otxgnbicood.public.blob.vercel-storage.com/prod-tokens-ycNgmUSdpPt1kIoael5y4t81s2jtZc.json',
   contracts: {
-    balancerVault: '0xBA12222222228d8Ba445958a75a0704d566BF2C8',
-    exitQueue: '0xC6d556C34a179a224AEBE42e77c6e76594148B97',
-    faith: '0x78F683247cb2121B4eBfbD04110760da42752a6B',
-    farmingWallet: '0x5C8898f8E0F9468D4A677887bC03EE2659321012',
-    frax: '0x853d955acef822db058eb8505911ed77f175b99e',
-    usdc: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-    usdt: '0xdac17f958d2ee523a2206206994597c13d831ec7',
     dai: '0x6b175474e89094c44da98b954eedeac495271d0f',
-    usds: '0xdC035D45d973E3EC169d2276DDab16f1e407384F',
-    weth: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
-    frax3CrvFarming: '0xd632f22692fac7611d2aa1c0d552930d43caed3b',
-    frax3CrvFarmingRewards: '0xB900EF131301B307dB5eFcbed9DBb50A3e209B2e',
-    lbpFactory: '0x0F3e0c4218b7b0108a3643cFe9D3ec0d4F57c54e',
     lockedOgTemple: '0x879B843868dA248B1F2F53b4f8CC6e17e7E8b949',
     ogTemple: '0x654590F810f01B51dc7B86915D4632977e49EA33',
-    olympus: '0x64aa3364f17a4d01c6f1751fd97c2bd3d7e7f1d5',
-    otcOffer: '0x687A4B0Ac18Ed3796D55E6A1d747bD75591a8bac',
     // Preserve the order of this array: array index == epoch number. Append only.
     teamPayments: [
       {
@@ -269,23 +251,10 @@ const env: Environment = {
         address: '0xE84cF57a8549Ebf3011B416CcEb0A45De81B05FC',
       },
     ],
-    temple: '0x470ebf5f030ed85fc1ed4c2d36b9dd02e77cf1b7',
-    templegold: '0x0E7B53dDe30754A94D4B10C9CdCaCA1C749ECd1b',
     templeStaking: '0x4D14b24EDb751221B3Ff08BBB8bd91D4b1c8bc77',
-    templeV2FraxPair: '0x6021444f1706f15465bEe85463BCc7d7cC17Fc03',
-    templeV2Router: '0x98257C876ACe5009e7B97843F8c71b3AE795c71E',
     tlc: '0xcbc0A8d5C7352Fe3625614ea343019e6d6b89031',
     treasuryReservesVault: '0xf359Bae7b6AD295724e798A3Ef6Fa5109919F399',
-    swap1InchRouter: '0x1111111254EEB25477B68fb85Ed929f73A960582',
-    treasuryIv: '0xae8a796bd9437Bd266664e8e9B8428B25A7D2477',
-    vaultOps: '0x65fE8BaBF7DA367b2B45cBD748F0490713f84828',
-    vaultProxy: '0x6f5bB7cC4F3D6628d0095545552757AB377FE15C',
     vaultEarlyExit: '0x24719d3AF60e1B622a29317d29E5Ce283617DeEC',
-    ramos: '0xDdF499e726Bfde29Ce035F6B355e55757F08B5EF',
-    ramosPoolHelper: '0xe32089bf9724aF09C026BeC36a7d8a81500cd58A',
-    templeDaiBalancerPool:
-      '0x8bd4a1e74a27182d23b98c10fd21d4fbb0ed4ba00002000000000000000004ed',
-    balancerHelpers: '0x5aDDCCa35b7A0D07C74063c48700C8590E87864E',
     strategies: {
       dsrBaseStrategy: '0x8b9e20D9970Af54fbaFe64049174e24d6DE0C412',
       ramosStrategy: '0xDA5CeF575eaEF14032C5006eb5cbEbE7eE0E347b',
@@ -296,138 +265,32 @@ const env: Environment = {
       daiSkyFarmBaseStrategy: '0x5d8e464fca8d327fad016ea8cf3424cb113c07a8',
       cosechaSegundaStrategy: '0x0cB92fEfae1806ed3047E3EB8F36bC963AC48637',
     },
-    daiCircuitBreaker: '0x02607d6bc3146bb3d3022e991ef54f545988fb7b',
-    templeCircuitBreaker: '0x0745D453A19DfEAd0e5fd350a231D878F5c71b8D',
-    spiceBazaar: {
-      templeGoldStaking: '0x64866d080CfEf0e45A3a64A558dA6eEAD7542657',
-      daiGoldAuction: '0x0bC14503c467CB675b6B30da05Dbed80C83d154e',
-      spiceAuctionFactory: '',
-    },
   },
   gas: {
-    swapFraxForTemple: 300000,
-    swapTempleForFrax: 300000,
-    widthrawBase: 180000,
-    widthrawPerEpoch: 15000,
     unstakeBase: 300000,
-    unstakePerEpoch: 16000,
-    restakeBase: 350000,
-    restakePerEpoch: 20000,
-    stake: 150000,
     claimOgTemple: 100000,
   },
-  infuraId: '4cd22916292d4fb6be156454978c326b',
-  intervals: {
-    ascendData: 30_000,
-    ascendQuote: 10_000,
-  },
   tokens: {
-    tgld: {
-      name: 'Temple Gold',
-      address: '0x0E7B53dDe30754A94D4B10C9CdCaCA1C749ECd1b',
-      decimals: 18,
-      symbol: 'TGLD',
-    },
-    frax: {
-      name: 'Frax',
-      address: '0x853d955acef822db058eb8505911ed77f175b99e',
-      decimals: 18,
-    },
-    temple: {
-      name: 'Temple',
-      address: '0x470ebf5f030ed85fc1ed4c2d36b9dd02e77cf1b7',
-      decimals: 18,
-    },
-    ogTemple: {
-      name: 'OGTemple',
-      address: '0x654590f810f01b51dc7b86915d4632977e49ea33',
-      decimals: 18,
-    },
-    ohm: {
-      name: 'Olympus',
-      address: '0x64aa3364f17a4d01c6f1751fd97c2bd3d7e7f1d5',
-      decimals: 9,
-    },
-    eth: {
-      name: 'ETH',
-      address: ADDRESS_ZERO,
-      decimals: 18,
-    },
-    weth: {
-      name: 'WETH',
-      address: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
-      decimals: 18,
-    },
-    usdc: {
-      name: 'USDC',
-      address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-      decimals: 6,
-    },
-    usdt: {
-      name: 'USDT',
-      address: '0xdac17f958d2ee523a2206206994597c13d831ec7',
-      decimals: 6,
-    },
-    dai: {
-      name: 'DAI',
-      address: '0x6b175474e89094c44da98b954eedeac495271d0f',
-      decimals: 18,
-    },
-    usds: {
-      name: 'USDS',
-      address: '0xdC035D45d973E3EC169d2276DDab16f1e407384F',
-      decimals: 18,
-    },
+    tgld: { decimals: 18 },
+    temple: { decimals: 18 },
+    dai: { decimals: 18 },
   },
-  network: 1,
   etherscan: 'https://etherscan.io',
   subgraph: {
     protocolMetrics:
       'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/temple-metrics/prod/gn',
-    protocolMetricsArbitrum:
-      'https://api.studio.thegraph.com/query/76011/temple-metrics-arbitrum/version/latest',
-    balancerV2: `https://gateway.thegraph.com/api/${BALANCER_SUBGRAPH_API_KEY}/subgraphs/id/C4ayEZP2yTXRAB8vSaTrgN4m9anTe9Mdm2ViyiAuV9TV`,
-    ramos:
-      'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/temple-ramos/prod/gn',
     templeV2:
       'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/temple-v2-mainnet/prod/gn',
     templeV2Balances:
       'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/temple-v2-balances/prod/gn',
     spiceBazaar: {
       eth: 'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-mainnet/prod/gn',
-      bera: '',
     },
-  },
-  featureFlags: {
-    enableAscend: false,
   },
   posthog: {
     token: 'phc_pa9tsK76qoRqgsvMh9rDLtBKbOaawlwvJTLkcNDtxab',
     api_host: 'https://app.posthog.com',
   },
-  templeMultisig: '0xe2Bb722DA825eBfFa1E368De244bdF08ed68B5c4',
-  safes: [
-    // {
-    //   name: 'Ethereum Mainnet Treasury',
-    //   address: '0xb1BD5762fAf7D6F86f965a3fF324BD81bB746d00',
-    // },
-    // {
-    //   name: 'DAO Runway',
-    //   address: '0x4D6175d58C5AceEf30F546C0d5A557efFa53A950',
-    // },
-    // {
-    //   name: 'OLB:',
-    //   address: '0x5C8898f8E0F9468D4A677887bC03EE2659321012',
-    // },
-    // {
-    //   name: 'Temple Executors',
-    //   address: '0x94b62A27a2f23CBdc0220826a8452fB5055cF273',
-    // },
-    // {
-    //   name: 'Temple Rescuers',
-    //   address: '0x9f90430179D9b67341BFa50559bc7B8E35629f1b',
-    // },
-  ],
   enableSubgraphLogs: ENABLE_SUBGRAPH_LOGS,
 };
 

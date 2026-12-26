@@ -254,7 +254,7 @@ const TxnHistoryTable = (props: Props) => {
     tableHeaders,
   });
 
-  const isLoading = availableRows.isLoading || txHistory.isLoading;
+  const isLoading = availableRows.isPending || txHistory.isPending;
   const isRefetching = availableRows.isRefetching || txHistory.isRefetching;
 
   // Fetch strategies tx data

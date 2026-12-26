@@ -7,13 +7,12 @@ if (ENABLE_API_LOGS) {
   console.log('--------------------------------');
 }
 
-// log an async request, along with it's response
+// log an async request
 export async function logged<T>(
   p: Promise<T>,
   params: {
     label: string;
     req?: unknown[];
-    resp?(t: T): unknown;
   }
 ): Promise<T> {
   if (ENABLE_API_LOGS) {
@@ -22,8 +21,7 @@ export async function logged<T>(
   }
   const t = await p;
   if (ENABLE_API_LOGS) {
-    const resp = params.resp && params.resp(t);
-    console.log('api-response', params.label, params.req, resp);
+    console.log('api-response', params.label, params.req);
     console.log('--------------------------------');
   }
   return t;
