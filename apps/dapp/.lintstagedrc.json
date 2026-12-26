@@ -1,7 +1,9 @@
 {
   "*.{js,ts,tsx}": [
     "oxlint --deny-warnings --report-unused-disable-directives --no-error-on-unmatched-pattern --fix",
-    "prettier --write"
+    "oxfmt --no-error-on-unmatched-pattern"
   ],
-  "*.{html,css}": ["prettier --write"]
+  "*.{html,css,json,yaml,webmanifest}": [
+    "oxfmt --no-error-on-unmatched-pattern"
+  ]
 }
