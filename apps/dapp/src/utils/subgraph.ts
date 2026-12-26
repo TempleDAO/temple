@@ -842,11 +842,12 @@ export const cachedSubgraphQuery = <T>(
   query: SubGraphQuery<T>
 ): Promise<T> =>
   subgraphCache.query({
-    // the request holds the arguments, such as the wallet; the label does not
-    queryKey: [subgraphUrl, query.label, query.request],
+    queryKey: [subgraphUrl, query.request],
     queryFn: () => subgraphQuery(subgraphUrl, query),
     staleTime: TTL_IN_SECONDS * 1000,
     gcTime: TTL_IN_SECONDS * 1000,
+    // this client is never mounted, so a read paused offline would never resume
+    networkMode: 'always',
   });
 
 /** Call after a transaction, so the next reads don't reuse older results. */

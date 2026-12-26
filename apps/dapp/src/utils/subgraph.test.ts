@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cachedSubgraphQuery, clearSubgraphCache, user } from './subgraph';
 
@@ -16,6 +17,7 @@ describe('cachedSubgraphQuery', () => {
     );
   });
   afterEach(() => {
+    onlineManager.setOnline(true);
     clearSubgraphCache();
     fetchMock.mockReset();
     vi.unstubAllGlobals();
@@ -54,5 +56,14 @@ describe('cachedSubgraphQuery', () => {
     await expect(pending).resolves.toEqual({ user: null });
     await expect(next).resolves.toEqual({ user: null });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails offline and reads again once back online', async () => {
+    onlineManager.setOnline(false);
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(read('0x1')).rejects.toThrow('Failed to fetch');
+
+    onlineManager.setOnline(true);
+    await expect(read('0x1')).resolves.toEqual({ user: null });
   });
 });
