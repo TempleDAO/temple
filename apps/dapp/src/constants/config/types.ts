@@ -1,4 +1,5 @@
 import { Contract, providers, Signer } from 'ethers';
+import type { Chain as ViemChain } from 'viem';
 import {
   DaiGoldAuction,
   LockedOGTemple,
@@ -17,6 +18,7 @@ export type ContractAddress = string;
 
 export type Chain = {
   id: number;
+  viem: ViemChain;
   rpcUrl: string;
   explorer: {
     contractUrl: (address: string) => string;

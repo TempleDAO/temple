@@ -1,3 +1,4 @@
+import { mainnet } from 'viem/chains';
 import { AppConfig, Chain, ContractConfig, TokenConfig } from './types';
 import {
   DaiGoldAuction,
@@ -33,7 +34,8 @@ const ETH_SPICE_BAZAAR_SUBGRAPH_URL =
 
 // chain config
 const ETH_MAINNET: Chain = {
-  id: 1,
+  id: mainnet.id,
+  viem: mainnet,
   rpcUrl: 'https://ethereum-rpc.publicnode.com',
   explorer: {
     contractUrl: (address: string) => `https://etherscan.io/address/${address}`,

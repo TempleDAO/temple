@@ -1,3 +1,4 @@
+import { sepolia } from 'viem/chains';
 import {
   DaiGoldAuction,
   DaiGoldAuction__factory,
@@ -32,7 +33,8 @@ const ETH_SEPOLIA_SPICE_BAZAAR_SUBGRAPH_URL =
   'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-sepolia/test/gn';
 
 const ETH_SEPOLIA: Chain = {
-  id: 11155111,
+  id: sepolia.id,
+  viem: sepolia,
   rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com',
   explorer: {
     contractUrl: (address: string) =>

@@ -49,6 +49,7 @@
     "styled-components": "^5.3.3",
     "tippy.js": "^6.3.7",
     "util": "^0.12.4",
+    "viem": "^2.58.14",
     "zod": "^3.19.1"
   },
   "devDependencies": {
