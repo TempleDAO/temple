@@ -4,6 +4,7 @@
 ### Requirements
 * node 
 * yarn
+* pnpm (for apps/dapp; version pinned in its package.json)
 * Docker
 
 This repository uses `.nvmrc` to dictate the version of node required to compile and run the project. This will allow you to use `nvm` followed by either `nvm use` or `nvm install` to automatically set the right version of node in that terminal session.
@@ -83,13 +84,17 @@ The Dapp uses [Vite](https://vitejs.dev/) but we've created some convenience met
 # Enter the correct dir
 cd apps/dapp
 
+# Install the dependencies, then generate the contract types and set up the git hooks
+pnpm install
+pnpm run prepare
+
 # Run the dapp in dev mode
-yarn dev
+pnpm dev
 
 # Alternatively, you can compile the dapp and run in 'production' mode locally
-yarn build
+pnpm build
 
-yarn serve
+pnpm serve
 ```
 
 ## Vercel
