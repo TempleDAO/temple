@@ -13,8 +13,9 @@ Stage runs on Sepolia. Its addresses are in `src/constants/env/preview.tsx` and
 Run it twice: once with an ordinary wallet, and once with a Safe that needs two
 or more signers, connected through WalletConnect. The wallet needs Sepolia ETH
 and the test tokens. An approval or terms signature from an earlier run is not
-asked for again, so first set the wallet's DAI allowance for the line of credit
-to 0 and clear the site's local storage.
+asked for again. So before each run, set the wallet's DAI allowance for the line
+of credit to 0, along with any allowance left by a rejected action, and clear the
+site's local storage.
 
 For each action, check three things:
 

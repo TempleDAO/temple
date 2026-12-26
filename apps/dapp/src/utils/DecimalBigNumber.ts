@@ -108,9 +108,10 @@ export class DecimalBigNumber {
 
     const roundup = remainder.gte(5);
     if (roundup) {
-      truncatedResult = truncatedResult.isNegative()
-        ? truncatedResult.sub(1)
-        : truncatedResult.add(1);
+      truncatedResult =
+        numerator.isNegative() !== denominator.isNegative()
+          ? truncatedResult.sub(1)
+          : truncatedResult.add(1);
     }
 
     return new DecimalBigNumber(truncatedResult, divisor);
@@ -148,7 +149,7 @@ export class DecimalBigNumber {
       .mod(this.divisor)
       .gte(this.divisor.div(2));
     if (roundup) {
-      result = result.isNegative() ? result.sub(1) : result.add(1);
+      result = this.value.isNegative() ? result.sub(1) : result.add(1);
     }
 
     return result;
