@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
+import type { DepositStep } from '../data/source';
 import type { Amount, Auction, Phase } from '../data/types';
 import {
   fillPct,
@@ -317,12 +318,23 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const flagged = useIsFlagged(a);
   const wait = useComplianceWait(a);
   const ok = valid && isPositive(typed) && !over && !below && !flagged && !wait;
-  // the deposit in flight: a click while it runs waits on it instead of
-  // sending another, even after the terms modal was closed mid-signing
   const controller = useRef<AbortController>();
-  const [step, setStep] = useState<'checking' | 'approval' | 'deposit'>();
+  const [step, setStep] = useState<'checking' | DepositStep>();
+  // Stopped waiting for a Safe to execute a deposit. A later deposit that
+  // completes clears it: a Safe executes in order, so this one is settled too.
+  const [stopped, setStopped] = useState(false);
+  const stop = () => {
+    controller.current?.abort();
+    setStep('checking');
+    if (step !== 'deposit') return;
+    // the proposal is still live: a second click mustn't add another
+    setText('');
+    setStopped(true);
+  };
   // DepositCard is keyed by account and auction, and leaves on phase change.
   useLayoutEffect(() => () => controller.current?.abort(), []);
+  // the deposit in flight: a click while it runs waits on it instead of
+  // sending another, even after the terms modal was closed mid-signing
   const inflight = useRef<Promise<void>>();
   const send = () => {
     if (!inflight.current)
@@ -334,6 +346,7 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
           await deposit(a, clean, { signal: abort.signal, onStep: setStep })
         ) {
           setText('');
+          setStopped(false);
           setDone(`Deposited ${fmtTyped(clean)} ${a.bidToken}.`);
         }
       })().finally(() => {
@@ -419,22 +432,32 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
       >
         Deposit
       </TxBtn>
-      {step === 'approval' && (
+      {step && step !== 'checking' && (
         <Note role="status">
-          Waiting for your Safe to execute the {a.bidToken} approval. Keep this
-          page open, then confirm the deposit in your wallet. If you stop or
-          leave, the Safe proposal stays in place.{' '}
-          <TextButton type="button" onClick={() => controller.current?.abort()}>
-            Stop waiting
-          </TextButton>
+          {step === 'approval'
+            ? `Waiting for your Safe to execute the ${a.bidToken} approval. Keep this page open, then confirm the deposit in your wallet.`
+            : step === 'confirm'
+            ? 'Confirm the deposit in your wallet.'
+            : step === 'deposit'
+            ? 'Waiting for your Safe to execute the deposit.'
+            : 'Deposited. Updating your deposit…'}
+          {(step === 'approval' || step === 'deposit') && (
+            <>
+              {' '}
+              If you stop or leave, the Safe proposal stays in place.{' '}
+              <TextButton type="button" onClick={stop}>
+                Stop waiting
+              </TextButton>
+            </>
+          )}
         </Note>
       )}
-      {step === 'deposit' && (
+      {stopped && (
         <Note role="status">
-          Waiting for your Safe to execute the deposit. If you stop or leave,
-          the Safe proposal stays in place.{' '}
-          <TextButton type="button" onClick={() => controller.current?.abort()}>
-            Stop waiting
+          You stopped waiting for a deposit. Check your Safe before you deposit
+          again.{' '}
+          <TextButton type="button" onClick={() => setStopped(false)}>
+            Dismiss
           </TextButton>
         </Note>
       )}

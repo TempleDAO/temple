@@ -25,8 +25,9 @@ import {
   TempleGoldStaking,
   TempleGoldStaking__factory,
 } from 'types/typechain';
-import { waitForSafeExecution } from './safeTx';
-import { estimateAndMine } from 'utils/ethers';
+import { sleep, waitForSafeExecution } from './safeTx';
+import { estimateAndMine, isRevert } from 'utils/ethers';
+import { getSafeThreshold } from 'utils/spiceBazaarTos';
 import { DecimalBigNumber, minDBN } from 'utils/DecimalBigNumber';
 import {
   fromUnits,
@@ -43,7 +44,12 @@ import {
   RawPosition,
   RawWish,
 } from './indexer';
-import { GranaryDataSource, GranaryError, GranaryErrorCode } from './source';
+import {
+  DepositFlow,
+  GranaryDataSource,
+  GranaryError,
+  GranaryErrorCode,
+} from './source';
 import type {
   Amount,
   Auction,
@@ -74,6 +80,8 @@ export type GranaryWallet = {
     amount: BigNumber,
     signer: Signer
   ) => Promise<void>;
+  // a write is waiting for the account's Safe to execute it
+  onSafeWait: (safeTxOrTxHash: string) => void;
 };
 
 export type LiveSourceDeps = {
@@ -115,7 +123,6 @@ const fromDecimal = (text: string, decimals: number) => {
 const toDate = (secs: BigNumber | number | string) =>
   new Date(Number(secs) * 1000);
 const optDate = (secs: string) => (secs === '0' ? undefined : toDate(secs));
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const parseAmount = (amount: string, decimals: number) => {
   let v: BigNumber;
@@ -176,19 +183,6 @@ const findRevertData = (err: unknown, depth = 0): string | undefined => {
     }
   }
   return undefined;
-};
-
-// ethers reports any failed call as CALL_EXCEPTION, timeouts and server
-// errors too, so check the node's own message for a revert
-const isRevert = (err: unknown) => {
-  const e = err as {
-    code?: string;
-    error?: { message?: string; error?: { message?: string } };
-  };
-  const inner = e.error
-    ? `${e.error.message ?? ''} ${e.error.error?.message ?? ''}`
-    : 'revert';
-  return e.code === 'CALL_EXCEPTION' && /revert/i.test(inner);
 };
 
 const toGranaryError = (err: unknown): unknown => {
@@ -457,38 +451,28 @@ export const createLiveSource = ({
 
   /* ----- wallet ----- */
 
-  // A failed read throws, so a Safe can't take another wallet's path: only no
-  // code, or a contract without getThreshold, is not a Safe.
-  const isSafe = async (account: string) => {
-    if ((await provider.getCode(account)) === '0x') return false;
-    try {
-      await new Contract(
-        account,
-        ['function getThreshold() view returns (uint256)'],
-        provider
-      ).getThreshold();
-      return true;
-    } catch (err) {
-      if (isRevert(err)) return false;
-      throw err;
-    }
-  };
+  const isSafe = async (account: string) =>
+    (await getSafeThreshold(account, provider)) !== undefined;
 
   const send = async (
     build: (signer: Signer) => Promise<PopulatedTransaction>,
     {
       indexed = true,
-      safe,
+      signal,
+      onSafeWait,
     }: {
       indexed?: boolean;
-      // for a Safe: whether the account is one, if already known; what stops
-      // the wait for its owners, and hears when it starts
-      safe?: { known?: boolean; signal?: AbortSignal; onWait?: () => void };
+      // stops a Safe's wait
+      signal?: AbortSignal;
+      // for a caller that shows a Safe's wait itself; without one, the wallet
+      // shows a notification
+      onSafeWait?: () => void;
     } = {}
   ): Promise<TxReceipt> => {
-    let tx, signer, account;
+    let tx, wallet, signer, account;
     try {
-      signer = await getWallet().getSigner();
+      wallet = getWallet();
+      signer = await wallet.getSigner();
       // any approval happens here, so its replacement can't pass as this write
       tx = await build(signer);
       account = await signer.getAddress();
@@ -501,18 +485,25 @@ export const createLiveSource = ({
       // forever: send it once, then wait for the owners to execute it
       if (
         signer instanceof providers.JsonRpcSigner &&
-        (safe?.known ?? (await isSafe(account)))
+        (await isSafe(account))
       ) {
-        const hash = await signer.sendUncheckedTransaction({
+        // The estimate only catches a revert before proposing. Sent as gas, it
+        // becomes safeTxGas, and a Safe then mines a failed call as a success.
+        await signer.estimateGas(tx);
+        signal?.throwIfAborted();
+        const safeTxOrTxHash = await signer.sendUncheckedTransaction({
           ...tx,
           from: account,
+          gasLimit: 0,
         });
-        safe?.onWait?.();
+        if (onSafeWait) onSafeWait();
+        else wallet.onSafeWait(safeTxOrTxHash);
         receipt = await waitForSafeExecution(
           account,
-          hash,
+          safeTxOrTxHash,
+          config.chainId,
           provider,
-          safe?.signal
+          signal
         );
       } else receipt = await estimateAndMine(signer, tx);
     } catch (err) {
@@ -533,6 +524,65 @@ export const createLiveSource = ({
     }
     if (indexed) await waitForIndexed(receipt.blockNumber);
     return { hash: receipt.transactionHash, blockNumber: receipt.blockNumber };
+  };
+
+  // Sends a write that spends `amount` of a token, once mined without waiting
+  // for the indexer. A Safe approves in a proposal of its own, executed before
+  // the write is asked for; any other wallet approves inside the write's send.
+  const sendSpending = async (
+    account: string,
+    token: { symbol: Token; address: string },
+    spender: string,
+    amount: BigNumber,
+    build: (signer: Signer) => Promise<PopulatedTransaction>,
+    { signal, onStep }: Partial<DepositFlow> = {}
+  ) => {
+    const checkSigner = async (signer: Signer) => {
+      const [address, chain] = await Promise.all([
+        signer.getAddress(),
+        signer.getChainId(),
+      ]);
+      signal?.throwIfAborted();
+      if (address.toLowerCase() !== account.toLowerCase())
+        throw new Error('Wallet changed. Start again.');
+      if (chain !== config.chainId) throw new GranaryError('WrongNetwork');
+    };
+    const waitAs = (step: 'approval' | 'deposit') =>
+      onStep && (() => onStep(step));
+    signal?.throwIfAborted();
+    const safe = await isSafe(account);
+    if (safe) {
+      const erc20 = ERC20__factory.connect(token.address, provider);
+      if ((await erc20.allowance(account, spender)).lt(amount))
+        await send(
+          async (signer) => {
+            await checkSigner(signer);
+            return erc20
+              .connect(signer)
+              .populateTransaction.approve(spender, amount);
+          },
+          { indexed: false, signal, onSafeWait: waitAs('approval') }
+        );
+    }
+    return send(
+      async (signer) => {
+        await checkSigner(signer);
+        if (safe) onStep?.('confirm');
+        else {
+          await getWallet().ensureAllowance(
+            token.symbol,
+            token.address,
+            spender,
+            amount,
+            signer
+          );
+          // the wallet can change while the approval mines
+          await checkSigner(signer);
+        }
+        return build(signer);
+      },
+      { indexed: false, signal, onSafeWait: waitAs('deposit') }
+    );
   };
 
   /* ----- staking ----- */
@@ -565,6 +615,12 @@ export const createLiveSource = ({
     }
     return stakingToken;
   };
+
+  // a Safe's stake that hasn't asked the wallet to stake yet
+  let unsentStake: AbortController | undefined;
+  // stakes are numbered as they start: their Safe checks can end out of order
+  let stakesStarted = 0;
+  let latestSafeStake = 0;
 
   // Wishes made this session, for the "new" chip.
   const madeThisSession = new Set<string>();
@@ -826,50 +882,18 @@ export const createLiveSource = ({
     async deposit(account, a, amount, flow) {
       const { bid } = await termsOf(a);
       const v = parseAmount(amount, bid.decimals);
-      const { signal, onStep } = flow;
-      const checkSigner = async (signer: Signer) => {
-        const [address, chain] = await Promise.all([
-          signer.getAddress(),
-          signer.getChainId(),
-        ]);
-        signal.throwIfAborted();
-        if (address.toLowerCase() !== account.toLowerCase())
-          throw new Error('Wallet changed. Start the deposit again.');
-        if (chain !== config.chainId) throw new GranaryError('WrongNetwork');
-      };
-      signal.throwIfAborted();
-      // a Safe approves in a proposal of its own, executed before the deposit
-      // is asked for; any other wallet approves inside the deposit's send
-      const safe = await isSafe(account);
-      if (safe) {
-        const token = ERC20__factory.connect(bid.address, provider);
-        if ((await token.allowance(account, a.id)).lt(v))
-          await send(
-            async (signer) => {
-              await checkSigner(signer);
-              return token.connect(signer).populateTransaction.approve(a.id, v);
-            },
-            {
-              indexed: false,
-              safe: { known: true, signal, onWait: () => onStep('approval') },
-            }
-          );
-      }
-      return send(
-        async (signer) => {
-          await checkSigner(signer);
-          if (!safe)
-            await getWallet().ensureAllowance(
-              bid.symbol,
-              bid.address,
-              a.id,
-              v,
-              signer
-            );
-          return auctionAt(a.id).connect(signer).populateTransaction.deposit(v);
-        },
-        { safe: { known: safe, signal, onWait: () => onStep('deposit') } }
+      const receipt = await sendSpending(
+        account,
+        bid,
+        a.id,
+        v,
+        (signer) =>
+          auctionAt(a.id).connect(signer).populateTransaction.deposit(v),
+        flow
       );
+      flow.onStep('updating');
+      await waitForIndexed(receipt.blockNumber);
+      return receipt;
     },
 
     async withdrawDeposit(account, a, amount) {
@@ -934,21 +958,33 @@ export const createLiveSource = ({
     },
 
     async stake(account, amount) {
+      const order = ++stakesStarted;
       const s = stakingContract();
       const v = parseAmount(amount, 18);
       const temple = await stakingTokenAddress();
-      return send(
-        async (signer) => {
-          await getWallet().ensureAllowance(
-            'TEMPLE',
-            temple,
-            s.address,
-            v,
-            signer
-          );
+      // A Safe's approval can wait for days, past leaving the page: a new stake
+      // takes over from one still waiting, so the wallet is asked to stake once.
+      let abort: AbortController | undefined;
+      if (await isSafe(account)) {
+        abort = new AbortController();
+        if (order < latestSafeStake) abort.abort();
+        else {
+          latestSafeStake = order;
+          unsentStake?.abort();
+          unsentStake = abort;
+        }
+      }
+      return sendSpending(
+        account,
+        { symbol: 'TEMPLE', address: temple },
+        s.address,
+        v,
+        (signer) => {
+          // about to ask for this stake: a later one mustn't stop its wait
+          if (unsentStake === abort) unsentStake = undefined;
           return s.connect(signer).populateTransaction.stake(v);
         },
-        { indexed: false }
+        { signal: abort?.signal }
       );
     },
 

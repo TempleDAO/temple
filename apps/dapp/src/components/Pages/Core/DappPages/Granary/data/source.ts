@@ -12,15 +12,19 @@ import type {
   WishToken,
 } from './types';
 
+// A deposit's progress. 'approval' and 'deposit': waiting for a Safe to execute
+// it, which the signal stops. 'confirm': a Safe's wallet is asked for the
+// deposit. 'updating': mined, waiting for the indexer.
+export type DepositStep = 'approval' | 'confirm' | 'deposit' | 'updating';
+export interface DepositFlow {
+  signal: AbortSignal;
+  onStep: (step: DepositStep) => void;
+}
+
 // Everything GranaryProvider reads and writes goes through this interface.
 // liveSource.ts implements it: auctions, pairs, positions and wishes from the
 // Granary indexer; balances, claims, staking and compliance from the contracts
 // in getAppConfig().granary.
-export interface DepositFlow {
-  signal: AbortSignal;
-  onStep: (step: 'approval' | 'deposit') => void;
-}
-
 export interface GranaryDataSource {
   /* ---------- indexer reads, pinned to one block ---------- */
   getAuctions(): Promise<Auction[]>;
@@ -68,7 +72,8 @@ export interface GranaryDataSource {
   revokeWish(account: string, wish: Wish): Promise<TxReceipt>;
 
   /* ---------- staking writes: resolve once mined (not indexed) ---------- */
-  // TempleGoldStaking.stake(amount), after ensuring the TEMPLE allowance
+  // TempleGoldStaking.stake(amount), after ensuring the TEMPLE allowance.
+  // With a Safe, a new stake aborts an earlier one still waiting for its approval
   stake(account: string, amount: string): Promise<TxReceipt>;
   // TempleGoldStaking.withdraw(amount, claimRewards)
   unstake(
