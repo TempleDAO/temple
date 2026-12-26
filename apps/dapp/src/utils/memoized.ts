@@ -1,55 +1,7 @@
 import { VMap } from './vmap';
 
-export interface MemoizedAsyncValue<T> {
-  get(): Promise<T>;
-  clear(): void;
-}
-
-type MemoizedAsyncValueState<T> =
-  | { state: 'empty' }
-  | { state: 'loading'; promise: Promise<T> }
-  | { state: 'ready'; value: T };
-
-export function createMemoizedAsyncValue<T>(
-  loadfn: () => Promise<T>
-): MemoizedAsyncValue<T> {
-  let cvalue: MemoizedAsyncValueState<T> = { state: 'empty' };
-
-  async function get(): Promise<T> {
-    async function doLoad() {
-      const value = await loadfn();
-      cvalue = { state: 'ready', value };
-      return value;
-    }
-
-    switch (cvalue.state) {
-      case 'empty': {
-        const promise = doLoad();
-        cvalue = { state: 'loading', promise };
-        return promise;
-      }
-      case 'loading':
-        return cvalue.promise;
-      case 'ready':
-        return cvalue.value;
-    }
-  }
-
-  function clear() {
-    cvalue = { state: 'empty' };
-  }
-
-  return { get, clear };
-}
-
-export function memoizedAsyncValue<T>(v: T): MemoizedAsyncValue<T> {
-  return createMemoizedAsyncValue(async () => v);
-}
-
 export interface MemoizedAsyncMap<K, V> {
   get(key: K): Promise<V>;
-  bulkGet(keys: K[]): Promise<VMap<K, V>>;
-  clear(): void;
 }
 
 type MemoizedAsyncMapState<T> =
@@ -84,18 +36,5 @@ export function createMemoizedAsyncMap<K, V>(
     }
   }
 
-  async function bulkGet(keys: K[]): Promise<VMap<K, V>> {
-    const values = await Promise.all(keys.map((k) => get(k)));
-    const result: VMap<K, V> = new VMap(keyfn);
-    for (let i = 0; i < keys.length; i++) {
-      result.put(keys[i], values[i]);
-    }
-    return result;
-  }
-
-  function clear() {
-    map.clear();
-  }
-
-  return { get, bulkGet, clear };
+  return { get };
 }

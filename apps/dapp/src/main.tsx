@@ -22,14 +22,10 @@ import { Web3OnboardInitProvider } from 'components/Web3OnboardInitProvider';
 import { ApiManagerProvider } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/newenv';
 
-// new env configuration
-// add to constants/newenv
 const APP_CONFIG = getAppConfig();
 
 // Separate Chunks
 const TeamPayments = React.lazy(() => import('components/Pages/TeamPayments'));
-const RamosAdmin = React.lazy(() => import('components/Pages/Ramos/admin'));
-const SafeAdmin = React.lazy(() => import('components/Pages/Safe/admin'));
 
 const LoaderWrapper = styled.div`
   display: flex;
@@ -85,14 +81,6 @@ root.render(
                     path="team-payments"
                     element={<LazyPage component={TeamPayments} />}
                   />
-                  <Route
-                    path="ramos"
-                    element={<LazyPage component={RamosAdmin} />}
-                  />
-                  <Route
-                    path="safe"
-                    element={<LazyPage component={SafeAdmin} />}
-                  />
                 </Route>
                 <Route
                   path="/dapp"
@@ -118,7 +106,7 @@ root.render(
                     path="spice/*"
                     element={<Navigate replace to="/dapp/granary" />}
                   />
-                  {/* Temple Granary: Temple Gold auctions and the wishing well. Replaces Spice Bazaar Bid/Spend at switch-over. */}
+                  {/* Temple Granary: Temple Gold auctions and the wishing well. */}
                   <Route path="granary" element={<Granary.GranaryLayout />}>
                     <Route index element={<Granary.Splash />} />
                     <Route path="earn" element={<Granary.Earn />} />

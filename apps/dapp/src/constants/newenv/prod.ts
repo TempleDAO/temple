@@ -1,4 +1,3 @@
-import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { AppConfig, Chain, ContractConfig, TokenConfig } from './types';
 import {
   DaiGoldAuction,
@@ -31,61 +30,16 @@ const ETH_SPICE_BAZAAR_SUBGRAPH_URL =
 
 // chain config
 const ETH_MAINNET: Chain = {
-  name: 'Ethereum Mainnet',
   id: 1,
   rpcUrl: `https://ethereum-rpc.publicnode.com/${RPC_KEY}`,
-  walletRpcUrl: `https://ethereum-rpc.publicnode.com/${RPC_KEY}`,
-  nativeCurrency: {
-    name: 'ETH',
-    symbol: 'ETH',
-    decimals: 18,
-  },
   explorer: {
-    transactionUrl: (hash: string) => `https://etherscan.io/tx/${hash}`,
-    tokenUrl: (hash: string) => `https://etherscan.io/token/${hash}`,
-    contractUrl: (address: string, params: any) =>
-      `https://etherscan.io/address/${address}` +
-      (params.writeContractMethod
-        ? `#writeContract#${params.writeContractMethod}`
-        : ''),
+    contractUrl: (address: string) => `https://etherscan.io/address/${address}`,
   },
-  layer0EndpointId: 30101,
-};
-
-// TODO: Verify correctness
-const BERACHAIN_MAINNET: Chain = {
-  name: 'Berachain',
-  id: 80069,
-  rpcUrl: 'https://berachain-rpc.publicnode.com',
-  walletRpcUrl: 'https://berachain-rpc.publicnode.com',
-  nativeCurrency: {
-    name: 'BERA',
-    symbol: 'BERA',
-    decimals: 18,
-  },
-  explorer: {
-    transactionUrl: (hash: string) => `https://berachain.com/tx/${hash}`,
-    tokenUrl: (hash: string) => `https://berachain.com/token/${hash}`,
-    contractUrl: (address: string, params: any) =>
-      `https://berachain.com/address/${address}` +
-      (params.writeContractMethod
-        ? `#writeContract#${params.writeContractMethod}`
-        : ''),
-  },
-  layer0EndpointId: 30362,
 };
 
 ////////////////////////////////////////////////////////////
 // TOKENS
 ////////////////////////////////////////////////////////////
-
-const SPICE_TOKEN_ON_ETH_MAINNET: TokenConfig = {
-  chainId: ETH_MAINNET.id,
-  name: 'SPICE',
-  address: '0xBD61837DD6261580B2F0aC41B544AC67BedA4361',
-  decimals: 18,
-  symbol: 'SPICE',
-};
 
 const ENA_TOKEN_ON_ETH_MAINNET: TokenConfig = {
   chainId: ETH_MAINNET.id,
@@ -111,14 +65,6 @@ const TGLD_TOKEN_ON_ETH_MAINNET: TokenConfig = {
   symbol: 'TGLD',
 };
 
-const PLACEHOLDER_NULL_ADDRESS_TOKEN: TokenConfig = {
-  chainId: ETH_MAINNET.id,
-  name: 'PLACEHOLDER',
-  address: '0x0000000000000000000000000000000000000000',
-  decimals: 18,
-  symbol: 'PLACEHOLDER',
-};
-
 const OG_TEMPLE_TOKEN_ON_ETH_MAINNET: TokenConfig = {
   chainId: ETH_MAINNET.id,
   name: 'OG Temple',
@@ -126,14 +72,6 @@ const OG_TEMPLE_TOKEN_ON_ETH_MAINNET: TokenConfig = {
   decimals: 18,
   symbol: 'OGTEMPLE',
 };
-
-// const GMX_TOKEN_ON_ARBITRUM_MAINNET: TokenConfig<GMXToken> = {
-//   chainId: ARB_MAINNET.id,
-//   name: "GMX",
-//   address: "0xfc5A1A6EB076a2C7aD06eD22C90d7E710E35ad0a",
-//   decimals: 18,
-//   symbol: "GMX",
-// };
 
 const FRAX_TOKEN_ON_ETH_MAINNET: TokenConfig = {
   chainId: ETH_MAINNET.id,
@@ -221,12 +159,6 @@ const TEMPLE_GOLD_ON_ETH_MAINNET: ContractConfig<TempleGold> = {
   contractFactory: TempleGold__factory,
 };
 
-const PLACEHOLDER_NULL_ADDRESS_TOKEN_CONTRACT: ContractConfig<TempleGold> = {
-  chainId: ETH_MAINNET.id,
-  address: '0x0000000000000000000000000000000000000000',
-  contractFactory: TempleGold__factory,
-};
-
 const TLC_ON_ETH_MAINNET: ContractConfig<TempleLineOfCredit> = {
   chainId: ETH_MAINNET.id,
   address: '0xcbc0A8d5C7352Fe3625614ea343019e6d6b89031',
@@ -253,12 +185,6 @@ const TEMPLECIRCUITBREAKER_ON_ETH_MAINNET: ContractConfig<TempleCircuitBreakerAl
     contractFactory: TempleCircuitBreakerAllUsersPerPeriod__factory,
   };
 
-const TGLD_SPICE_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
-  chainId: ETH_MAINNET.id,
-  address: '0x49DabEC17025C2D06ac2Ad99Ab8369C902c4b2Ec',
-  contractFactory: SpiceAuction__factory,
-};
-
 const TGLD_S_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
   chainId: ETH_MAINNET.id,
   address: '0x9c6badfda8854135d316344f196487583f0974c7',
@@ -268,6 +194,13 @@ const TGLD_S_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
 const TGLD_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
   chainId: ETH_MAINNET.id,
   address: '0x644c3e00c3062EDCB2f92BF51e935C5ead17213d',
+  contractFactory: SpiceAuction__factory,
+};
+
+// The first ENA auction, from December 2025. Bidders still have ENA to claim.
+const TGLD_ENA_FIRST_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
+  chainId: ETH_MAINNET.id,
+  address: '0xa68e1a9a93223f812191f35d102a4b2fb16b60f4',
   contractFactory: SpiceAuction__factory,
 };
 
@@ -296,7 +229,7 @@ const GRANARY_SUBGRAPH_URL_ON_ETH_MAINNET =
   'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-mainnet/prod06/gn';
 
 const prodEnv: AppConfig = {
-  chains: [ETH_MAINNET, BERACHAIN_MAINNET],
+  chains: [ETH_MAINNET],
   tokens: {
     templeToken: TEMPLE_TOKEN_ON_ETH_MAINNET,
     fraxToken: FRAX_TOKEN_ON_ETH_MAINNET,
@@ -308,17 +241,11 @@ const prodEnv: AppConfig = {
     usdsToken: USDS_TOKEN_ON_ETH_MAINNET,
     wethToken: WETH_TOKEN_ON_ETH_MAINNET,
     ohmToken: OHM_TOKEN_ON_ETH_MAINNET,
-    // templeGoldTokenBerachain: PLACEHOLDER_NULL_ADDRESS_TOKEN,
-    // spiceTokenBerachain: PLACEHOLDER_NULL_ADDRESS_TOKEN,
-    // templeGoldTokenArbitrum: PLACEHOLDER_NULL_ADDRESS_TOKEN,
-    // spiceTokenArbitrum: PLACEHOLDER_NULL_ADDRESS_TOKEN,
   },
   contracts: {
     templeGoldStaking: TEMPLE_GOLD_STAKING_ON_ETH_MAINNET,
     daiGoldAuction: DAIGOLD_AUCTION_ON_ETH_MAINNET,
     templeGold: TEMPLE_GOLD_ON_ETH_MAINNET,
-    // templeGoldBerachain: PLACEHOLDER_NULL_ADDRESS_TOKEN_CONTRACT,
-    // templeGoldArbitrum: PLACEHOLDER_NULL_ADDRESS_TOKEN_CONTRACT,
     tlc: TLC_ON_ETH_MAINNET,
     trv: TRV_ON_ETH_MAINNET,
     daiCircuitBreaker: DAICIRCUITBREAKER_ON_ETH_MAINNET,
@@ -327,38 +254,24 @@ const prodEnv: AppConfig = {
   spiceBazaar: {
     spiceAuctions: [
       {
-        isActive: true,
-        name: 'ENA',
         chainId: ETH_MAINNET.id,
         auctionTokenSymbol: ENA_TOKEN_ON_ETH_MAINNET.symbol,
-        auctionToken: ENA_TOKEN_ON_ETH_MAINNET,
-        templeGoldToken: TGLD_TOKEN_ON_ETH_MAINNET,
-        templeGoldTokenBalanceTickerSymbol: TICKER_SYMBOL.TEMPLE_GOLD_TOKEN,
         contractConfig: TGLD_ENA_AUCTION_ON_ETH_MAINNET,
         subgraphUrl: ETH_SPICE_BAZAAR_SUBGRAPH_URL,
       },
       {
-        isActive: true,
-        name: 'sENA',
         chainId: ETH_MAINNET.id,
         auctionTokenSymbol: S_ENA_TOKEN_ON_ETH_MAINNET.symbol,
-        auctionToken: S_ENA_TOKEN_ON_ETH_MAINNET,
-        templeGoldToken: TGLD_TOKEN_ON_ETH_MAINNET,
-        templeGoldTokenBalanceTickerSymbol: TICKER_SYMBOL.TEMPLE_GOLD_TOKEN,
         contractConfig: TGLD_S_ENA_AUCTION_ON_ETH_MAINNET,
         subgraphUrl: ETH_SPICE_BAZAAR_SUBGRAPH_URL,
       },
+      {
+        chainId: ETH_MAINNET.id,
+        auctionTokenSymbol: ENA_TOKEN_ON_ETH_MAINNET.symbol,
+        contractConfig: TGLD_ENA_FIRST_AUCTION_ON_ETH_MAINNET,
+        subgraphUrl: ETH_SPICE_BAZAAR_SUBGRAPH_URL,
+      },
     ],
-    tgldBridge: {
-      // Disabled for now
-      active: false,
-      sourceLayer0EndpointId: ETH_MAINNET.layer0EndpointId,
-      sourceTgldTokenContract: TEMPLE_GOLD_ON_ETH_MAINNET,
-      altchainLayer0EndpointId: BERACHAIN_MAINNET.layer0EndpointId,
-      altchainTgldTokenContract: PLACEHOLDER_NULL_ADDRESS_TOKEN_CONTRACT,
-      altchainTgldTokenKey: TICKER_SYMBOL.TEMPLE_GOLD_TOKEN_BERACHAIN,
-      altchainDisplayName: 'Berachain',
-    },
   },
   granary: {
     chainId: ETH_MAINNET.id,

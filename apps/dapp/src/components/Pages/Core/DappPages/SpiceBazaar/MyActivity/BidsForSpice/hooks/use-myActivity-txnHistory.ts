@@ -10,14 +10,11 @@ import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/env/getSpiceBazaar
 type UseMyActivityTxnHistoryReturn = {
   data: Transaction[] | null;
   loading: boolean;
-  error: string | null;
-  refetch: () => void;
 };
 
 export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
   const [data, setData] = useState<Transaction[] | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
 
   const { wallet } = useWallet();
 
@@ -28,7 +25,6 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    setError(null);
 
     try {
       if (!wallet) {
@@ -39,21 +35,12 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
 
       const responses = await Promise.all(
         getAllSpiceBazaarSubgraphEndpoints().map((entry) =>
-          cachedSubgraphQuery(
-            entry.url,
-            userTransactionsSpiceAuctions(wallet)
-          ).then((res) => ({
-            data: res,
-            label: entry.label,
-          }))
+          cachedSubgraphQuery(entry.url, userTransactionsSpiceAuctions(wallet))
         )
       );
 
-      const allPositions = responses.flatMap(({ data, label }) =>
-        (data?.user?.positions || []).map((position) => ({
-          ...position,
-          _subgraphLabel: label,
-        }))
+      const allPositions = responses.flatMap(
+        (data) => data.user?.positions || []
       );
 
       const parsedData = allPositions.flatMap((position) =>
@@ -74,7 +61,6 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
       setData(parsedData);
     } catch (err) {
       console.error('Failed to fetch txn history', err);
-      setError('Failed to fetch txn history.');
     } finally {
       setLoading(false);
     }
@@ -87,7 +73,5 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
   return {
     data,
     loading,
-    error,
-    refetch: fetchData,
   };
 };

@@ -1,8 +1,7 @@
 import env from 'constants/env';
-import { nullable, z } from 'zod';
+import { z } from 'zod';
 import { backOff } from 'exponential-backoff';
-import { SpiceAuction } from 'types/typechain';
-import { useQuery, QueryClient } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 
 /** A typed query to subgraph  */
 interface SubGraphQuery<T> {
@@ -335,7 +334,6 @@ export function queryBenchmarkRate(): SubGraphQuery<BenchmarkRateResp> {
   const request = `
   {
     debtTokens {
-      name
       symbol
       baseRate
     }
@@ -350,7 +348,6 @@ export function queryBenchmarkRate(): SubGraphQuery<BenchmarkRateResp> {
 const BenchmarkRateResp = z.object({
   debtTokens: z.array(
     z.object({
-      name: z.string(),
       symbol: z.string(),
       baseRate: z.string(),
     })
@@ -367,7 +364,6 @@ export function queryStrategyData(): SubGraphQuery<StrategyDataResp> {
     strategies {
       name
       isShutdown
-      id
       strategyTokens {
         symbol
         rate
@@ -393,7 +389,6 @@ const StrategyDataResp = z.object({
     z.object({
       name: z.string(),
       isShutdown: z.boolean(),
-      id: z.string(),
       strategyTokens: z.array(
         z.object({
           symbol: z.string(),
@@ -433,18 +428,12 @@ export function queryStrategyTransactions(
     ) {
       hash
       strategy {
-        id
         name
       }
       token {
-        id
-        name
         symbol
       }
       amount
-      amountUSD
-      id
-      from
       name
       timestamp
     }
@@ -460,18 +449,12 @@ const StrategyTransactions = z.array(
   z.object({
     hash: z.string(),
     strategy: z.object({
-      id: z.string(),
       name: z.string(),
     }),
     token: z.object({
-      id: z.string(),
-      name: z.string(),
       symbol: z.string(),
     }),
     amount: z.string(),
-    amountUSD: z.string(),
-    id: z.string(),
-    from: z.string(),
     name: z.string(),
     timestamp: z.string(),
   })
@@ -541,8 +524,6 @@ export function queryStrategyBalances(): SubGraphQuery<StrategyBalancesResp> {
   {
     strategies {
       name
-      isShutdown
-      id
       benchmarkedEquityUSD
       totalMarketValueUSD
     }
@@ -558,8 +539,6 @@ const StrategyBalancesResp = z.object({
   strategies: z.array(
     z.object({
       name: z.string(),
-      isShutdown: z.boolean(),
-      id: z.string(),
       benchmarkedEquityUSD: z.string(),
       totalMarketValueUSD: z.string(),
     })
@@ -650,38 +629,6 @@ class FetchError extends Error {
 
 //----------------------------------------------------------------------------------------------------
 
-export function userTransactions(): SubGraphQuery<UserTransactionsResp> {
-  const label = 'UserTransactions';
-  const request = `
-  {
-    userTransactions(orderBy: timestamp, orderDirection: desc) {
-        id
-        timestamp
-        hash
-        name
-    }
-  }`;
-  return {
-    label,
-    request,
-    parse: UserTransactionsResp.parse,
-  };
-}
-
-const UserTransactionsResp = z.object({
-  userTransactions: z.array(
-    z.object({
-      id: z.string(),
-      timestamp: z.string(),
-      hash: z.string(),
-      name: z.string(),
-    })
-  ),
-});
-export type UserTransactionsResp = z.infer<typeof UserTransactionsResp>;
-
-//----------------------------------------------------------------------------------------------------
-
 export function userTransactionsDAIGoldAuctions(
   id: string
 ): SubGraphQuery<UserTransactionsDAIGoldAuctionsResp> {
@@ -689,24 +636,16 @@ export function userTransactionsDAIGoldAuctions(
   const request = `
   {
      user(id: "${id}") {
-        id
        positions(where: {auctionType: StableGoldAuction}) {
-           id
            transactions(orderDirection: desc, orderBy: timestamp) {
                id
                timestamp
                hash
                ... on BidTransaction {
-                   id
                    bidAmount
-                   timestamp
-                   hash
                }
                ... on ClaimTransaction {
-                   id
                    auctionAmount
-                   timestamp
-                   hash
                }
            }
        }
@@ -721,10 +660,8 @@ export function userTransactionsDAIGoldAuctions(
 
 const UserTransactionsDAIGoldAuctionsResp = z.object({
   user: z.object({
-    id: z.string(),
     positions: z.array(
       z.object({
-        id: z.string(),
         transactions: z.array(
           z.union([
             z.object({
@@ -752,190 +689,15 @@ export type UserTransactionsDAIGoldAuctionsResp = z.infer<
 
 //----------------------------------------------------------------------------------------------------
 
-export function bidsHistoryGoldAuction(
-  id: string
-): SubGraphQuery<BidsHistoryGoldAuctionResp> {
-  const label = 'BidsHistoryGoldAuction';
-  const request = `
-  {
-    stableGoldAuctionInstance(id: "${id}") {
-      id
-      startTime
-      endTime
-    }
-    bidTransaction: auctionTransactions(
-      orderBy: timestamp
-      orderDirection: desc
-      where: { name: Bid, auctionInstance: "${id}" }
-    ) {
-      ... on BidTransaction {
-        bidAmount
-      }
-      timestamp
-      hash
-      price
-    }
-  }`;
-  return {
-    label,
-    request,
-    parse: BidsHistoryGoldAuctionResp.parse,
-  };
-}
-
-// The subgraph lists an instance's bids under auctionTransactions (name: Bid)
-// since v0.6.0; they're put back on the instance so callers are unchanged.
-const BidsHistoryGoldAuctionResp = z
-  .object({
-    stableGoldAuctionInstance: z.object({
-      id: z.string(),
-      startTime: z.string(),
-      endTime: z.string(),
-    }),
-    bidTransaction: z.array(
-      z.object({
-        bidAmount: z.string(),
-        timestamp: z.string(),
-        hash: z.string(),
-        price: z.string(),
-      })
-    ),
-  })
-  .transform(({ stableGoldAuctionInstance, bidTransaction }) => ({
-    stableGoldAuctionInstance: { ...stableGoldAuctionInstance, bidTransaction },
-  }));
-
-export type BidsHistoryGoldAuctionResp = z.infer<
-  typeof BidsHistoryGoldAuctionResp
->;
-
-//----------------------------------------------------------------------------------------------------
-
-export function spiceBidHistoryQuery(
-  auctionAddress: string,
-  first = 1000,
-  skip = 0
-): SubGraphQuery<SpiceBidHistoryResp> {
-  const label = 'SpiceBidHistory';
-  const request = `
-  {
-    bidTransactions: auctionTransactions(
-      orderBy: timestamp
-      orderDirection: asc
-      first: ${first}
-      skip: ${skip}
-      where: {
-        name: Bid
-        auctionInstance_starts_with: "${auctionAddress.toLowerCase()}"
-      }
-    ) {
-      price
-      ... on BidTransaction {
-        bidAmount
-      }
-      hash
-      timestamp
-      auctionInstance {
-        id
-        epoch
-        startTime
-        endTime
-        ... on SpiceAuctionInstance {
-          spiceAuction {
-            id
-            spiceToken {
-              symbol
-            }
-          }
-        }
-      }
-    }
-  }`;
-  return {
-    label,
-    request,
-    parse: SpiceBidHistoryResp.parse,
-  };
-}
-
-const SpiceBidHistoryResp = z.object({
-  bidTransactions: z.array(
-    z.object({
-      price: z.string(),
-      bidAmount: z.string(),
-      hash: z.string(),
-      timestamp: z.string(),
-      auctionInstance: z.object({
-        id: z.string(),
-        epoch: z.string(),
-        startTime: z.string(),
-        endTime: z.string(),
-        spiceAuction: z
-          .object({
-            id: z.string(),
-            spiceToken: z.object({
-              symbol: z.string(),
-            }),
-          })
-          .nullable(),
-      }),
-    })
-  ),
-});
-
-export type SpiceBidHistoryResp = z.infer<typeof SpiceBidHistoryResp>;
-
-//----------------------------------------------------------------------------------------------------
-
-export function stableGoldAuctionInstances(): SubGraphQuery<StableGoldAuctionInstancesResp> {
-  const label = 'StableGoldAuctionInstances';
-  const request = `
-  {
-    stableGoldAuctionInstances {
-        epoch
-        startTime
-        endTime
-        totalAuctionTokenAmount
-        priceRatio
-    }
-  }`;
-  return {
-    label,
-    request,
-    parse: StableGoldAuctionInstancesResp.parse,
-  };
-}
-
-const StableGoldAuctionInstancesResp = z.object({
-  stableGoldAuctionInstances: z.array(
-    z.object({
-      epoch: z.string(),
-      startTime: z.string(),
-      endTime: z.string(),
-      totalAuctionTokenAmount: z.string(),
-      priceRatio: z.string(),
-    })
-  ),
-});
-export type StableGoldAuctionInstancesResp = z.infer<
-  typeof StableGoldAuctionInstancesResp
->;
-
-//----------------------------------------------------------------------------------------------------
-
 export function user(id: string, auction: string): SubGraphQuery<UserResp> {
   const label = 'User';
   const request = `
   {
     user(id: "${id}") {
-        id
-        redeemAmount
-        rewardAmount
         positions(where: {auctionType: "${auction}"}) {
             auctionInstance {
                 id
                 epoch
-                startTime
                 endTime
                 priceRatio
                 ... on SpiceAuctionInstance {
@@ -948,7 +710,6 @@ export function user(id: string, auction: string): SubGraphQuery<UserResp> {
             hasClaimed
         }
         claimedTokens {
-          name
           amount
         }
     }
@@ -963,16 +724,12 @@ export function user(id: string, auction: string): SubGraphQuery<UserResp> {
 const UserResp = z.object({
   user: z
     .object({
-      id: z.string(),
-      redeemAmount: z.string().nullable(),
-      rewardAmount: z.string().nullable(),
       positions: z
         .array(
           z.object({
             auctionInstance: z.object({
               id: z.string(),
               epoch: z.string(),
-              startTime: z.string(),
               endTime: z.string(),
               priceRatio: z.string(),
               spiceAuction: z
@@ -989,7 +746,6 @@ const UserResp = z.object({
       claimedTokens: z
         .array(
           z.object({
-            name: z.string(),
             amount: z.string(),
           })
         )
@@ -1001,148 +757,6 @@ export type UserResp = z.infer<typeof UserResp>;
 
 //----------------------------------------------------------------------------------------------------
 
-export function priceHistory(epoch: string): SubGraphQuery<PriceHistoryResp> {
-  const label = 'PriceHistory';
-  const request = `
-  query PriceHistoryQuery {
-    stableGoldAuctionInstances(where: { epoch: "${epoch}" }) {
-        epoch
-        auctionInstanceDailySnapshots {
-            id
-            timeframe
-            timestamp
-            priceRatio
-            price
-            totalBidTokenAmount
-        }
-        auctionInstanceHourlySnapshots {
-            id
-            timeframe
-            timestamp
-            priceRatio
-            price
-        }
-    }
-  }`;
-
-  return {
-    label,
-    request,
-    parse: PriceHistoryResp.parse,
-  };
-}
-
-const PriceHistoryResp = z.object({
-  stableGoldAuctionInstances: z.array(
-    z.object({
-      epoch: z.string(),
-      auctionInstanceDailySnapshots: z.array(
-        z.object({
-          id: z.string(),
-          timeframe: z.string(),
-          timestamp: z.string(),
-          priceRatio: z.string(),
-          price: z.string(),
-          totalBidTokenAmount: z.string(),
-        })
-      ),
-      auctionInstanceHourlySnapshots: z.array(
-        z.object({
-          id: z.string(),
-          timeframe: z.string(),
-          timestamp: z.string(),
-          priceRatio: z.string(),
-          price: z.string(),
-        })
-      ),
-    })
-  ),
-});
-
-export type PriceHistoryResp = z.infer<typeof PriceHistoryResp>;
-
-//----------------------------------------------------------------------------------------------------
-
-export function spiceAuctionFactories(
-  id: string
-): SubGraphQuery<SpiceAuctionFactoriesResp> {
-  const label = 'SpiceAuctionFactories';
-  const request = `
-  query SpiceAuctionFactoriesQuery {
-    spiceAuctionFactories(where: { id: "${id}" }) {
-      spiceAuctions {
-        auctionInstanceCount
-        id
-        name
-        spiceToken {
-          id
-          name
-          symbol
-        }
-        templeGold {
-          id
-          name
-          symbol
-        }
-        isTempleGoldAuctionToken
-        auctionInstances {
-          epoch
-          duration
-          startCooldown
-          startTime
-          totalAuctionTokenAmount
-        }
-      }
-    }
-  }`;
-
-  return {
-    label,
-    request,
-    parse: SpiceAuctionFactoriesResp.parse,
-  };
-}
-
-const SpiceAuctionFactoriesResp = z.object({
-  spiceAuctionFactories: z.array(
-    z.object({
-      spiceAuctions: z.array(
-        z.object({
-          auctionInstanceCount: z.number(),
-          id: z.string(),
-          name: z.string(),
-          spiceToken: z.object({
-            id: z.string(),
-            name: z.string(),
-            symbol: z.string(),
-          }),
-          templeGold: z.object({
-            id: z.string(),
-            name: z.string(),
-            symbol: z.string(),
-          }),
-          isTempleGoldAuctionToken: z.boolean(),
-          auctionInstances: z.array(
-            z.object({
-              epoch: z.string(),
-              duration: z.string(),
-              startCooldown: z.string(),
-              startTime: z.string(),
-              totalAuctionTokenAmount: z.string(),
-            })
-          ),
-        })
-      ),
-    })
-  ),
-});
-
-export type SpiceAuctionFactoriesResp = z.infer<
-  typeof SpiceAuctionFactoriesResp
->;
-
-//----------------------------------------------------------------------------------------------------
-
 export function userTransactionsSpiceAuctions(
   id: string
 ): SubGraphQuery<UserTransactionsSpiceAuctionsResp> {
@@ -1150,9 +764,7 @@ export function userTransactionsSpiceAuctions(
   const request = `
   {
      user(id: "${id}") {
-        id
         positions(where: {auctionType: SpiceAuction}) {
-           id
            auctionInstance{
               ... on SpiceAuctionInstance {
                       spiceAuction {
@@ -1161,28 +773,13 @@ export function userTransactionsSpiceAuctions(
                 }
            }
            transactions(orderDirection: desc, orderBy: timestamp) {
-               id
                timestamp
                hash
                ... on BidTransaction {
-                   id
                    bidAmount
-                   timestamp
-                   hash
-                   auctionInstance {
-                     endTime
-                     epoch
-                  }
                }
                ... on ClaimTransaction {
-                   id
                    auctionAmount
-                   timestamp
-                   hash
-                   auctionInstance {
-                     endTime
-                     epoch
-                  }
                }
            }
        }
@@ -1198,11 +795,9 @@ export function userTransactionsSpiceAuctions(
 const UserTransactionsSpiceAuctionsResp = z.object({
   user: z
     .object({
-      id: z.string(),
       positions: z
         .array(
           z.object({
-            id: z.string(),
             auctionInstance: z.object({
               spiceAuction: z
                 .object({
@@ -1213,24 +808,14 @@ const UserTransactionsSpiceAuctionsResp = z.object({
             transactions: z.array(
               z.union([
                 z.object({
-                  id: z.string(),
                   timestamp: z.string(),
                   hash: z.string(),
                   bidAmount: z.string(),
-                  auctionInstance: z.object({
-                    endTime: z.string(),
-                    epoch: z.string(),
-                  }),
                 }),
                 z.object({
-                  id: z.string(),
                   timestamp: z.string(),
                   hash: z.string(),
                   auctionAmount: z.string(),
-                  auctionInstance: z.object({
-                    endTime: z.string(),
-                    epoch: z.string(),
-                  }),
                 }),
               ])
             ),
@@ -1244,216 +829,6 @@ const UserTransactionsSpiceAuctionsResp = z.object({
 export type UserTransactionsSpiceAuctionsResp = z.infer<
   typeof UserTransactionsSpiceAuctionsResp
 >;
-
-//----------------------------------------------------------------------------------------------------
-
-export function stableGoldAuction(
-  id: string
-): SubGraphQuery<StableGoldAuctionResp> {
-  const label = 'StableGoldAuction';
-  const request = `
-    {
-      stableGoldAuction(id: "${id}") {
-        id
-        timestamp
-        auctionInstanceCount
-        auctionInstances {
-          id
-          timestamp
-          auctionType
-          epoch
-          startTime
-          endTime
-          totalAuctionTokenAmount
-          totalBidTokenAmount
-          claimedTokenAmount
-          priceRatio
-          price
-          circulatingTgld
-        }
-      }
-    }
-  `;
-
-  return {
-    label,
-    request,
-    parse: StableGoldAuctionResp.parse,
-  };
-}
-
-const StableGoldAuctionResp = z.object({
-  stableGoldAuction: z.object({
-    id: z.string(),
-    timestamp: z.string(),
-    auctionInstanceCount: z.number(),
-    auctionInstances: z.array(
-      z.object({
-        id: z.string(),
-        timestamp: z.string(),
-        auctionType: z.string(),
-        epoch: z.string(),
-        startTime: z.string(),
-        endTime: z.string(),
-        totalAuctionTokenAmount: z.string(),
-        totalBidTokenAmount: z.string(),
-        claimedTokenAmount: z.string(),
-        priceRatio: z.string(),
-        price: z.string(),
-        circulatingTgld: z.string(),
-      })
-    ),
-  }),
-});
-
-export type StableGoldAuctionResp = z.infer<typeof StableGoldAuctionResp>;
-
-//----------------------------------------------------------------------------------------------------
-
-export function spiceAuctionInfoQuery(
-  id: string
-): SubGraphQuery<SpiceAuctionInfoResp> {
-  const label = 'SpiceAuctionInfo';
-  const request = `query SpiceAuction {
-                spiceAuction(id: "${id}") {
-                    id
-                    timestamp
-                    version
-                    auctionInstanceCount
-                    name
-                    duration
-                    waitPeriod
-                    minDistAuctionToken
-                    isTempleGoldAuctionToken
-                    recipient
-                    auctionInstances {
-                        id
-                        timestamp
-                        auctionType
-                        epoch
-                        startTime
-                        endTime
-                        totalAuctionTokenAmount
-                        totalBidTokenAmount
-                        claimedTokenAmount
-                        priceRatio
-                        price
-                        redeemedTokenAmount
-                        duration
-                        waitPeriod
-                        minDistAuctionToken
-                        isTempleGoldAuctionToken
-                        recipient
-                    }
-                }
-            }
-  `;
-
-  return {
-    label,
-    request,
-    parse: SpiceAuctionInfoResp.parse,
-  };
-}
-
-const SpiceAuctionInfoResp = z.object({
-  spiceAuction: z.object({
-    id: z.string(),
-    timestamp: z.string(),
-    version: z.string(),
-    auctionInstanceCount: z.number(),
-    name: z.string(),
-    duration: z.string(),
-    waitPeriod: z.string(),
-    minDistAuctionToken: z.string(),
-    isTempleGoldAuctionToken: z.boolean(),
-    recipient: z.string(),
-    auctionInstances: z.array(
-      z.object({
-        id: z.string(),
-        timestamp: z.string(),
-        auctionType: z.string(),
-        epoch: z.string(),
-        startTime: z.string(),
-        endTime: z.string(),
-        totalAuctionTokenAmount: z.string(),
-        totalBidTokenAmount: z.string(),
-        claimedTokenAmount: z.string(),
-        priceRatio: z.string(),
-        price: z.string(),
-        redeemedTokenAmount: z.string(),
-        duration: z.string(),
-        waitPeriod: z.string(),
-        minDistAuctionToken: z.string(),
-        isTempleGoldAuctionToken: z.boolean(),
-        recipient: z.string(),
-      })
-    ),
-  }),
-});
-
-export type SpiceAuctionInfoResp = z.infer<typeof SpiceAuctionInfoResp>;
-
-//----------------------------------------------------------------------------------------------------
-
-export function spiceAuction(id: string): SubGraphQuery<SpiceAuctionResp> {
-  const label = 'SpiceAuction';
-  const request = `
-    {
-      spiceAuction(id: "${id}") {
-        id
-        timestamp
-        auctionInstanceCount
-        auctionInstances {
-          id
-          timestamp
-          auctionType
-          epoch
-          startTime
-          endTime
-          totalAuctionTokenAmount
-          totalBidTokenAmount
-          claimedTokenAmount
-          priceRatio
-          price
-        }
-      }
-    }
-  `;
-
-  return {
-    label,
-    request,
-    parse: SpiceAuctionResp.parse,
-  };
-}
-
-const SpiceAuctionResp = z.object({
-  spiceAuction: z
-    .object({
-      id: z.string(),
-      timestamp: z.string(),
-      auctionInstanceCount: z.number(),
-      auctionInstances: z.array(
-        z.object({
-          id: z.string(),
-          timestamp: z.string(),
-          auctionType: z.string(),
-          epoch: z.string(),
-          startTime: z.string(),
-          endTime: z.string(),
-          totalAuctionTokenAmount: z.string(),
-          totalBidTokenAmount: z.string(),
-          claimedTokenAmount: z.string(),
-          priceRatio: z.string(),
-          price: z.string(),
-        })
-      ),
-    })
-    .nullable(),
-});
-
-export type SpiceAuctionResp = z.infer<typeof SpiceAuctionResp>;
 
 //----------------------------------------------------------------------------------------------------
 
@@ -1473,17 +848,4 @@ export const cachedSubgraphQuery = async <T>(
   });
 
   return result;
-};
-
-// Hook version for use in React components
-export const useCachedSubgraphQuery = <T>(
-  subgraphUrl: string,
-  query: SubGraphQuery<T>
-) => {
-  return useQuery<T>({
-    queryKey: [subgraphUrl, query.label] as const,
-    queryFn: () => subgraphQuery(subgraphUrl, query),
-    staleTime: TTL_IN_SECONDS * 1000,
-    cacheTime: TTL_IN_SECONDS * 1000,
-  });
 };

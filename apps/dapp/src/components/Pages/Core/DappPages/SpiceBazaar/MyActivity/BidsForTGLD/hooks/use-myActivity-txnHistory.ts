@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   userTransactionsDAIGoldAuctions,
-  subgraphQuery,
   cachedSubgraphQuery,
 } from 'utils/subgraph';
 import type { Transaction } from '../DataTables/TransactionsDataTable';
@@ -11,14 +10,11 @@ import env from 'constants/env';
 type UseMyActivityTxnHistoryReturn = {
   data: Transaction[] | null;
   loading: boolean;
-  error: string | null;
-  refetch: () => void;
 };
 
 export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
   const [data, setData] = useState<Transaction[] | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
 
   const { wallet } = useWallet();
 
@@ -29,7 +25,6 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    setError(null);
 
     try {
       if (!wallet) {
@@ -62,7 +57,6 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
       setLoading(false);
     } catch (err) {
       console.error('Error fetching data:', err);
-      setError('Failed to fetch transaction history.');
       setLoading(false);
     }
   }, [wallet]);
@@ -74,7 +68,5 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
   return {
     data,
     loading,
-    error,
-    refetch: fetchData,
   };
 };

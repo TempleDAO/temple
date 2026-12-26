@@ -176,27 +176,20 @@ const WalletIcon = styled(walletIcon)`
   }
 `;
 
-type NavLinkProps = {
-  small?: boolean;
-  lightcolor?: boolean;
-};
-
-const NavLinkText = styled.span<NavLinkProps>`
+const NavLinkText = styled.span`
   margin-left: 0.5rem;
   font-weight: 700;
-  color: ${({ theme, lightcolor }) =>
-    lightcolor ? theme.palette.brandLight : theme.palette.brand};
+  color: ${({ theme }) => theme.palette.brand};
   vertical-align: middle;
   &:hover {
     text-decoration: underline;
   }
-  font-size: ${(props) => (props.small ? '0.75rem' : '1rem')};
+  font-size: 1rem;
 `;
 
-const UserAddress = styled.span<NavLinkProps>`
+const UserAddress = styled.span`
   font-weight: 700;
-  color: ${({ theme, lightcolor }) =>
-    lightcolor ? theme.palette.brandLight : theme.palette.brand};
+  color: ${({ theme }) => theme.palette.brand};
   vertical-align: middle;
-  font-size: ${(props) => (props.small ? '0.75rem' : '1rem')};
+  font-size: 1rem;
 `;

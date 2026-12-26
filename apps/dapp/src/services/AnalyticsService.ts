@@ -14,11 +14,4 @@ export class AnalyticsService {
       posthog.init(env.posthog.token, { api_host: env.posthog.api_host });
     }
   }
-
-  // eslint-disable-next-line @typescript-eslint/ban-types
-  public static captureEvent(eventKey: string, eventProperties: Object): void {
-    if (!isDevelopmentEnv()) {
-      posthog.capture(eventKey, eventProperties);
-    }
-  }
 }

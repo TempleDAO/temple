@@ -1,25 +1,15 @@
-import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { Contract, providers, Signer } from 'ethers';
+import { DaiGoldAuction, SpiceAuction } from 'types/typechain';
 
 export type ChainId = number;
 export type ContractAddress = string;
 
 export type Chain = {
-  name: string;
   id: number;
   rpcUrl: string;
-  walletRpcUrl: string;
-  nativeCurrency: {
-    name: string;
-    symbol: string;
-    decimals: number;
-  };
   explorer: {
-    transactionUrl: (hash: string) => string;
-    tokenUrl: (hash: string) => string;
-    contractUrl: (address: string, params: any) => string;
+    contractUrl: (address: string) => string;
   };
-  layer0EndpointId: number;
 };
 
 export type TokenConfig = {
@@ -31,14 +21,9 @@ export type TokenConfig = {
 };
 
 export type SpiceAuctionConfig = {
-  isActive: boolean;
-  name: string;
   chainId: ChainId;
   auctionTokenSymbol: string;
-  auctionToken: TokenConfig;
-  templeGoldToken: TokenConfig;
-  templeGoldTokenBalanceTickerSymbol: TICKER_SYMBOL;
-  contractConfig: ContractConfig<Contract>;
+  contractConfig: ContractConfig<SpiceAuction>;
   subgraphUrl: string;
 };
 
@@ -58,6 +43,7 @@ export type GranaryConfig = {
 
 export type AppConfig = {
   chains: Chain[];
+  // The Granary shows only auctions whose tokens are in here or in granary.wishTokens.
   tokens: {
     templeToken: TokenConfig;
     ogTempleToken: TokenConfig;
@@ -68,18 +54,12 @@ export type AppConfig = {
     usdsToken: TokenConfig;
     wethToken: TokenConfig;
     ohmToken: TokenConfig;
-    templeGoldToken: TokenConfig; // TODO: Contract as a property
-    templeGoldTokenBerachain?: TokenConfig;
-    spiceTokenBerachain?: TokenConfig;
-    templeGoldTokenArbitrum?: TokenConfig;
-    spiceTokenArbitrum?: TokenConfig;
+    templeGoldToken: TokenConfig;
   };
   contracts: {
     templeGoldStaking: ContractConfig<Contract>;
-    daiGoldAuction: ContractConfig<Contract>;
+    daiGoldAuction: ContractConfig<DaiGoldAuction>;
     templeGold: ContractConfig<Contract>;
-    templeGoldBerachain?: ContractConfig<Contract>;
-    templeGoldArbitrum?: ContractConfig<Contract>;
     tlc: ContractConfig<Contract>;
     trv: ContractConfig<Contract>;
     daiCircuitBreaker: ContractConfig<Contract>;
@@ -87,15 +67,6 @@ export type AppConfig = {
   };
   spiceBazaar: {
     spiceAuctions: SpiceAuctionConfig[];
-    tgldBridge: {
-      active: boolean;
-      sourceLayer0EndpointId: number;
-      sourceTgldTokenContract: ContractConfig<Contract>;
-      altchainLayer0EndpointId: number;
-      altchainTgldTokenContract: ContractConfig<Contract>;
-      altchainTgldTokenKey: TICKER_SYMBOL;
-      altchainDisplayName: string;
-    };
   };
   granary: GranaryConfig;
 };

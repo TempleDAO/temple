@@ -1,5 +1,4 @@
 import styled from 'styled-components';
-import { MyActivityTopNav } from '../TopNav';
 import linkSvg from 'assets/icons/link.svg?react';
 import { BidHistory } from './Tables/BidTable';
 import { TransactionsHistory } from './Tables/TransactionsTable';
@@ -8,57 +7,27 @@ import * as breakpoints from 'styles/breakpoints';
 import { useWallet } from 'providers/WalletProvider';
 import Loader from 'components/Loader/Loader';
 import { formatNumberWithCommas, formatToken } from 'utils/formatter';
-import { useSpiceBazaar } from 'providers/SpiceBazaarProvider';
+import { getAppConfig } from 'constants/newenv';
+import { useClaimPastAuction } from '../hooks/use-claim-past-auction';
+import { useGoldAuctionUnclaimed } from '../hooks/use-gold-auction-unclaimed';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 
-// embedded: shown inside another page (the Granary), so skip the sub-nav
-export const MyActivityTGLD = ({
-  embedded = false,
-}: {
-  embedded?: boolean;
-}) => {
+export const MyActivityTGLD = () => {
   const { balance, updateBalance, wallet } = useWallet();
+  const claim = useClaimPastAuction();
   const {
-    daiGoldAuctionInfo,
-    daiGoldAuctions: { claim: daiGoldAuctionClaim },
-    currentUser: {
-      data: currentUserMetrics,
-      loading: currentUserMetricsLoading,
-      fetch: fetchCurrentUserMetrics,
-    },
-  } = useSpiceBazaar();
-
-  const {
-    data: daiGoldAuctionInfoData,
-    loading: daiGoldAuctionInfoLoading,
-    fetch: fetchDaiGoldAuctionInfo,
-  } = daiGoldAuctionInfo;
+    data: lastEpoch = { epoch: 0, unclaimedTgld: 0 },
+    isLoading: lastEpochLoading,
+  } = useGoldAuctionUnclaimed();
 
   useEffect(() => {
-    const onMount = async () => {
-      await Promise.all([
-        updateBalance(),
-        fetchDaiGoldAuctionInfo(),
-        fetchCurrentUserMetrics(),
-      ]);
-    };
-    onMount();
+    updateBalance();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wallet]);
 
-  const shouldShowUnclaimedLastEpoch = useMemo(
-    () =>
-      daiGoldAuctionInfoData.currentEpoch !== 1 &&
-      currentUserMetrics.previousEpochRewards > 0,
-    [
-      daiGoldAuctionInfoData.currentEpoch,
-      currentUserMetrics.previousEpochRewards,
-    ]
-  );
-
   return (
-    <PageContainer $embedded={embedded}>
-      {!embedded && <MyActivityTopNav />}
+    <PageContainer>
       <Title>
         <TitleText>Bids for TGLD</TitleText>
         <LinkIcon
@@ -84,29 +53,26 @@ export const MyActivityTGLD = ({
             <StatusText>Wallet Balance (TGLD)</StatusText>
           </BalanceBox>
           <UnclaimedBox>
-            {currentUserMetricsLoading || daiGoldAuctionInfoLoading ? (
+            {lastEpochLoading ? (
               <Loader iconSize={32} />
             ) : (
               <>
-                {!shouldShowUnclaimedLastEpoch ? (
+                {lastEpoch.unclaimedTgld === 0 ? (
                   <Status>
                     <StatusValue>0</StatusValue>
                     <StatusText>
-                      No unclaimed TGLD from previous epoch
+                      No unclaimed TGLD from the last epoch
                     </StatusText>
                   </Status>
                 ) : (
                   <Status>
                     <>
                       <StatusValue>
-                        {formatNumberWithCommas(
-                          currentUserMetrics.previousEpochRewards
-                        )}
+                        {formatNumberWithCommas(lastEpoch.unclaimedTgld)}
                         &nbsp;TGLD
                       </StatusValue>
                       <StatusText>
-                        Unclaimed TGLD From Epoch{' '}
-                        {daiGoldAuctionInfoData.currentEpoch - 1}
+                        Unclaimed TGLD From Epoch {lastEpoch.epoch}
                       </StatusText>
                     </>
                   </Status>
@@ -120,13 +86,14 @@ export const MyActivityTGLD = ({
                 padding: '10px 20px 10px 20px',
                 width: '150px',
               }}
-              disabled={!shouldShowUnclaimedLastEpoch}
-              onClick={async () => {
-                await daiGoldAuctionClaim(
-                  daiGoldAuctionInfoData.currentEpoch - 1
-                );
-                await fetchCurrentUserMetrics();
-              }}
+              disabled={lastEpoch.unclaimedTgld === 0}
+              onClick={() =>
+                claim(
+                  getAppConfig().contracts.daiGoldAuction,
+                  lastEpoch.epoch,
+                  'Claimed your TGLD'
+                )
+              }
             >
               Claim
             </TradeButton>
@@ -141,9 +108,7 @@ export const MyActivityTGLD = ({
   );
 };
 
-// The negative margin tucks the page under its sub-nav; embedded, there is none.
-const PageContainer = styled.div<{ $embedded?: boolean }>`
-  margin-top: -40px;
+const PageContainer = styled.div`
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -151,11 +116,8 @@ const PageContainer = styled.div<{ $embedded?: boolean }>`
   z-index: 1;
 
   ${breakpoints.phoneAndAbove(`
-    margin-top: -20px;
     gap: 40px;
   `)}
-
-  ${({ $embedded }) => ($embedded ? 'margin-top: 0;' : '')}
 `;
 
 const ContentContainer = styled.div`
@@ -277,7 +239,7 @@ const TablesContainer = styled.div`
 `;
 const TradeButton = styled(Button)`
   padding: 10px 20px;
-  width: ${(props) => props.width || 'min-content'};
+  width: min-content;
   height: min-content;
   background: ${({ theme }) => theme.palette.gradients.dark};
   border: ${({ disabled, theme }) =>

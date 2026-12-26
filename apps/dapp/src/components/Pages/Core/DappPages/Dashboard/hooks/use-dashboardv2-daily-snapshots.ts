@@ -40,7 +40,6 @@ export function isV2SnapshotMetric(
 }
 
 const ONE_DAY_ONE_HOUR_MS = 25 * 60 * 60 * 1000;
-const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 async function fetchStrategyHourlySnapshots() {
   const itemsPerPage = 1000;

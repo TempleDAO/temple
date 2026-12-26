@@ -6,54 +6,23 @@ type Request<T, Args extends any[]> =
   | ((...args: Args) => Promise<T>)
   | (() => Promise<T>);
 
-export const createMockRequest = <T,>(
-  response: T,
-  requestTimeMs = 500,
-  canThrowError = false
-): ((...args: any[]) => Promise<T>) => {
-  return () => {
-    // If chance of error is enabled, throw 25% of the time.
-    const shouldThrow = canThrowError ? Math.random() >= 0.75 : false;
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        if (shouldThrow) {
-          reject(new Error('Mock Request Failed'));
-          return;
-        }
-        resolve(response);
-      }, requestTimeMs);
-    });
-  };
-};
-
-type RequestResponseState<T, Args> = {
+type RequestResponseState = {
   isLoading: boolean;
   error: Nullable<Error>;
-  response: Nullable<T>;
-  args: Nullable<Args>;
 };
 
 type UseRequestStateReturnType<T, Args extends any[]> = [
   Request<Maybe<T>, Args>,
-  RequestResponseState<T, Args>
+  RequestResponseState
 ];
 
-interface Options {
-  purgeResponseOnRefetch?: boolean;
-  shouldReThrow?: boolean;
-}
-
 const useRequestState = <Resp, Args extends any[]>(
-  request: Request<Resp, Args>,
-  options?: Options
+  request: Request<Resp, Args>
 ): UseRequestStateReturnType<Resp, Args> => {
   const isMounted = useIsMounted();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Nullable<Error>>(null);
-  const [response, setResponse] = useState<Nullable<Resp>>(null);
-  const [args, setArguments] = useState<Nullable<Args>>(null);
   const requestRef = useRef(request);
-  const purgeResponse = options?.purgeResponseOnRefetch || false;
 
   useEffect(() => {
     // Keep ref consistent with latest function passed in.
@@ -64,24 +33,13 @@ const useRequestState = <Resp, Args extends any[]>(
     async (...args: Args) => {
       setError(null);
       setIsLoading(true);
-      setArguments(args);
-
-      if (purgeResponse) {
-        setResponse(null);
-      }
 
       let response: Maybe<Resp>;
-      let throwableError: Maybe<Error>;
       try {
         response = await requestRef.current(...args);
-        if (isMounted.current) {
-          setResponse(response);
-        }
       } catch (error) {
         if (isMounted.current) {
-          setResponse(null);
           setError(error as Error);
-          throwableError = error as Error;
         }
       } finally {
         if (isMounted.current) {
@@ -89,13 +47,9 @@ const useRequestState = <Resp, Args extends any[]>(
         }
       }
 
-      if (throwableError && options?.shouldReThrow) {
-        throw throwableError;
-      }
-
       return response;
     },
-    [requestRef, setIsLoading, setResponse, setError, isMounted, purgeResponse]
+    [requestRef, setIsLoading, setError, isMounted]
   );
 
   return [
@@ -103,8 +57,6 @@ const useRequestState = <Resp, Args extends any[]>(
     {
       isLoading,
       error,
-      response,
-      args,
     },
   ];
 };
