@@ -1,9 +1,10 @@
 # Testing the dapp
 
 `pnpm test` runs the unit tests. They cover amounts, the Granary calculations
-and terms signatures. Nothing automated covers sending a transaction, so run
-the checklist below on https://stage.templedao.link before a release that
-touches wallets, approvals or transactions.
+and loading states, terms signatures and the subgraph cache. Nothing automated
+covers sending a transaction, so run the checklist below on
+https://stage.templedao.link before a release that touches wallets, approvals
+or transactions.
 
 Stage runs on Sepolia. Its addresses are in `src/constants/env/preview.tsx` and
 `src/constants/newenv/test.ts`.

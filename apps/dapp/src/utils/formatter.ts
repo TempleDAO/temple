@@ -66,12 +66,9 @@ export const formatNumberAbbreviated = (number: number) => {
   if (thousandsSeparatorCount > 0) {
     const scaledNumber = number / Math.pow(1000, thousandsSeparatorCount);
     const numericValue = parseFloat(scaledNumber.toFixed(3));
-    const displayString =
-      scaledNumber.toFixed(3).replace('.', ',') +
-      abbreviations[thousandsSeparatorCount - 1];
     return {
       number: numericValue,
-      string: displayString,
+      string: `${numericValue}${abbreviations[thousandsSeparatorCount - 1]}`,
     };
   } else {
     return {
