@@ -15,7 +15,7 @@ import { useConnectWallet } from '@web3-onboard/react';
 import { TradeButton } from '../../NewUI/Home';
 
 export const UnstakeOGT = () => {
-  const [{}, connect] = useConnectWallet();
+  const [, connect] = useConnectWallet();
   const { wallet, signer, balance, updateBalance } = useWallet();
   const refreshWallet = useRefreshWalletState();
   const [unstakeAmount, setUnstakeAmount] = useState<string>('');
@@ -39,6 +39,8 @@ export const UnstakeOGT = () => {
       }
     };
     onMount();
+    // updateLockedEntries changes on every render, which would refetch in a loop
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [wallet, signer]);
 
   const bigAmount = getBigNumberFromString(unstakeAmount || '0');

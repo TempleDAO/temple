@@ -42,14 +42,14 @@ export const useMyActivityBidsSpiceHistory = (): {
       );
 
       const allPositions = responses.flatMap(({ data, label }) =>
-        (data.user?.positions || []).map((p: any) => ({
+        (data.user?.positions || []).map((p) => ({
           ...p,
           _subgraphLabel: label,
         }))
       );
 
       const positions = await Promise.all(
-        allPositions.map(async (p: any) => {
+        allPositions.map(async (p) => {
           const canClaim =
             Number(p.auctionInstance.endTime) * 1000 <= Date.now() &&
             parseFloat(p.totalBidAmount) > 0 &&
@@ -108,7 +108,7 @@ export const useMyActivityBidsSpiceHistory = (): {
 
   useEffect(() => {
     fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [wallet]);
 
   return {

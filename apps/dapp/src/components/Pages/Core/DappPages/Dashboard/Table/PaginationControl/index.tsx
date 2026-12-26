@@ -1,11 +1,7 @@
 import { Dispatch, SetStateAction } from 'react';
 import styled from 'styled-components';
 import { PageRangeSelector } from './PageRangeSelector';
-import {
-  InputSelect,
-  SelectTempleDaoOptions,
-  Option,
-} from 'components/InputSelect/InputSelect';
+import { InputSelect } from 'components/InputSelect/InputSelect';
 
 type PaginationControlProps = {
   currentPage: number;
@@ -15,7 +11,7 @@ type PaginationControlProps = {
   setRowsPerPage: Dispatch<SetStateAction<number>>;
 };
 
-const dropdownOptions: SelectTempleDaoOptions = [
+const dropdownOptions = [
   { label: '5 rows', value: 5 },
   { label: '10 rows', value: 10 },
   { label: '20 rows', value: 20 },
@@ -61,7 +57,9 @@ export const PaginationControl = (props: PaginationControlProps) => {
         Last
       </PageLink>
       <InputSelect
-        onChange={(e: Option) => setRowsPerPage(Number(e.value))}
+        onChange={(e) => {
+          if (e) setRowsPerPage(e.value);
+        }}
         options={dropdownOptions}
         defaultValue={dropdownOptions.find((o) => o.value === rowsPerPage)}
         width="6rem"

@@ -23,7 +23,7 @@ export const MyActivityTGLD = () => {
 
   useEffect(() => {
     updateBalance();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [wallet]);
 
   return (

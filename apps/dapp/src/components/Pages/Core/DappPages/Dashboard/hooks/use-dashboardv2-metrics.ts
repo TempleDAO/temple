@@ -116,16 +116,12 @@ export default function useDashboardV2Metrics(dashboardData: DashboardData) {
       );
 
       const subgraphData = (responses as StrategyDataResp).strategies.find(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (_strategy: any) => _strategy.name === strategy
+        (_strategy) => _strategy.name === strategy
       );
 
       const externalBalancesData = (
         responseExternalBalances as StrategyBalancesResp
-      ).strategies.find(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (_strategy: any) => _strategy.name === strategy
-      );
+      ).strategies.find((_strategy) => _strategy.name === strategy);
 
       if (!subgraphData) {
         console.error(`Strategy not found or is shutdown: ${strategy}`);
@@ -148,8 +144,7 @@ export default function useDashboardV2Metrics(dashboardData: DashboardData) {
       }
 
       const daiStrategyTokenData = subgraphData.strategyTokens.find(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (_strategyToken: any) => _strategyToken.symbol === TokenSymbols.DAI
+        (_strategyToken) => _strategyToken.symbol === TokenSymbols.DAI
       );
 
       // Checking if DAI token data exists
@@ -253,9 +248,8 @@ export default function useDashboardV2Metrics(dashboardData: DashboardData) {
 
     const debtTokensData = debtTokensResponse.debtTokens;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return debtTokensData.find(
-      (debtToken: any) => debtToken.symbol === TokenSymbols.TEMPLE_DEBT
+      (debtToken) => debtToken.symbol === TokenSymbols.TEMPLE_DEBT
     )?.baseRate;
   };
 

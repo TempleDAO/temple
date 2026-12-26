@@ -15,13 +15,13 @@ const NotificationManager = () => {
 
   useEffect(() => {
     // Setting all notifications to be open by default
-    const listTrue = new Array(notifications.length).fill(true);
+    const listTrue = notifications.map(() => true);
     setAreOpen(listTrue);
 
     // This is responsible for running the closing animation before
     // the notification is removed from the manager
     const timerForAnimation = setTimeout(function () {
-      const listFalse = new Array(notifications.length).fill(false);
+      const listFalse = notifications.map(() => false);
       setAreOpen(listFalse);
     }, AUTOHIDE_TIMER - 400);
 
@@ -37,7 +37,7 @@ const NotificationManager = () => {
       clearTimeout(timerForExpiration);
       clearTimeout(timerForAnimation);
     };
-  }, [notifications]);
+  }, [notifications, closeNotification]);
 
   return (
     <Notifications>

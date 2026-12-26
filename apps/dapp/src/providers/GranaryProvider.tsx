@@ -181,7 +181,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
         },
       }),
     // the config is static per build
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     [papi]
   );
   const [, connectWallet] = useConnectWallet();

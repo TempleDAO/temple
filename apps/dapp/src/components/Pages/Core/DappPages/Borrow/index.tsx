@@ -79,7 +79,7 @@ const getChainId = () => {
 };
 
 export const BorrowPage = () => {
-  const [{}, connect] = useConnectWallet();
+  const [, connect] = useConnectWallet();
   const {
     balance,
     wallet,
@@ -127,10 +127,10 @@ export const BorrowPage = () => {
     );
     setPrices({
       templePrice: parseFloat(
-        response.tokens.filter((t: any) => t.symbol == 'TEMPLE')[0].price
+        response.tokens.filter((t) => t.symbol == 'TEMPLE')[0].price
       ),
       daiPrice: parseFloat(
-        response.tokens.filter((t: any) => t.symbol == 'DAI')[0].price
+        response.tokens.filter((t) => t.symbol == 'DAI')[0].price
       ),
       tpi: parseFloat(response.treasuryReservesVaults[0].treasuryPriceIndex),
     });
@@ -247,7 +247,7 @@ export const BorrowPage = () => {
         minBorrow: parseFloat(response.tlcDailySnapshots[0].minBorrowAmount),
         ...tlcInfoFromContracts,
       });
-    } catch (e) {
+    } catch {
       setMetricsLoading(false);
     }
   }, [getTlcInfoFromContracts, papi, wallet]);
@@ -307,7 +307,6 @@ export const BorrowPage = () => {
 
       await ensureAllowanceWithSigner(
         TICKER_SYMBOL.TEMPLE_TOKEN,
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         getAppConfig().tokens.templeToken.address!, // token address
         getAppConfig().contracts.tlc.address, // spender
         amount,
@@ -451,7 +450,6 @@ export const BorrowPage = () => {
       // Ensure allowance for TLC to spend DAI
       await ensureAllowanceWithSigner(
         TICKER_SYMBOL.DAI,
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         getAppConfig().tokens.daiToken.address!, // token address
         getAppConfig().contracts.tlc.address, // spender
         amount,
@@ -525,11 +523,11 @@ export const BorrowPage = () => {
       updateBalance();
       getTlcInfo();
       setModal('closed');
-    } catch (e: any) {
+    } catch (e) {
       console.log(e);
       openNotification({
         title: `Error repaying DAI`,
-        hash: e.hash || '',
+        hash: (e as { hash?: string }).hash || '',
       });
     }
   };

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 
+const IS_DEVELOPMENT = import.meta.env.MODE == 'development';
+
 export const useGeoBlocked = () => {
   const [isBlocked, setIsBlocked] = useState(false);
   const [loading, setLoading] = useState(true);
-  const IS_DEVELOPMENT = import.meta.env.MODE == 'development';
 
   useEffect(() => {
     const checkBlocked = async () => {

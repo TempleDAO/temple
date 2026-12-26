@@ -39,7 +39,7 @@ export const SpiceBazaarTOS = ({
     getConnectedSigner,
     switchNetwork,
   } = useWallet();
-  const [{}, connect] = useConnectWallet();
+  const [, connect] = useConnectWallet();
   const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +76,6 @@ export const SpiceBazaarTOS = ({
   // switched wallets mid-wait: the old Safe's wait is over here
   useEffect(() => {
     setSafe((s) => (s && !isConnected(s.wallet) ? undefined : s));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walletAddress]);
   useEffect(() => {
     // set on every mount: StrictMode's test unmount would leave it false
@@ -144,7 +143,7 @@ export const SpiceBazaarTOS = ({
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [walletAddress]);
 
   // while the owners sign, look for their finished signature every 10s
@@ -168,7 +167,7 @@ export const SpiceBazaarTOS = ({
         );
     }, 10_000);
     return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [safe?.wallet, safe?.timestamp]);
 
   // A Safe with more than one owner to sign can't answer at once: it returns

@@ -62,7 +62,9 @@ const DashboardChart = ({ dashboardData, isShutdown }: DashboardChartProps) => {
               defaultValue={metricOptions.find(
                 (m) => m.value === selectedMetric
               )}
-              onChange={(e) => selectMetric(e.value)}
+              onChange={(e) => {
+                if (e) selectMetric(e.value);
+              }}
               isSearchable={false}
               fontSize={isDesktop ? '16px' : '12px'}
             />

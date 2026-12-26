@@ -2,18 +2,16 @@ import type * as CSS from 'csstype';
 import Select from 'react-select';
 import { theme } from 'styles/theme';
 
-export type Option = {
+type Option = {
   value: string | number | undefined;
   label: string;
 };
 
-export type SelectTempleDaoOptions = Array<Option>;
+interface SelectTempleDaoProps<T extends Option> {
+  onChange?: (option: T | null) => void;
 
-export interface SelectTempleDaoProps {
-  onChange?(event: any): void;
-
-  options: SelectTempleDaoOptions | [];
-  defaultValue?: Option | null;
+  options: T[];
+  defaultValue?: T | null;
   // use to limit the number of elements shown in the menu at anytime
   maxMenuItems?: number;
   isSearchable?: boolean;
@@ -25,8 +23,9 @@ export interface SelectTempleDaoProps {
 /**
  * Primary UI component for user interaction
  */
-/* FIXME(typing): Get the props right `& any` */
-export const InputSelect = (props: SelectTempleDaoProps) => {
+export const InputSelect = <T extends Option>(
+  props: SelectTempleDaoProps<T>
+) => {
   const selectHeight = '2rem';
   return (
     <Select

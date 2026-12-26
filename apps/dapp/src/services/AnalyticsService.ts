@@ -3,7 +3,6 @@ import posthog from 'posthog-js';
 import { isDevelopmentEnv } from 'utils/helpers';
 
 export class AnalyticsService {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
   private constructor() {}
 
   public static init(): void {

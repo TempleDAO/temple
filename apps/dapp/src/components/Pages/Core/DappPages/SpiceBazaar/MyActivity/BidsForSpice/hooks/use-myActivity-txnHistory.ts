@@ -44,7 +44,7 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
       );
 
       const parsedData = allPositions.flatMap((position) =>
-        (position.transactions || []).map((transaction: any) => {
+        (position.transactions || []).map((transaction) => {
           const isBid = 'bidAmount' in transaction;
           const isClaim = 'auctionAmount' in transaction;
 
