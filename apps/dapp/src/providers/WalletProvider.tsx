@@ -22,12 +22,11 @@ import {
   TempleTeamPayments__factory,
   ERC20,
 } from 'types/typechain';
-import env from 'constants/env';
 import { ZERO } from 'utils/bigNumber';
 import { Nullable } from 'types/util';
 import { estimateAndMine } from 'utils/ethers';
 import { useApiManager } from 'hooks/use-api-manager';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 
 // We want to save gas burn $ for the Templars,
 // so we approving 1M up front, so only 1 approve TXN is required for approve
@@ -284,8 +283,9 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
 
   const collectTempleTeamPayment = useCallback(
     async (epoch: number) => {
-      if (walletAddress && signer && env.contracts.teamPayments) {
-        const contractAddress = env.contracts.teamPayments[epoch].address;
+      const { teamPayments } = getAppConfig();
+      if (walletAddress && signer && teamPayments) {
+        const contractAddress = teamPayments[epoch].address;
         const teamPaymentContract = new TempleTeamPayments__factory(
           signer
         ).attach(contractAddress);

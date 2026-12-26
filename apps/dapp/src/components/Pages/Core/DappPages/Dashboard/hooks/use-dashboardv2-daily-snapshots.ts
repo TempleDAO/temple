@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import { getQueryKey } from 'utils/react-query-helpers';
 import {
   queryStrategyDailySnapshots,
@@ -50,7 +50,7 @@ async function fetchStrategyHourlySnapshots() {
   // if # of strategies * 24 > 1000 we would be missing data
   // but we shouldnt be getting anywhere close to that
   const resp = await subgraphQuery(
-    env.subgraph.templeV2Balances,
+    getAppConfig().subgraphs.templeV2Balances,
     queryStrategyHourlySnapshots(
       V2SnapshotMetrics,
       STRATEGY_TOKEN_FIELDS,
@@ -80,7 +80,7 @@ async function fetchStrategyDailySnapshots() {
   let skip = 0;
   while (true) {
     const page = await subgraphQuery(
-      env.subgraph.templeV2Balances,
+      getAppConfig().subgraphs.templeV2Balances,
       queryStrategyDailySnapshots(
         V2SnapshotMetrics,
         STRATEGY_TOKEN_FIELDS,

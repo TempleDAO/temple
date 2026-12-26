@@ -1,4 +1,4 @@
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import { TxHistoryFilterType } from '../Table';
 import { TableHeaders, TxHistoryTableHeader } from '../Table/TxnHistoryTable';
 import { getQueryKey } from 'utils/react-query-helpers';
@@ -131,7 +131,7 @@ const fetchTransactions = async (
     : 'desc';
 
   const res = await subgraphQuery(
-    env.subgraph.templeV2,
+    getAppConfig().subgraphs.templeV2,
     queryStrategyTransactions(orderBy, orderType, offset, limit, whereQuery)
   );
   return res.strategyTransactions;
@@ -176,7 +176,7 @@ const fetchTxHistoryAvailableRows = async (
     }`;
 
   const res = await subgraphQuery(
-    env.subgraph.templeV2,
+    getAppConfig().subgraphs.templeV2,
     queryStrategyTransactionsMeta(whereQuery)
   );
 

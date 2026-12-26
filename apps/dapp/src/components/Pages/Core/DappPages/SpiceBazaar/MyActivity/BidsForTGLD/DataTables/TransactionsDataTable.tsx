@@ -1,4 +1,4 @@
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import * as breakpoints from 'styles/breakpoints';
@@ -89,7 +89,9 @@ export const DataTable: React.FC<TableProps> = ({
                     <a
                       target="_blank"
                       rel="noreferrer"
-                      href={`${env.etherscan}/tx/${transaction.transactionHash}`}
+                      href={getAppConfig().defaultChain.explorer.transactionUrl(
+                        transaction.transactionHash
+                      )}
                     >
                       {transaction.transactionLink}
                     </a>

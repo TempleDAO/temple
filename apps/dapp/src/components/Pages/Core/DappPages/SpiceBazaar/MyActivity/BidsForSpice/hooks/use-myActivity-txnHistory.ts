@@ -5,7 +5,7 @@ import {
 } from 'utils/subgraph';
 import type { Transaction } from '../DataTables/TransactionsDataTable';
 import { useWallet } from 'providers/WalletProvider';
-import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/env/getSpiceBazaarEndpoints';
+import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
 
 type UseMyActivityTxnHistoryReturn = {
   data: Transaction[] | null;

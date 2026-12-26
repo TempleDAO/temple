@@ -6,8 +6,7 @@ covers sending a transaction, so run the checklist below on
 https://stage.templedao.link before a release that touches wallets, approvals
 or transactions.
 
-Stage runs on Sepolia. Its addresses are in `src/constants/env/preview.tsx` and
-`src/constants/newenv/test.ts`.
+Stage runs on Sepolia. Its addresses are in `src/constants/config/preview.ts`.
 
 ## Wallet checklist
 

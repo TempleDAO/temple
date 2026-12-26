@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 import { DataTable } from '../DataTables/BidDataTable';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 import { useClaimPastAuction } from '../../hooks/use-claim-past-auction';
 import { useMyActivityBidsTGLDHistory } from '../hooks/use-myActivity-bidsTGLDHistory';
 

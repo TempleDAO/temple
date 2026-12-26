@@ -2,7 +2,7 @@
 
 Epoch numbers track quarters, letters track months within the quarter: `33a`, `33b`,
 `33c`, then `34a`. The last entry of `teamPayments` in
-`apps/dapp/src/constants/env/production.tsx` shows the current one.
+`apps/dapp/src/constants/config/production.ts` shows the current one.
 
 Run commands from `protocol/`.
 
@@ -34,7 +34,7 @@ Then make three edits, leaving both addresses empty for now:
 - `scripts/deploys/helpers.ts` — add `TEMPLE_TEAM_EPOCH_33A: string;` to the
   `TeamPayments` interface and `TEMPLE_TEAM_EPOCH_33A: '',` to the mainnet
   `TEAM_PAYMENTS` block.
-- `apps/dapp/src/constants/env/production.tsx` — append to `teamPayments`. Array index
+- `apps/dapp/src/constants/config/production.ts` — append to `teamPayments`. Array index
   maps to epoch order, so append only:
 
 ```ts
@@ -64,7 +64,7 @@ Pass the `yarn hardhat verify` line from the output back to the user.
 
 A single commit, `feat: epoch 33a`, covering four files:
 
-- `apps/dapp/src/constants/env/production.tsx`
+- `apps/dapp/src/constants/config/production.ts`
 - `protocol/scripts/deploys/helpers.ts`
 - `protocol/scripts/deploys/mainnet/team-payments/deploy.ts`
 - `protocol/scripts/deploys/mainnet/team-payments/json/epoch33a.json`

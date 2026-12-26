@@ -13,7 +13,7 @@ import {
 import { DropdownCheckOption, DropdownCheckOptions } from './RowFilterDropdown';
 import { useMediaQuery } from 'react-responsive';
 import { queryMinTablet } from 'styles/breakpoints';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import linkSvg from 'assets/icons/link.svg?react';
 import { formatNumberWithCommas } from 'utils/formatter';
 import {
@@ -301,7 +301,12 @@ const TxnHistoryTable = (props: Props) => {
                 </ColText>
                 <LinkIcon
                   onClick={() =>
-                    window.open(`${env.etherscan}/tx/${tx.hash}`, '_blank')
+                    window.open(
+                      getAppConfig().defaultChain.explorer.transactionUrl(
+                        tx.hash
+                      ),
+                      '_blank'
+                    )
                   }
                 />
               </FlexContainer>

@@ -7,7 +7,7 @@ import * as breakpoints from 'styles/breakpoints';
 import { useWallet } from 'providers/WalletProvider';
 import Loader from 'components/Loader/Loader';
 import { formatNumberWithCommas, formatToken } from 'utils/formatter';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 import { useClaimPastAuction } from '../hooks/use-claim-past-auction';
 import { useGoldAuctionUnclaimed } from '../hooks/use-gold-auction-unclaimed';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';

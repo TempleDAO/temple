@@ -3,9 +3,8 @@ import { user, subgraphQuery } from 'utils/subgraph';
 import type { Transaction } from '../DataTables/BidDataTable';
 import { useWallet } from 'providers/WalletProvider';
 import { useApiManager } from 'hooks/use-api-manager';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 import { fromAtto } from 'utils/bigNumber';
-import env from 'constants/env';
 
 export enum Auction {
   SpiceAuction = 'SpiceAuction',
@@ -38,7 +37,7 @@ export const useMyActivityBidsTGLDHistory =
         }
 
         const response = await subgraphQuery(
-          env.subgraph.spiceBazaar.eth, // stable/gold auctions only on eth network
+          getAppConfig().subgraphs.spiceBazaar, // stable/gold auctions only on eth network
           user(wallet, Auction.StableGoldAuction)
         );
 

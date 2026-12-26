@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
 import { fromAtto } from 'utils/bigNumber';

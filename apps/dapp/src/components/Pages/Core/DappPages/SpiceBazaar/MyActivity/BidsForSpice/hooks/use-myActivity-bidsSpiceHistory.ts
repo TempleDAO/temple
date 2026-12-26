@@ -5,8 +5,8 @@ import type { Transaction } from '../DataTables/BidDataTable';
 import { Auction } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForTGLD/hooks/use-myActivity-bidsTGLDHistory';
 import { useApiManager } from 'hooks/use-api-manager';
 import { fromAtto } from 'utils/bigNumber';
-import { getAppConfig } from 'constants/newenv';
-import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/env/getSpiceBazaarEndpoints';
+import { getAppConfig } from 'constants/config';
+import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
 
 export const useMyActivityBidsSpiceHistory = (): {
   data: Transaction[] | null;

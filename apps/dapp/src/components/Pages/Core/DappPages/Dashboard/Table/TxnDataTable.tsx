@@ -7,7 +7,7 @@ import {
   Fragment,
 } from 'react';
 import { LoadingText } from 'components/Pages/Core/components/LoaderVault/commons/LoadingText';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import styled from 'styled-components';
 import { loading } from 'utils/loading-value';
 import { ArrowButtonUpDown } from 'styles/common';
@@ -176,7 +176,9 @@ export const TxnDataTable = (props: Props) => {
                     </DataCell>
                     <DataCell isHidden={tableHeaders[5].isHidden}>
                       <LinkStyled
-                        href={`${env.etherscan}/tx/${row.txHash}`}
+                        href={getAppConfig().defaultChain.explorer.transactionUrl(
+                          row.txHash
+                        )}
                         target="_blank"
                       >
                         {row.txHash.slice(0, 12) + '...'}
