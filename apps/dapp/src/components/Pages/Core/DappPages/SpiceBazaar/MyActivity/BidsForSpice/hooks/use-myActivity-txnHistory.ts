@@ -35,21 +35,12 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
 
       const responses = await Promise.all(
         getAllSpiceBazaarSubgraphEndpoints().map((entry) =>
-          cachedSubgraphQuery(
-            entry.url,
-            userTransactionsSpiceAuctions(wallet)
-          ).then((res) => ({
-            data: res,
-            label: entry.label,
-          }))
+          cachedSubgraphQuery(entry.url, userTransactionsSpiceAuctions(wallet))
         )
       );
 
-      const allPositions = responses.flatMap(({ data, label }) =>
-        (data?.user?.positions || []).map((position) => ({
-          ...position,
-          _subgraphLabel: label,
-        }))
+      const allPositions = responses.flatMap(
+        (data) => data.user?.positions || []
       );
 
       const parsedData = allPositions.flatMap((position) =>

@@ -10,36 +10,16 @@ export interface LockedEntry {
   balanceOGTemple: BigNumber;
   // timestamp in milliseconds when balance can be unlocked
   lockedUntilTimestamp: number;
-  // index in the contract mapping
-  index: number;
-}
-
-export interface ExitQueueData {
-  // amount owned in exit queue
-  totalTempleOwned: number;
-  // amount that can be claimed now
-  claimableTemple: number;
-  // timestamp in milliseconds of the last exit
-  lastClaimableEpochAt: number;
-  // list of epochs with a claimable amount
-  claimableEpochs: Array<number>;
 }
 
 export interface StakingService {
-  apy: number;
-  exitQueueData: ExitQueueData;
   lockedEntries: Array<LockedEntry>;
 
-  stake(amountToStake: BigNumber): Promise<void>;
   unstake(amountToStake: BigNumber): Promise<void>;
 
   updateLockedEntries(): Promise<void>;
 
   claimOgTemple(lockedEntryIndex: number): Promise<void>;
-
-  getRewardsForOGT(ogtAmount: BigNumber): Promise<BigNumber | void>;
-
-  updateApy(): Promise<void>;
 }
 
 export interface WalletState {
@@ -52,7 +32,6 @@ export interface WalletState {
 
   isConnected: boolean;
 
-  getBalance(): Promise<Balance | void>;
   updateBalance(): Promise<void>;
   collectTempleTeamPayment(epoch: number): Promise<void | TransactionReceipt>;
 
@@ -61,8 +40,7 @@ export interface WalletState {
     // Should be ERC20, need to update Typechain (fix is in 8.0.x)
     erc20Token: any,
     spender: string,
-    minAllowance: BigNumber,
-    shouldUseMinAllowance?: boolean
+    minAllowance: BigNumber
   ): Promise<void>;
 
   ensureAllowanceWithSigner(

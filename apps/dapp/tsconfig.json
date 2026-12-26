@@ -33,8 +33,7 @@
       "services/*": ["./services/*"],
       "enums/*": ["./enums/*"],
       "types/*": ["./types/*"],
-      "constants/*": ["./constants/*"],
-      "safe/*": ["./safe/*"]
+      "constants/*": ["./constants/*"]
     }
   },
   "include": [

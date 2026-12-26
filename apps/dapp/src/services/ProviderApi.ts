@@ -23,7 +23,6 @@ export type ProviderApi = {
     signer: Signer
   ) => Promise<T>;
   getToken: (config: TokenConfig) => Promise<Contract>;
-  getNativeBalance: (chainId: ChainId, address: string) => Promise<BigNumber>;
   getTokenBalance: (
     walletAddress: string,
     token: TokenConfig
@@ -58,12 +57,6 @@ export class ProviderApiImpl implements ProviderApi {
     );
   }
 
-  async getNativeBalance(chain: ChainId, address: string): Promise<BigNumber> {
-    const provider = this.getProvider(chain);
-    const balance = await provider.getBalance(address);
-    return balance;
-  }
-
   async getTokenBalance(
     walletAddress: string,
     token: TokenConfig
@@ -83,8 +76,6 @@ export class ProviderApiImpl implements ProviderApi {
    * If the contract is not loaded, it will be loaded and then returned.
    *
    * @param config The contract config
-   * @param options
-   * @param options.ignoreCache If true, the contract will be loaded from the provider and not from the cache.
    * @returns The contract
    */
   async getContract<T extends Contract>(config: ContractConfig<T>): Promise<T> {
