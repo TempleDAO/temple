@@ -404,7 +404,7 @@ About 35 external functions shrink to 24, counting `initialize` and the views bu
 
 ## What this cuts from #1304
 
-The record-only Well drops signed wishes and nonces, the on-chain balance and compliance checks, the token registry check, the Sell/Buy direction, with Buy wishes priced in a separate payment asset, exclusions, thresholds and quorum durations, and the on-chain totals. The indexer applies all of these rules off-chain.
+The record-only Well drops signed wishes and nonces, the on-chain balance and compliance checks, the token registry check, the Sell/Buy direction, with Buy wishes priced in a separate payment asset, exclusions, thresholds and quorum durations, and the on-chain totals. The indexer and the dashboard apply these rules off-chain; balances and compliance are the dashboard's.
 
 ## What it keeps on purpose
 
@@ -425,7 +425,7 @@ The record-only Well drops signed wishes and nonces, the on-chain balance and co
 9. **Decided (indexer):** fills count per bucket and are subtracted exactly: an account's demand in a bucket is its active wishes there minus its fills there settled after its latest `WishSet` in that bucket. The indexer applies no balance cap; the dashboard reads balances when the team decides. Tokens in a live auction count as held for that check, and an excluded balance doesn't count as demand.
 10. **No:** `cancel` stays unavailable from `fulfillmentEnd`. Claims can start then, and cancelling after some are paid would owe refunds on deposits and funding already paid out. An incident caught before `fulfillmentEnd` can already be cancelled.
 11. **No:** no TGLD burner contract. After `claimTreasury`, the `proceedsRecipient` burns its TGLD with `TempleGold.burn` as an ops step, as the Spice auction recipient does.
-12. **Decided (indexer):** screen wishes against the same `ComplianceCheck` the live auctions use, and keep screening when the rescuer disables compliance on the auctions, because wishes don't move money.
+12. **Decided (dashboard):** screen wishes against the same `ComplianceCheck` the live auctions use, and keep screening when the rescuer disables compliance on the auctions, because wishes don't move money.
 13. **No:** the supported-token check (`IAuctionTokenRegistry`) stays cut. Which tokens to auction is an ops decision for the msig.
 14. **Per auction:** the rescuer rotates on each live auction with that auction's two-step handover, two transactions per auction, which is acceptable with only a few live auctions (as in decision 4). The msig rotates with the two-step executor handover and its 2-day delay on the factory, `ComplianceCheck` and each live auction.
 15. **Renames, applied** on `fpa-frozen-inputs`:

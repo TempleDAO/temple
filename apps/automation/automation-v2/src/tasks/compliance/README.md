@@ -130,7 +130,7 @@ where runner_id = 'TR-BvX4QMyO3ZqWifaipYBhyzEE' -- the temple task runner; may c
 ### Common tasks
 
 - **Flag an address OFAC doesn't list:** add it to `compliance_manual_source` with a reason. The Bot flags it, and enforce excludes it from any Auction in its Exclusion window.
-- **Unflag an address for good:** add it to `compliance_exemptions` first, then unflag it on chain. In the other order, the Bot flags it again on the next run if a Source still lists it (its Notice says so).
+- **Unflag an address for good:** add it to `compliance_exemptions`, wait for any active flag run and its submitted transactions to finish, then unflag it on chain. A run that started before the Exemption was saved can still flag it. In the other order, the Bot flags it again on the next run if a Source still lists it (its Notice says so).
 - **Remove a Manual source entry:** delete it from `compliance_manual_source`. The address stays Flagged, because the Bot never unflags, and `UnbackedFlag` asks you to decide: unflag it on chain, or back it again.
 - **Flag by hand on chain:** also add it to `compliance_manual_source`, so the flag has a recorded reason. Otherwise it raises `UnbackedFlag`.
 - **Reinstate an excluded account** that is no longer Flagged: `ReinstateAvailable` asks for it. `reinstate` works only while the Auction is in Deposit; after that the account can withdraw its excluded balance.
@@ -282,7 +282,7 @@ The Manual source and the Exemptions are Overlord JSON variables (`compliance_ma
 
 1. Read the head block once, as `atBlock`. Every chain read below is at it.
 2. `TargetSet.from(sources, exemptions)`: the Target set (the union of the Deployment's Sources' Listed addresses, minus the Exempt ones), the Exempt addresses (valid entries, and entries with an address but no reason), the invalid Exemptions and the Absent Sources.
-3. Scan the [Flagged addresses index](#flagged-addresses-index) up to `atBlock` minus its confirmations, then read `isFlagged` at `atBlock` for Target set ∪ Exemptions ∪ the index's Flagged addresses, in one multicall.
+3. Scan the [Flagged addresses index](#flagged-addresses-index) up to `atBlock` minus its confirmations, then read `isFlagged` at `atBlock` for Target set ∪ Exemptions ∪ the index's flagged and unflagged addresses, in one multicall.
 4. `planFlags(target, index, isFlagged)` applies the [Flag rules](#flag-rules). It returns `toFlag`, the Findings `SourceAbsent`, `ExemptionInvalid`, `ExemptFlag` and `UnbackedFlag`, and whether it could check for `UnbackedFlag`.
 5. Send `setFlagged(batch, true)` in batches of at most `compliance_max_flag_batch` through Overlord's transaction manager, on the MEV-protected wallet client with `privateSubmission`. Each batch mined gives a Notice, listing as `reflagged` the addresses whose last `FlaggedSet` in the index was an unflag (the first 10, then a count), with how to unflag for good.
 
@@ -294,7 +294,7 @@ It returns the Findings, the Notices, and `paused: [{ kind: 'UnbackedFlag', by }
 
 - In the Target set and not Flagged: the Bot flags it. While the Bot isn't a Flagger, `setFlagged` reverts, the task fails, and it waits.
 - Exempt and Flagged: `ExemptFlag`. Exemptions are read directly, so this needs no index.
-- Flagged in the index, not in the Target set, not Exempt, and still Flagged at head: `UnbackedFlag`. This check pauses while any Source is Absent ("listed by no Source" can't be told apart from "Source unknown"), while the index scan fails, and while a backfill hasn't reached head (the index has seen only part of the Flagged set). While paused, an open `UnbackedFlag` the run doesn't see stays open: none resolves.
+- In the index (as flagged or unflagged), not in the Target set, not Exempt, and Flagged at head: `UnbackedFlag`. Including the unflagged ones keeps it open when an address is unflagged and flagged again within the index's confirmations. This check pauses while any Source is Absent ("listed by no Source" can't be told apart from "Source unknown"), while the index scan fails, and while a backfill hasn't reached head (the index has seen only part of the Flagged set). While paused, an open `UnbackedFlag` the run doesn't see stays open: none resolves.
 - Anything else: nothing.
 
 ### Flagged addresses index
