@@ -26,10 +26,7 @@ export const getQueryKey = {
     props.txFilter,
     props.rowFilter,
   ],
-  metrics: (s?: StrategyKey) => (s ? ['getMetrics', s] : ['getMetrics']),
   metricsDashboard: (s: StrategyKey | TrvKey) => ['metricsDashboard', s],
-  trvMetrics: (s?: StrategyKey) =>
-    s ? ['getTreasureReserveMetrics', s] : ['getTreasureReserveMetrics'],
   allStrategiesDailySnapshots: () => ['strategyDailySnapshots'],
   allStrategiesHourlySnapshots: () => ['strategyHourlySnapshots'],
 };

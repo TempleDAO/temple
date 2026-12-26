@@ -3,46 +3,24 @@ import { user, cachedSubgraphQuery } from 'utils/subgraph';
 import { useWallet } from 'providers/WalletProvider';
 import type { Transaction } from '../DataTables/BidDataTable';
 import { Auction } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForTGLD/hooks/use-myActivity-bidsTGLDHistory';
-import { useSpiceAuction } from 'providers/SpiceAuctionProvider';
+import { useApiManager } from 'hooks/use-api-manager';
+import { fromAtto } from 'utils/bigNumber';
+import { getAppConfig } from 'constants/newenv';
 import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/env/getSpiceBazaarEndpoints';
 
 export const useMyActivityBidsSpiceHistory = (): {
   data: Transaction[] | null;
   loading: boolean;
-  error: string | null;
   refetch: () => void;
 } => {
   const [data, setData] = useState<Transaction[] | null>([]);
   const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
 
   const { wallet } = useWallet();
-  const {
-    allSpiceAuctions: { data: allAuctions },
-    currentUser: { getClaimableAtEpoch },
-  } = useSpiceAuction();
-
-  const action = async (
-    endTime: string,
-    totalBid: string,
-    hasClaimed: boolean
-  ): Promise<'Bid' | 'Claim' | ''> => {
-    const currentTime = Math.floor(Date.now() / 1000);
-
-    if (Number(endTime) > currentTime) return 'Bid';
-    if (
-      Number(endTime) <= currentTime &&
-      parseFloat(totalBid) > 0 &&
-      !hasClaimed
-    )
-      return 'Claim';
-
-    return '';
-  };
+  const { papi } = useApiManager();
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    setError(null);
 
     try {
       if (!wallet) {
@@ -72,32 +50,32 @@ export const useMyActivityBidsSpiceHistory = (): {
 
       const positions = await Promise.all(
         allPositions.map(async (p: any) => {
-          const actionResult = await action(
-            p.auctionInstance.endTime,
-            p.totalBidAmount,
-            p.hasClaimed
-          );
+          const canClaim =
+            Number(p.auctionInstance.endTime) * 1000 <= Date.now() &&
+            parseFloat(p.totalBidAmount) > 0 &&
+            !p.hasClaimed;
 
           let claimableTokens: number | undefined = undefined;
 
           const auctionId = p.auctionInstance.id;
           const auctionAddress = auctionId?.split('-')[0]?.toLowerCase();
-          const targetAuction = allAuctions.find(
-            (a) =>
-              a.staticConfig.contractConfig.address.toLowerCase() ===
-              auctionAddress
+          const targetAuction = getAppConfig().spiceBazaar.spiceAuctions.find(
+            (a) => a.contractConfig.address.toLowerCase() === auctionAddress
           );
 
           if (!targetAuction) {
             console.warn(
               `Could not find matching auction config for auction address ${auctionAddress}`
             );
-          } else if (actionResult === 'Claim') {
+          } else if (canClaim) {
             try {
-              claimableTokens = await getClaimableAtEpoch(
-                targetAuction,
-                Number(p.auctionInstance.epoch)
+              const auction = await papi.getContract(
+                targetAuction.contractConfig
               );
+              const [claimable] = await auction.getClaimableForEpochs(wallet, [
+                p.auctionInstance.epoch,
+              ]);
+              claimableTokens = fromAtto(claimable.amount);
             } catch (err) {
               console.error(
                 `Failed to fetch claimable tokens for epoch ${p.auctionInstance.epoch}`,
@@ -113,8 +91,7 @@ export const useMyActivityBidsSpiceHistory = (): {
             claimableTokens,
             unitPrice: parseFloat(p.auctionInstance.priceRatio).toFixed(5),
             bidTotal: parseFloat(p.totalBidAmount).toFixed(2),
-            action: actionResult,
-            auctionStaticConfig: targetAuction?.staticConfig,
+            auctionStaticConfig: targetAuction,
             token: targetAuction?.auctionTokenSymbol,
             name: p.auctionInstance.spiceAuction?.name || '-',
           };
@@ -124,11 +101,10 @@ export const useMyActivityBidsSpiceHistory = (): {
       setData(positions as Transaction[]);
     } catch (err) {
       console.error('Error fetching data:', err);
-      setError('Failed to fetch auction history.');
     } finally {
       setLoading(false);
     }
-  }, [wallet, allAuctions, getClaimableAtEpoch]);
+  }, [wallet, papi]);
 
   useEffect(() => {
     fetchData();
@@ -138,7 +114,6 @@ export const useMyActivityBidsSpiceHistory = (): {
   return {
     data,
     loading,
-    error,
     refetch: fetchData,
   };
 };

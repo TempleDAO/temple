@@ -1,6 +1,6 @@
 // import original module declarations
 import 'styled-components';
-import { FlattenSimpleInterpolation, Keyframes } from 'styled-components';
+import { FlattenSimpleInterpolation } from 'styled-components';
 
 // and extend them!
 declare module 'styled-components' {
@@ -16,18 +16,13 @@ declare module 'styled-components' {
       brand75: string;
       dark: string;
       dark75: string;
-      grayOpaque: string;
       gold: string;
       light: string;
       light75: string;
       light50: string;
       charts: string[];
       enclave: {
-        structure: string;
-        order: string;
         chaos: string;
-        mystery: string;
-        logic: string;
       };
       gradients: {
         dark: string;
@@ -38,13 +33,11 @@ declare module 'styled-components' {
     metrics: {
       headerHeight: string;
       desktop: {
-        minWidth: string;
         maxWidth: string;
       };
       devices: {
         smallTablet: string;
         tablet: string;
-        laptop: string;
         phone: string;
       };
     };
@@ -53,28 +46,19 @@ declare module 'styled-components' {
         fontHeading: string;
         fontBody: string;
       };
-      h1: FlattenSimpleInterpolation;
-      h2: FlattenSimpleInterpolation;
-      h3: FlattenSimpleInterpolation;
       h4: FlattenSimpleInterpolation;
-      body: FlattenSimpleInterpolation;
       meta: FlattenSimpleInterpolation;
     };
     transitions: {
-      color: string;
       backgroundColor: string;
     };
     animations: {
-      spin: FlattenSimpleInterpolation;
       loading: FlattenSimpleInterpolation;
     };
     shadows: {
       base: string;
     };
     zIndexes: {
-      below: number;
-      base: number;
-      up: number;
       top: number;
       max: number;
     };

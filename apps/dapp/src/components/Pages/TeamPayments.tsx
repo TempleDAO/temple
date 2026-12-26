@@ -13,7 +13,6 @@ import { useWallet } from 'providers/WalletProvider';
 
 import Image from 'components/Image/Image';
 import { Button } from 'components/Button/Button';
-import { Flex } from 'components/Layout/Flex';
 import { InputSelect } from 'components/InputSelect/InputSelect';
 import eyeImage from 'assets/images/no-pupil-eye.png';
 import env from 'constants/env';
@@ -76,13 +75,7 @@ const TeamPayments = () => {
 
   return (
     <div onMouseMove={(e) => setCursorCoords([e.clientX, e.clientY])}>
-      <Flex
-        layout={{
-          kind: 'container',
-          direction: 'column',
-          alignItems: 'center',
-        }}
-      >
+      <Content>
         <Copy>
           <strong>Templar, you are seen.</strong>
           <br />
@@ -94,13 +87,7 @@ const TeamPayments = () => {
         </Copy>
 
         <div ref={imageRef}>
-          <EyeArea
-            layout={{
-              kind: 'container',
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
+          <EyeArea>
             <Image src={eyeImage} fillContainer />
             <Pupil style={pupilStyle} />
           </EyeArea>
@@ -114,12 +101,7 @@ const TeamPayments = () => {
         </TotalAllocation>
 
         <ButtonArea>
-          <CollectionValues
-            layout={{
-              kind: 'container',
-              justifyContent: 'space-between',
-            }}
-          >
+          <CollectionValues>
             <label title={`Collectable: ${claimableFixed} ${PAYMENT_TOKEN}`}>
               Collectable: {claimableFixed.toLocaleString()} {PAYMENT_TOKEN}
             </label>
@@ -147,7 +129,7 @@ const TeamPayments = () => {
             ></InputSelect>
           </EpochDropdownContainer>
         )}
-      </Flex>
+      </Content>
     </div>
   );
 };
@@ -286,6 +268,14 @@ function normalizeTransform(x: number, y: number) {
   return [x / multipleOfLength, y / multipleOfLength];
 }
 
+const Content = styled.div`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+`;
+
 const Copy = styled.p`
   text-align: center;
   margin-bottom: 3rem;
@@ -297,12 +287,20 @@ const ButtonArea = styled.div`
   margin-top: 4rem;
 `;
 
-const CollectionValues = styled(Flex)`
+const CollectionValues = styled.div`
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
   padding: 1rem;
   color: ${({ theme }) => theme.palette.brand};
 `;
 
-const EyeArea = styled(Flex)`
+const EyeArea = styled.div`
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   width: 18.75rem;
   height: 18.75rem;
 `;

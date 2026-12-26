@@ -26,8 +26,8 @@ jobs:
       - name: Install Dependencies
         run: yarn install
         working-directory: apps/dapp
-      - name: Generate typechain and API types
-        run: yarn typechain && yarn codegen:safe-api-v1
+      - name: Generate typechain
+        run: yarn typechain
         working-directory: apps/dapp
       - name: Deploy to Vercel
         id: deploy_step

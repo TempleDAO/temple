@@ -18,8 +18,6 @@ type TableProps = {
   tableHeaders: TableHeader[];
   transactions: Transaction[];
   loading: boolean;
-  refetch?: () => void;
-  dataRefetching?: boolean;
 };
 
 export const DataTable: React.FC<TableProps> = ({

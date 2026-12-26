@@ -5,21 +5,17 @@
  */
 
 export class VMap<K, V> {
-  _values: { [key: string]: { k: K; v: V } };
+  _values: { [key: string]: V };
 
   constructor(readonly keygen: (k: K) => string) {
     this._values = {};
   }
 
   get(k: K): V | undefined {
-    return this._values[this.keygen(k)]?.v;
+    return this._values[this.keygen(k)];
   }
 
   put(k: K, v: V) {
-    this._values[this.keygen(k)] = { k, v };
-  }
-
-  clear() {
-    this._values = {};
+    this._values[this.keygen(k)] = v;
   }
 }

@@ -80,13 +80,11 @@ export const Supply: React.FC<IProps> = ({
       <Title>Supply TEMPLE</Title>
       <Input
         crypto={{
-          kind: 'value',
           value: 'TEMPLE',
         }}
         handleChange={(value: string) =>
           setState({ ...state, supplyValue: value })
         }
-        isNumber
         value={state.supplyValue}
         placeholder="0"
         onHintClick={() => {

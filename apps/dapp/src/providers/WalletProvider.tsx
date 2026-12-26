@@ -29,35 +29,21 @@ import { estimateAndMine } from 'utils/ethers';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/newenv';
 
-const ENV = import.meta.env;
-
 // We want to save gas burn $ for the Templars,
 // so we approving 1M up front, so only 1 approve TXN is required for approve
 const DEFAULT_ALLOWANCE = toAtto(100000000);
 
-// const readOnlyProvider = new ethers.providers.JsonRpcProvider(env.rpcUrl)
-
 const INITIAL_STATE: WalletState = {
   balance: {
-    FRAX: ZERO,
-    USDC: ZERO,
-    USDT: ZERO,
     DAI: ZERO,
-    USDS: ZERO,
-    ETH: ZERO,
-    WETH: ZERO,
     TEMPLE: ZERO,
     OGTEMPLE: ZERO,
-    OHM: ZERO,
     TGLD: ZERO,
-    TGLD_BERA: ZERO,
-    TGLD_ARB: ZERO,
   },
   wallet: undefined,
   walletAddress: undefined,
   isConnected: false,
   signer: null,
-  getBalance: asyncNoop,
   updateBalance: asyncNoop,
   collectTempleTeamPayment: asyncNoop,
   ensureAllowance: asyncNoop,
@@ -123,23 +109,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
     [getCurrentChainId, setChain]
   );
 
-  const getChainIdForToken = useCallback(() => {
-    // Really we need to refactor this also,
-    // we should use chains.ts or some other approach
-    // for now this is ok
-
-    // ENV is either production or preview (or local, but don't really care about local)
-    if (ENV.VITE_ENV === 'production') {
-      // for now, only the one chain in production, mainnet
-      return 1;
-    } else if (ENV.VITE_ENV === 'preview') {
-      // for now, only the one chain in preview, sepolia
-      return 11155111;
-    } else {
-      throw new Error('Invalid environment');
-    }
-  }, []);
-
   // ------------------------------------------------------------
 
   useEffect(() => {
@@ -180,79 +149,11 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       }
 
       let response: Balance = {
-        ETH: ZERO,
         TEMPLE: ZERO,
         OGTEMPLE: ZERO,
         DAI: ZERO,
-        USDS: ZERO,
         TGLD: ZERO,
-        FRAX: ZERO,
-        USDC: ZERO,
-        USDT: ZERO,
-        WETH: ZERO,
-        OHM: ZERO,
-        TGLD_BERA: ZERO,
-        TGLD_ARB: ZERO,
       };
-
-      // FYI Temporarily comment out unused tokens
-      // These can probably be removed completely
-      // if (env.contracts.frax) {
-      //   const fraxContract = getTokenContract(
-      //     env.contracts.frax,
-      //     getChainIdForToken()
-      //   );
-
-      //   const fraxBalance: BigNumber = await fraxContract.balanceOf(
-      //     walletAddress
-      //   );
-      //   response = { ...response, FRAX: fraxBalance };
-      // }
-
-      // if (env.contracts.usdc) {
-      //   const usdcContract = getTokenContract(
-      //     env.contracts.usdc,
-      //     getChainIdForToken()
-      //   );
-
-      //   const usdcBalance: BigNumber = await usdcContract.balanceOf(
-      //     walletAddress
-      //   );
-      //   response = { ...response, USDC: usdcBalance };
-      // }
-
-      // if (env.contracts.usdt) {
-      //   const usdtContract = getTokenContract(
-      //     env.contracts.usdt,
-      //     getChainIdForToken()
-      //   );
-      //   const usdtBalance: BigNumber = await usdtContract.balanceOf(
-      //     walletAddress
-      //   );
-      //   response = { ...response, USDT: usdtBalance };
-      // }
-
-      // if (env.contracts.weth) {
-      //   const wethContract = getTokenContract(
-      //     env.contracts.weth,
-      //     getChainIdForToken()
-      //   );
-      //   const wethBalance: BigNumber = await wethContract.balanceOf(
-      //     walletAddress
-      //   );
-      //   response = { ...response, WETH: wethBalance };
-      // }
-
-      // if (env.contracts.olympus) {
-      //   const ohmContract = getTokenContract(
-      //     env.contracts.olympus,
-      //     getChainIdForToken()
-      //   );
-      //   const ohmBalance: BigNumber = await ohmContract.balanceOf(
-      //     walletAddress
-      //   );
-      //   response = { ...response, OHM: ohmBalance };
-      // }
 
       if (getAppConfig().tokens.daiToken?.address) {
         const daiBalance = await papi.getTokenBalance(
@@ -260,14 +161,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
           getAppConfig().tokens.daiToken
         );
         response = { ...response, DAI: daiBalance };
-      }
-
-      if (getAppConfig().tokens.usdsToken?.address) {
-        const usdsBalance = await papi.getTokenBalance(
-          walletAddress,
-          getAppConfig().tokens.usdsToken
-        );
-        response = { ...response, USDS: usdsBalance };
       }
 
       if (getAppConfig().tokens.ogTempleToken?.address) {
@@ -294,29 +187,9 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
         response = { ...response, TGLD: tgldBalance };
       }
 
-      if (getAppConfig().tokens.templeGoldTokenBerachain?.address) {
-        const tgldBalance = await papi.getTokenBalance(
-          walletAddress,
-          getAppConfig().tokens.templeGoldTokenBerachain!
-        );
-        response = { ...response, TGLD_BERA: tgldBalance };
-      }
-
-      if (getAppConfig().tokens.templeGoldTokenArbitrum?.address) {
-        const tgldBalance = await papi.getTokenBalance(
-          walletAddress,
-          getAppConfig().tokens.templeGoldTokenArbitrum!
-        );
-        response = { ...response, TGLD_ARB: tgldBalance };
-      }
-
-      return {
-        ...response,
-        // TODO: Technically need get native balance for each chain
-        ETH: await papi.getNativeBalance(getChainIdForToken(), walletAddress),
-      };
+      return response;
     },
-    [getChainIdForToken, papi]
+    [papi]
   );
 
   const updateBalance = useCallback(async () => {
@@ -337,8 +210,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       // Should be ERC20, need to update Typechain (fix is in 8.0.x)
       erc20Token: any,
       spender: string,
-      minAllowance: BigNumber,
-      shouldUseMinAllowance = false
+      minAllowance: BigNumber
     ) => {
       // pre-condition
       if (!walletAddress || !signer) {
@@ -352,7 +224,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
         // increase allowance
         const populatedTransaction = await token.populateTransaction.approve(
           spender,
-          shouldUseMinAllowance ? minAllowance : DEFAULT_ALLOWANCE
+          DEFAULT_ALLOWANCE
         );
 
         const receipt = await estimateAndMine(signer, populatedTransaction);
@@ -445,7 +317,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       walletAddress,
       isConnected: !!wallet,
       signer,
-      getBalance: updateBalance,
       updateBalance,
       collectTempleTeamPayment,
       ensureAllowance,
