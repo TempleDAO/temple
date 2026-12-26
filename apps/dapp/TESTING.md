@@ -1,9 +1,9 @@
 # Testing the dapp
 
 `pnpm test` runs the unit tests. They cover amounts, the Granary calculations
-and loading states, terms signatures, the subgraph cache and the view-as wallet.
-Nothing automated covers a real wallet or sending a transaction, so run the
-checklist below on
+and loading states, terms signatures, Safe's service, the subgraph cache and the
+view-as wallet. Nothing automated covers a real wallet or sending a transaction,
+so run the checklist below on
 https://stage.templedao.link before a release that touches wallets, approvals
 or transactions.
 

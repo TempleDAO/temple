@@ -37,6 +37,7 @@ const ETH_MAINNET: Chain = {
   id: mainnet.id,
   viem: mainnet,
   rpcUrl: 'https://ethereum-rpc.publicnode.com',
+  safeShortName: 'eth',
   explorer: {
     contractUrl: (address: string) => `https://etherscan.io/address/${address}`,
     transactionUrl: (hash: string) => `https://etherscan.io/tx/${hash}`,
