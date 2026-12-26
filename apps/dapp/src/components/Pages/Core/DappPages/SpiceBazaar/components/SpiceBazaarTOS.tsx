@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
 import { useWallet } from 'providers/WalletProvider';
+import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/newenv';
 import { useConnectWallet } from '@web3-onboard/react';
 import * as breakpoints from 'styles/breakpoints';
@@ -34,7 +35,6 @@ export const SpiceBazaarTOS = ({
   onCancel,
 }: SpiceBazaarTOSProps) => {
   const {
-    signer,
     wallet: walletAddress,
     getConnectedSigner,
     switchNetwork,
@@ -45,14 +45,9 @@ export const SpiceBazaarTOS = ({
   const [error, setError] = useState<string | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isWalletConnected = !!walletAddress;
-  // the wallet's provider; getConnectedSigner throws without a wallet
-  const getProvider = () => {
-    try {
-      return (signer ?? getConnectedSigner())?.provider;
-    } catch {
-      return undefined;
-    }
-  };
+  // Resume and poll on the auction chain even if WalletConnect changes networks.
+  const { papi } = useApiManager();
+  const safeProvider = papi.getProvider(getAppConfig().granary.chainId);
   // a Safe whose owners are still signing: the message, and how far they've got
   const [safe, setSafe] = useState<{
     wallet: string;
@@ -123,7 +118,7 @@ export const SpiceBazaarTOS = ({
   useEffect(() => {
     const wallet = walletAddress;
     const timestamp = wallet && getPendingTosTimestamp(wallet);
-    const provider = timestamp ? getProvider() : undefined;
+    const provider = safeProvider;
     if (!wallet || !timestamp || !provider) return;
     let live = true;
     (async () => {
@@ -150,7 +145,7 @@ export const SpiceBazaarTOS = ({
   // while the owners sign, look for their finished signature every 10s
   useEffect(() => {
     if (!safe) return;
-    const provider = getProvider();
+    const provider = safeProvider;
     if (!provider) return;
     const { wallet, timestamp, threshold } = safe;
     const id = setInterval(async () => {
@@ -270,7 +265,8 @@ export const SpiceBazaarTOS = ({
       // sign on the Granary's network, as a deposit does: a Safe is looked up,
       // and its signature checked, on the chain the wallet is on
       const { chainId } = getAppConfig().granary;
-      await switchNetwork(chainId);
+      if ((await getConnectedSigner().getChainId()) !== chainId)
+        await switchNetwork(chainId);
       const activeSigner = getConnectedSigner();
       if ((await activeSigner.getChainId()) !== chainId)
         throw new Error('Switch your wallet to the Granary network');
@@ -278,14 +274,11 @@ export const SpiceBazaarTOS = ({
         throw new Error('No signer provider');
       }
 
-      const safeThreshold = await getSafeThreshold(
-        walletAddress,
-        activeSigner.provider
-      );
+      const safeThreshold = await getSafeThreshold(walletAddress, safeProvider);
       if (safeThreshold !== undefined) {
         await signWithSafe(
           activeSigner,
-          activeSigner.provider,
+          safeProvider,
           walletAddress,
           safeThreshold
         );
