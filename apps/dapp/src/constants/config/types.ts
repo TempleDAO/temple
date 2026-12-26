@@ -57,7 +57,7 @@ export type GranaryConfig = {
 
 export type AppConfig = {
   chains: Chain[];
-  // The chain for explorer links, the trade widget and wallet RPC URLs.
+  // The chain for explorer links and the trade widget.
   // Contracts and auctions name their own.
   defaultChain: Chain;
   // The Granary shows only auctions whose tokens are in here or in granary.wishTokens.

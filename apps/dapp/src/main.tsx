@@ -1,5 +1,6 @@
 import React, { Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Buffer } from 'buffer';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { GlobalStyle } from 'styles/GlobalStyle';
@@ -18,11 +19,13 @@ import { BorrowPage } from 'components/Pages/Core/DappPages/Borrow';
 import { LegacyPage } from 'components/Pages/Core/DappPages/LegacyPage';
 import V2Layout from 'components/Layouts/V2Layout';
 import * as Granary from 'components/Pages/Core/DappPages/Granary';
-import { Web3OnboardInitProvider } from 'components/Web3OnboardInitProvider';
 import { ApiManagerProvider } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
 
 const APP_CONFIG = getAppConfig();
+
+// WalletConnect reads Buffer as a global, which browsers don't have.
+if (!('Buffer' in window)) Object.assign(window, { Buffer });
 
 // Separate Chunks
 const TeamPayments = React.lazy(() => import('components/Pages/TeamPayments'));
@@ -59,84 +62,82 @@ const root = createRoot(document.getElementById('root')!);
 root.render(
   // put ApiManagerProvider outside StrictMode, so that the api only gets
   // created once in dev.
-  <Web3OnboardInitProvider>
-    <ApiManagerProvider appConfig={APP_CONFIG}>
-      <React.StrictMode>
-        <BrowserRouter>
-          <AppProvider>
-            <GlobalStyle />
-            <Routes>
-              <>
-                <Route path="/" element={<Home />} />
-                <Route path="/tlc" element={<Home />} />
-                <Route path="/" element={<PageLayout />}>
-                  <Route path="disclaimer" element={<Disclaimer />} />
-                  <Route path="privacypolicy" element={<PrivacyPolicy />} />
-                  {/* the Granary terms, linked from the message a wallet signs */}
-                  <Route
-                    path="granary-disclaimer"
-                    element={<SpiceBazaarTOSContent />}
-                  />
-                  <Route
-                    path="team-payments"
-                    element={<LazyPage component={TeamPayments} />}
-                  />
-                </Route>
+  <ApiManagerProvider appConfig={APP_CONFIG}>
+    <React.StrictMode>
+      <BrowserRouter>
+        <AppProvider>
+          <GlobalStyle />
+          <Routes>
+            <>
+              <Route path="/" element={<Home />} />
+              <Route path="/tlc" element={<Home />} />
+              <Route path="/" element={<PageLayout />}>
+                <Route path="disclaimer" element={<Disclaimer />} />
+                <Route path="privacypolicy" element={<PrivacyPolicy />} />
+                {/* the Granary terms, linked from the message a wallet signs */}
                 <Route
-                  path="/dapp"
+                  path="granary-disclaimer"
+                  element={<SpiceBazaarTOSContent />}
+                />
+                <Route
+                  path="team-payments"
+                  element={<LazyPage component={TeamPayments} />}
+                />
+              </Route>
+              <Route
+                path="/dapp"
+                element={<Navigate replace to="/dapp/granary" />}
+              />
+              <Route path="/dapp/*" element={<V2Layout />}>
+                <Route path="dashboard/*" element={<DashboardPage />} />
+                <Route path="trade" element={<TradePage />} />
+                <Route path="borrow" element={<BorrowPage />} />
+                <Route path="legacy" element={<LegacyPage />} />
+                {/* Spice Bazaar is replaced by the Granary: old links land on its pages */}
+                <Route
+                  path="spice/earn/*"
+                  element={<Navigate replace to="/dapp/granary/earn" />}
+                />
+                <Route
+                  path="spice/myactivity/*"
+                  element={
+                    <Navigate replace to="/dapp/granary/activity/legacy" />
+                  }
+                />
+                <Route
+                  path="spice/*"
                   element={<Navigate replace to="/dapp/granary" />}
                 />
-                <Route path="/dapp/*" element={<V2Layout />}>
-                  <Route path="dashboard/*" element={<DashboardPage />} />
-                  <Route path="trade" element={<TradePage />} />
-                  <Route path="borrow" element={<BorrowPage />} />
-                  <Route path="legacy" element={<LegacyPage />} />
-                  {/* Spice Bazaar is replaced by the Granary: old links land on its pages */}
+                {/* Temple Granary: Temple Gold auctions and the wishing well. */}
+                <Route path="granary" element={<Granary.GranaryLayout />}>
+                  <Route index element={<Granary.Splash />} />
+                  <Route path="earn" element={<Granary.Earn />} />
+                  <Route path="auctions" element={<Granary.Auctions />} />
+                  <Route path="pair/:pairId" element={<Granary.PairPage />} />
                   <Route
-                    path="spice/earn/*"
-                    element={<Navigate replace to="/dapp/granary/earn" />}
+                    path="pair/:pairId/auctions"
+                    element={<Granary.PairHistory />}
                   />
                   <Route
-                    path="spice/myactivity/*"
-                    element={
-                      <Navigate replace to="/dapp/granary/activity/legacy" />
-                    }
+                    path="pair/:pairId/auctions/:number"
+                    element={<Granary.PairPage />}
                   />
+                  <Route path="wish" element={<Granary.Wish />} />
+                  <Route path="wish/:pairId" element={<Granary.Wish />} />
+                  <Route path="activity" element={<Granary.Activity />} />
                   <Route
-                    path="spice/*"
-                    element={<Navigate replace to="/dapp/granary" />}
+                    path="activity/legacy"
+                    element={<Granary.LegacyActivity />}
                   />
-                  {/* Temple Granary: Temple Gold auctions and the wishing well. */}
-                  <Route path="granary" element={<Granary.GranaryLayout />}>
-                    <Route index element={<Granary.Splash />} />
-                    <Route path="earn" element={<Granary.Earn />} />
-                    <Route path="auctions" element={<Granary.Auctions />} />
-                    <Route path="pair/:pairId" element={<Granary.PairPage />} />
-                    <Route
-                      path="pair/:pairId/auctions"
-                      element={<Granary.PairHistory />}
-                    />
-                    <Route
-                      path="pair/:pairId/auctions/:number"
-                      element={<Granary.PairPage />}
-                    />
-                    <Route path="wish" element={<Granary.Wish />} />
-                    <Route path="wish/:pairId" element={<Granary.Wish />} />
-                    <Route path="activity" element={<Granary.Activity />} />
-                    <Route
-                      path="activity/legacy"
-                      element={<Granary.LegacyActivity />}
-                    />
-                  </Route>
                 </Route>
-                {/* Redirect everything else to the home page */}
-                <Route path="*" element={<Navigate replace to="/" />} />
-              </>
-            </Routes>
-            <NotificationManager />
-          </AppProvider>
-        </BrowserRouter>
-      </React.StrictMode>
-    </ApiManagerProvider>
-  </Web3OnboardInitProvider>
+              </Route>
+              {/* Redirect everything else to the home page */}
+              <Route path="*" element={<Navigate replace to="/" />} />
+            </>
+          </Routes>
+          <NotificationManager />
+        </AppProvider>
+      </BrowserRouter>
+    </React.StrictMode>
+  </ApiManagerProvider>
 );

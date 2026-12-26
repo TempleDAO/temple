@@ -8,8 +8,10 @@ import {
   useMemo,
 } from 'react';
 import { BigNumber, ethers, Signer } from 'ethers';
-import { useConnectWallet, useSetChain } from '@web3-onboard/react';
+import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { useQuery } from '@tanstack/react-query';
+import type { EIP1193Provider } from 'viem';
+import { type Connector, useAccount, useConfig, useSwitchChain } from 'wagmi';
 
 import { useNotification } from 'providers/NotificationProvider';
 import { NoWalletAddressError } from 'providers/errors';
@@ -23,10 +25,11 @@ import {
   ERC20,
 } from 'types/typechain';
 import { ZERO } from 'utils/bigNumber';
-import { Nullable } from 'types/util';
 import { estimateAndMine } from 'utils/ethers';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
+import { isUserRejection } from 'utils/viem/errors';
+import { disconnectAll } from 'utils/wallet/keep-current-wallet';
 
 const { contracts, teamPayments, tokens } = getAppConfig();
 
@@ -44,6 +47,10 @@ const INITIAL_STATE: WalletState = {
   wallet: undefined,
   walletAddress: undefined,
   isConnected: false,
+  isReconnecting: false,
+  chainId: undefined,
+  connect: () => {},
+  disconnect: asyncNoop,
   signer: null,
   updateBalance: asyncNoop,
   collectTempleTeamPayment: asyncNoop,
@@ -57,77 +64,104 @@ const INITIAL_STATE: WalletState = {
   },
 };
 
+/**
+ * The connected wallet's EIP-1193 provider. wagmi looks it up asynchronously,
+ * so it is undefined for a moment after the wallet connects.
+ */
+const useConnectorProvider = () => {
+  const { connector: current } = useAccount();
+  // Until a page load reconnects the wallet, this is a copy from storage
+  // without its methods.
+  const connector = current && 'getProvider' in current ? current : undefined;
+  const [resolved, setResolved] = useState<{
+    connector: Connector;
+    provider: EIP1193Provider;
+  }>();
+
+  useEffect(() => {
+    if (!connector) return;
+    let stale = false;
+    connector.getProvider().then(
+      (provider) => {
+        if (stale || !provider) return;
+        setResolved({ connector, provider: provider as EIP1193Provider });
+      },
+      (error) => console.error('Failed to reach the wallet:', error)
+    );
+    return () => {
+      stale = true;
+    };
+  }, [connector]);
+
+  return resolved && resolved.connector === connector
+    ? resolved.provider
+    : undefined;
+};
+
 const WalletContext = createContext<WalletState>(INITIAL_STATE);
 
 export const WalletProvider = (props: PropsWithChildren<object>) => {
   const { children } = props;
 
-  const [{ wallet, connecting }] = useConnectWallet();
-  const [signer, setSigner] = useState<Nullable<Signer>>(null);
-  const [walletAddress, setWalletAddress] = useState<string | undefined>();
-  const [ethersProvider, setEthersProvider] =
-    useState<ethers.providers.Web3Provider | null>(null);
-
+  const provider = useConnectorProvider();
+  const { address, chainId: accountChainId, isReconnecting } = useAccount();
+  const { openConnectModal } = useConnectModal();
+  const config = useConfig();
+  const { switchChainAsync } = useSwitchChain();
   const { papi } = useApiManager();
 
-  // new methods and properties ---------------------------------------
-  const [, setChain] = useSetChain();
+  // Until the provider is known the wallet can't sign, so show none.
+  const walletAddress = provider ? address : undefined;
+  const chainId = provider ? accountChainId : undefined;
+
+  const connect = useCallback(() => openConnectModal?.(), [openConnectModal]);
+
+  const disconnect = useCallback(() => disconnectAll(config), [config]);
+
+  // The code still on ethers gets its provider and signer from here. "any"
+  // lets the wallet change network; a new provider on each change makes the
+  // code that depends on it read again.
+  const ethersProvider = useMemo(
+    () =>
+      provider && chainId
+        ? new ethers.providers.Web3Provider(
+            provider as ethers.providers.ExternalProvider,
+            'any'
+          )
+        : null,
+    [provider, chainId]
+  );
+  const signer = useMemo(
+    () =>
+      ethersProvider && walletAddress
+        ? ethersProvider.getSigner(walletAddress)
+        : null,
+    [ethersProvider, walletAddress]
+  );
 
   const getConnectedSigner = useCallback(() => {
-    if (!wallet?.provider) {
+    if (!provider || !walletAddress) {
       throw new Error('No wallet connected');
     }
-    const provider = new ethers.providers.Web3Provider(wallet.provider, 'any');
-    return provider.getSigner();
-  }, [wallet]);
+    return new ethers.providers.Web3Provider(
+      provider as ethers.providers.ExternalProvider,
+      'any'
+    ).getSigner(walletAddress);
+  }, [provider, walletAddress]);
 
-  const getCurrentChainId = useCallback(async (): Promise<number> => {
-    if (!ethersProvider) {
-      throw new Error('No provider available');
-    }
-
-    const { chainId } = await ethersProvider.getNetwork();
-    return chainId;
-  }, [ethersProvider]);
-
+  // Resolves whether or not the wallet switched, so callers check the chain.
   const switchNetwork = useCallback(
     async (chainId: number) => {
       try {
-        await setChain({ chainId: '0x' + chainId.toString(16) });
-
-        const currentChainId = await getCurrentChainId();
-        if (currentChainId !== chainId) {
-          throw new Error(
-            `Network switch failed: expected ${chainId}, but got ${currentChainId}`
-          );
-        }
-
-        console.log(`Successfully switched to chain ${chainId}`);
+        await switchChainAsync({ chainId });
       } catch (error) {
-        console.error('Failed to switch network:', error);
+        if (!isUserRejection(error)) {
+          console.error('Failed to switch network:', error);
+        }
       }
     },
-    [getCurrentChainId, setChain]
+    [switchChainAsync]
   );
-
-  // ------------------------------------------------------------
-
-  useEffect(() => {
-    if (wallet) {
-      const ethersProvider = new ethers.providers.Web3Provider(wallet.provider);
-      setEthersProvider(ethersProvider);
-      setSigner(ethersProvider.getSigner());
-      if (wallet.accounts.length > 0) {
-        setWalletAddress(wallet.accounts[0].address);
-      } else {
-        setWalletAddress(undefined);
-      }
-    } else {
-      setWalletAddress(undefined);
-      setSigner(null);
-      setEthersProvider(null);
-    }
-  }, [wallet, connecting]);
 
   const { openNotification } = useNotification();
 
@@ -258,8 +292,9 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
 
       const tokenContract = new ERC20__factory(signer).attach(tokenAddress);
 
+      // The wallet may have changed account since it gave the signer.
       const allowance = await tokenContract.allowance(
-        walletAddress,
+        await signer.getAddress(),
         spenderAddress
       );
 
@@ -314,7 +349,12 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       balance: balanceData,
       wallet: walletAddress,
       walletAddress,
-      isConnected: !!wallet,
+      isConnected: !!walletAddress,
+      // wagmi goes on to try the other wallets once this one is back
+      isReconnecting: isReconnecting && !walletAddress,
+      chainId,
+      connect,
+      disconnect,
       signer,
       updateBalance,
       collectTempleTeamPayment,
@@ -326,8 +366,11 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
     }),
     [
       balanceData,
-      wallet,
       walletAddress,
+      isReconnecting,
+      chainId,
+      connect,
+      disconnect,
       signer,
       updateBalance,
       collectTempleTeamPayment,

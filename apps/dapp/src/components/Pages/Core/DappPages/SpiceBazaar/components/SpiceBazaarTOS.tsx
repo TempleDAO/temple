@@ -5,7 +5,6 @@ import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
 import { useWallet } from 'providers/WalletProvider';
 import { getAppConfig } from 'constants/config';
-import { useConnectWallet } from '@web3-onboard/react';
 import * as breakpoints from 'styles/breakpoints';
 import { backgroundImage, buttonResets } from 'styles/mixins';
 import close from 'assets/icons/close.svg';
@@ -38,8 +37,8 @@ export const SpiceBazaarTOS = ({
     wallet: walletAddress,
     getConnectedSigner,
     switchNetwork,
+    connect,
   } = useWallet();
-  const [, connect] = useConnectWallet();
   const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -418,7 +417,7 @@ export const SpiceBazaarTOS = ({
       ) : (
         <SignButton
           onClick={() => {
-            void connect();
+            connect();
           }}
         >
           CONNECT WALLET
