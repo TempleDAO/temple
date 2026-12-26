@@ -104,7 +104,7 @@ export const useClaimable = (auction?: Auction) => {
   });
   return {
     data: owes ? q.data ?? null : null,
-    isLoading: q.isInitialLoading,
+    isLoading: q.isLoading,
   };
 };
 

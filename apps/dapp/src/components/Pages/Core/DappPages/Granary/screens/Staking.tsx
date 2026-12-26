@@ -71,7 +71,9 @@ export const StakingCard = () => {
         <Row $start>
           <Btn
             onClick={() =>
-              queryClient.refetchQueries(granaryKeys.staking(account))
+              queryClient.refetchQueries({
+                queryKey: granaryKeys.staking(account),
+              })
             }
           >
             Try again

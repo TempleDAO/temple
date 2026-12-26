@@ -844,7 +844,7 @@ export const cachedSubgraphQuery = async <T>(
     queryKey: [subgraphUrl, query.label] as const,
     queryFn: () => subgraphQuery(subgraphUrl, query),
     staleTime: TTL_IN_SECONDS * 1000,
-    cacheTime: TTL_IN_SECONDS * 1000,
+    gcTime: TTL_IN_SECONDS * 1000,
   });
 
   return result;
