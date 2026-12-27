@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import styled, { css } from 'styled-components';
 import { phone } from 'styles/breakpoints';
 import type { Auction, Phase, Position, Wish } from '../data/types';
+import { isPositive, plain, ZERO } from 'utils/amount';
 import {
   addDays,
   auctionName,
@@ -11,14 +12,11 @@ import {
   fmt,
   fmtDay,
   fmtDayTime,
-  isPositive,
   isRunning,
   pairIdOf,
   phaseAtCancel,
   phaseOf,
-  plain,
   settlementFor,
-  ZERO,
 } from '../data/derive';
 import {
   useAuctions,
@@ -215,7 +213,7 @@ const WishRow = ({ w }: { w: Wish }) => {
               setWish({
                 give: w.give,
                 get: w.get,
-                amount: plain(w.amount),
+                amount: w.amount,
                 durationDays: EXTEND_DAYS,
               })
             )}

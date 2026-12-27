@@ -7,7 +7,7 @@ import {
   IFixedPriceAuction__factory,
   TempleGoldStaking__factory,
 } from 'types/typechain';
-import { plain } from './derive';
+import { fromDecimal, plain } from 'utils/amount';
 import { createLiveSource } from './liveSource';
 import type { RawAuction, RawPosition } from './indexer';
 import { OWNER, SAFE, ScriptedChain, TX_HASH } from './testChain';
@@ -56,7 +56,7 @@ const source = (subgraphUrl = '', wishTokens = app.granary.wishTokens) => {
   });
 };
 const deposit = (account: string, signal = new AbortController().signal) =>
-  source().deposit(account, auction, '1', {
+  source().deposit(account, auction, fromDecimal('1'), {
     signal,
     onStep: (step) => steps.push(step),
   });
@@ -90,11 +90,21 @@ describe('a Safe', () => {
 
   it('skips the approval when the allowance is enough', async () => {
     chain.allowance = 2 ** 40;
-    await source().deposit(SAFE, auction, '0.000000000001', {
+    await source().deposit(SAFE, auction, fromDecimal('0.000000000001'), {
       signal: new AbortController().signal,
       onStep: (step) => steps.push(step),
     });
     expect(steps).toEqual(['confirm', 'deposit', 'updating']);
+  });
+
+  it.each([
+    ['0', 'ExpectedNonZero'],
+    ['0.0000000000000000001', 'InvalidAmount'],
+  ])('sends nothing for an amount of %s', async (text, error) => {
+    await expect(source().stake(SAFE, fromDecimal(text))).rejects.toThrow(
+      error
+    );
+    expect(chain.sent).toEqual([]);
   });
 
   it('proposes nothing that would revert', async () => {
@@ -104,7 +114,7 @@ describe('a Safe', () => {
   });
 
   it('approves, then stakes, with a notification for each', async () => {
-    await source().stake(SAFE, '1');
+    await source().stake(SAFE, fromDecimal('1'));
     expect(chain.sent.map((tx) => tx.data)).toEqual([APPROVE_STAKE, STAKE]);
     expect(notified).toEqual([TX_HASH, TX_HASH]);
   });
@@ -129,9 +139,9 @@ describe('a Safe', () => {
 
     it('asks for one stake when the earlier waits for its approval', async () => {
       const live = source();
-      const first = live.stake(SAFE, '1').catch((err) => err.name);
+      const first = live.stake(SAFE, fromDecimal('1')).catch((err) => err.name);
       await pass();
-      const second = live.stake(SAFE, '1');
+      const second = live.stake(SAFE, fromDecimal('1'));
       await pass();
       expect(sent()).toEqual([APPROVE_STAKE, APPROVE_STAKE]);
       execute(1);
@@ -154,9 +164,9 @@ describe('a Safe', () => {
         return send(method, params);
       };
       const live = source();
-      const first = live.stake(SAFE, '2').catch((err) => err.name);
+      const first = live.stake(SAFE, fromDecimal('2')).catch((err) => err.name);
       await pass();
-      const second = live.stake(SAFE, '1');
+      const second = live.stake(SAFE, fromDecimal('1'));
       await pass();
       endCheck?.();
       await pass();
@@ -172,9 +182,9 @@ describe('a Safe', () => {
     it('still follows an earlier stake already proposed', async () => {
       chain.allowance = 2 ** 40;
       const live = source();
-      const first = live.stake(SAFE, '0.000000000001');
+      const first = live.stake(SAFE, fromDecimal('0.000000000001'));
       await pass();
-      const second = live.stake(SAFE, '0.000000000001');
+      const second = live.stake(SAFE, fromDecimal('0.000000000001'));
       await pass();
       execute(1);
       execute(2);
@@ -199,7 +209,10 @@ describe('an ordinary wallet', () => {
 
   it('sends both of two quick stakes', async () => {
     const live = source();
-    await Promise.all([live.stake(OWNER, '1'), live.stake(OWNER, '1')]);
+    await Promise.all([
+      live.stake(OWNER, fromDecimal('1')),
+      live.stake(OWNER, fromDecimal('1')),
+    ]);
     expect(chain.sent.map((tx) => tx.data)).toEqual([STAKE, STAKE]);
   });
 

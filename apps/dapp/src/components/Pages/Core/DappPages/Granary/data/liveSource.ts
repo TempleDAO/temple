@@ -29,13 +29,14 @@ import {
 import { getSafeThreshold, sleep, waitForSafeExecution } from './safeTx';
 import { estimateAndMine, isRevert } from 'utils/ethers';
 import {
+  fromDecimal,
   fromUnits,
   isPositive,
-  pairIdOf,
   roundDown,
-  whole,
+  toUnits,
   ZERO,
-} from './derive';
+} from 'utils/amount';
+import { pairIdOf, whole } from './derive';
 import {
   createIndexer,
   RawAuction,
@@ -104,28 +105,19 @@ const INDEX_TIMEOUT_MS = 90_000;
 export const isDeployed = (c?: { address?: string }) =>
   !!c?.address && c.address !== constants.AddressZero;
 
-// The indexer's whole-token decimal strings ("12.5"; also "1.5E-7").
-const fromDecimal = (text: string, decimals: number) => {
-  const [mantissa, exp = '0'] = text.trim().toLowerCase().split('e');
-  const scale = BigRational.TEN.pow(BigInt(exp));
-  return roundDown(
-    BigRational.fromDecimalString(mantissa).mul(scale),
-    decimals
-  );
-};
+// The indexer's whole-token decimal strings, at the token's precision.
+const fromIndexer = (text: string, decimals: number) =>
+  roundDown(fromDecimal(text), decimals);
 const toDate = (secs: BigNumber | number | string) =>
   new Date(Number(secs) * 1000);
 const optDate = (secs: string) => (secs === '0' ? undefined : toDate(secs));
 
-const parseAmount = (amount: string, decimals: number) => {
-  let v: BigNumber;
-  try {
-    v = utils.parseUnits(amount.replace(/,/g, '').trim(), decimals);
-  } catch {
+// An amount to send, in the token's base units.
+const unitsToSend = (amount: Amount, decimals: number) => {
+  if (!isPositive(amount)) throw new GranaryError('ExpectedNonZero');
+  if (!roundDown(amount, decimals).eq(amount))
     throw new GranaryError('InvalidAmount');
-  }
-  if (v.lte(0)) throw new GranaryError('ExpectedNonZero');
-  return v;
+  return toUnits(amount, decimals);
 };
 
 /* ---------- revert decoding ---------- */
@@ -237,11 +229,11 @@ const demandByPair = (
         ? Number(a.settledAt)
         : Number(a.fulfillmentEnd);
       if (settleTime <= R) continue;
-      const deposit = fromDecimal(p.totalBidAmount, from.decimals);
+      const deposit = fromIndexer(p.totalBidAmount, from.decimals);
       if (!isPositive(deposit)) continue;
       if (p.hasClaimed)
         filled = filled.add(
-          deposit.sub(fromDecimal(p.claimedRefundAmount, from.decimals))
+          deposit.sub(fromIndexer(p.claimedRefundAmount, from.decimals))
         );
       else if (a.totalDeposits !== '0') {
         // The unfilled share of the deposit comes back as a refund. Once
@@ -434,14 +426,14 @@ export const createLiveSource = ({
     if (!bid || !fill) return null;
     return {
       auction: a.fixedPriceAuction.id,
-      deposit: fromDecimal(p.totalBidAmount, bid.decimals),
+      deposit: fromIndexer(p.totalBidAmount, bid.decimals),
       claimed: p.hasClaimed,
-      excluded: fromDecimal(p.excludedAmount, bid.decimals),
+      excluded: fromIndexer(p.excludedAmount, bid.decimals),
       claimedFill: p.hasClaimed
-        ? fromDecimal(p.claimedAmount, fill.decimals)
+        ? fromIndexer(p.claimedAmount, fill.decimals)
         : undefined,
       claimedRefund: p.hasClaimed
-        ? fromDecimal(p.claimedRefundAmount, bid.decimals)
+        ? fromIndexer(p.claimedRefundAmount, bid.decimals)
         : undefined,
     };
   };
@@ -879,7 +871,7 @@ export const createLiveSource = ({
 
     async deposit(account, a, amount, flow) {
       const { bid } = await termsOf(a);
-      const v = parseAmount(amount, bid.decimals);
+      const v = unitsToSend(amount, bid.decimals);
       const receipt = await sendSpending(
         account,
         bid,
@@ -899,7 +891,7 @@ export const createLiveSource = ({
       const v =
         amount === 'all'
           ? await auctionAt(a.id).deposits(account)
-          : parseAmount(amount, bid.decimals);
+          : unitsToSend(amount, bid.decimals);
       if (v.isZero()) throw new GranaryError('NothingToClaim');
       return send((signer) =>
         auctionAt(a.id).connect(signer).populateTransaction.withdrawDeposit(v)
@@ -923,7 +915,7 @@ export const createLiveSource = ({
       const g = wishToken(give);
       const r = wishToken(get);
       if (!g || !r || g === r) throw new GranaryError('InvalidAmount');
-      const v = parseAmount(amount, g.decimals);
+      const v = unitsToSend(amount, g.decimals);
       // the expiry is set from the wall clock (indexer docs, render rules)
       const expiresAt = Math.floor(Date.now() / 1000 + durationDays * 86_400);
       const receipt = await send((signer) =>
@@ -958,7 +950,7 @@ export const createLiveSource = ({
     async stake(account, amount) {
       const order = ++stakesStarted;
       const s = stakingContract();
-      const v = parseAmount(amount, 18);
+      const v = unitsToSend(amount, 18);
       const temple = await stakingTokenAddress();
       // A Safe's approval can wait for days, past leaving the page: a new stake
       // takes over from one still waiting, so the wallet is asked to stake once.
@@ -988,7 +980,7 @@ export const createLiveSource = ({
 
     async unstake(account, amount, claimRewards) {
       const s = stakingContract();
-      const v = parseAmount(amount, 18);
+      const v = unitsToSend(amount, 18);
       return send(
         (signer) =>
           s.connect(signer).populateTransaction.withdraw(v, claimRewards),

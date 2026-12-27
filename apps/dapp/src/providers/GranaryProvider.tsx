@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWallet } from 'providers/WalletProvider';
+import type { Amount } from 'utils/amount';
 import { useNotification } from 'providers/NotificationProvider';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
@@ -40,7 +41,7 @@ import {
 } from 'components/Pages/Core/DappPages/Granary/data/liveSource';
 import {
   auctionName,
-  fmtTyped,
+  fmtAmount,
 } from 'components/Pages/Core/DappPages/Granary/data/derive';
 
 // State and actions for the Temple Granary: FixedPriceAuction deposits and
@@ -58,17 +59,20 @@ export type GranaryActions = {
   // resolves false without one.
   deposit: (
     auction: Auction,
-    amount: string,
+    amount: Amount,
     flow: DepositFlow
   ) => Promise<boolean>;
   // 'all' withdraws the exact deposit
-  withdrawDeposit: (auction: Auction, amount: string) => Promise<boolean>;
+  withdrawDeposit: (
+    auction: Auction,
+    amount: Amount | 'all'
+  ) => Promise<boolean>;
   claim: (auction: Auction) => Promise<boolean>;
   withdrawExcluded: (auction: Auction) => Promise<boolean>;
   setWish: (req: SetWishRequest) => Promise<boolean>;
   revokeWish: (wish: Wish) => Promise<boolean>;
-  stake: (amount: string) => Promise<boolean>;
-  unstake: (amount: string, claimRewards: boolean) => Promise<boolean>;
+  stake: (amount: Amount) => Promise<boolean>;
+  unstake: (amount: Amount, claimRewards: boolean) => Promise<boolean>;
   claimStakingRewards: () => Promise<boolean>;
   delegate: (delegatee: string) => Promise<boolean>;
 };
@@ -339,7 +343,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
       deposit: (a, amount, flow) =>
         run(
           {
-            ok: `Deposited ${fmtTyped(amount)} ${a.bidToken} into ${auctionName(
+            ok: `Deposited ${fmtAmount(amount)} ${a.bidToken} into ${auctionName(
               a
             )}`,
             fail: `Error depositing into ${auctionName(a)}`,
@@ -352,7 +356,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
             ok:
               amount === 'all'
                 ? `Withdrew your deposit from ${auctionName(a)}`
-                : `Withdrew ${fmtTyped(amount)} ${
+                : `Withdrew ${fmtAmount(amount)} ${
                     a.bidToken
                   } from ${auctionName(a)}`,
             fail: `Error withdrawing from ${auctionName(a)}`,
@@ -378,7 +382,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
       setWish: (req) =>
         run(
           {
-            ok: `Wish made: ${fmtTyped(req.amount)} ${req.give} → ${req.get}`,
+            ok: `Wish made: ${fmtAmount(req.amount)} ${req.give} → ${req.get}`,
             fail: 'Error making wish',
           },
           (acc) => source.setWish(acc, req)
@@ -394,7 +398,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
       stake: (amount) =>
         run(
           {
-            ok: `Staked ${fmtTyped(amount)} TEMPLE`,
+            ok: `Staked ${fmtAmount(amount)} TEMPLE`,
             fail: 'Error staking TEMPLE',
           },
           (acc) => source.stake(acc, amount)
@@ -402,7 +406,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
       unstake: (amount, claimRewards) =>
         run(
           {
-            ok: `Unstaked ${fmtTyped(amount)} TEMPLE`,
+            ok: `Unstaked ${fmtAmount(amount)} TEMPLE`,
             fail: 'Error unstaking TEMPLE',
           },
           (acc) => source.unstake(acc, amount, claimRewards)

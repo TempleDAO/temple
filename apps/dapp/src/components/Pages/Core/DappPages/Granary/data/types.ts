@@ -1,11 +1,10 @@
-import type { BigRational } from '@mountainpath9/big-rational';
+import type { Amount } from 'utils/amount';
 
 // Shapes the Granary screens read. The data source (see source.ts) produces
 // them from the Granary indexer and the contracts.
 
-// A token amount in whole tokens, exact. It doesn't know its token's decimals.
 // derive.ts formats it for display.
-export type Amount = BigRational;
+export type { Amount };
 
 // A token's symbol, as configured in constants/config for its address.
 export type Token = string;
@@ -123,7 +122,7 @@ export type Balances = Partial<Record<Token, Amount>>;
 export type SetWishRequest = {
   give: Token;
   get: Token;
-  amount: string; // whole tokens of give, no separators
+  amount: Amount; // of give
   durationDays: number;
 };
 

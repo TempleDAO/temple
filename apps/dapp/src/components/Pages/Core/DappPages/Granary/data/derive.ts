@@ -1,5 +1,5 @@
-import { BigRational, RoundMode } from '@mountainpath9/big-rational';
-import { BigNumber } from 'ethers';
+import { BigRational } from '@mountainpath9/big-rational';
+import { isPositive, roundDown, toNumber, ZERO } from 'utils/amount';
 import type { Amount, Auction, Phase, Token } from './types';
 
 // Client-side derivations over auction fields. Pass the indexer's block time
@@ -50,31 +50,8 @@ export const deadlineOf = (a: Auction, p: Phase) =>
 
 /* ---------- amounts ---------- */
 
-export const ZERO = BigRational.ZERO;
-
 // A whole number as an Amount, e.g. seconds in a day.
 export const whole = (n: number) => BigRational.from(BigInt(n), 1n);
-
-// Base units (or their decimal string) with the token's decimals.
-export const fromUnits = (v: BigNumber | string, decimals: number) =>
-  BigRational.fromBigIntWithDecimals(
-    BigNumber.from(v).toBigInt(),
-    BigInt(decimals)
-  );
-
-// Down to a whole number of the token's base units, as the contracts round
-// what they pay out.
-export const roundDown = (d: Amount, decimals: number) =>
-  d.round(10n ** BigInt(decimals), RoundMode.DOWN);
-
-export const isPositive = (d?: Amount | null) => !!d && d.gt(ZERO);
-
-// For display and percentages only: a float, so the last digits can be off.
-export const toNumber = (d: Amount) => d.toNumber();
-
-// For an input box or a URL: every digit, without trailing zeros. No token
-// has more than 18 decimals.
-export const plain = (d: Amount) => d.toDecimalString(18).replace(/\.?0+$/, '');
 
 // A typed amount, or null if it isn't a valid number with at most `decimals`
 // decimal places. Commas only group thousands: "1,5" is rejected, not read
@@ -130,10 +107,6 @@ export const fmtAmount = (d: Amount) => {
   const s = fmt(d);
   return s === '0' && isPositive(d) ? '<0.01' : s;
 };
-
-// A typed amount, rounded for display, e.g. in a notification. The amount
-// sent is still the typed one, in full.
-export const fmtTyped = (text: string) => fmtAmount(parseTyped(text) ?? ZERO);
 
 const fmtWhole = (n: number) =>
   n.toLocaleString('en-US', { maximumFractionDigits: 0 });

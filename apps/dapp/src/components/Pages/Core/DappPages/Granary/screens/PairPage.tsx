@@ -3,22 +3,20 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import type { DepositStep } from '../data/source';
 import type { Amount, Auction, Phase } from '../data/types';
+import { isPositive, plain, ZERO } from 'utils/amount';
 import {
   fillPct,
   fmt,
-  fmtTyped,
+  fmtAmount,
   fmtDay,
   fmtDayTime,
   fmtM,
   fmtPrice,
-  isPositive,
   isRunning,
   pairName,
   parseTyped,
   phaseOf,
-  plain,
   settlementFor,
-  ZERO,
 } from '../data/derive';
 import {
   useAuctionActions,
@@ -308,7 +306,6 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   useEffect(() => {
     if (none) setDone('');
   }, [none]);
-  const clean = text.replace(/,/g, '').trim();
   // more decimal places than the bid token's can't be sent
   const decimals = a.bidDecimals;
   const typed = parseTyped(text, decimals) ?? ZERO;
@@ -343,11 +340,11 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
         controller.current = abort;
         setStep('checking');
         if (
-          await deposit(a, clean, { signal: abort.signal, onStep: setStep })
+          await deposit(a, typed, { signal: abort.signal, onStep: setStep })
         ) {
           setText('');
           setStopped(false);
-          setDone(`Deposited ${fmtTyped(clean)} ${a.bidToken}.`);
+          setDone(`Deposited ${fmtAmount(typed)} ${a.bidToken}.`);
         }
       })().finally(() => {
         controller.current = undefined;

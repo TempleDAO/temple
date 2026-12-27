@@ -3,16 +3,8 @@ import styled from 'styled-components';
 import { utils } from 'ethers';
 import { useQueryClient } from '@tanstack/react-query';
 import { granaryKeys } from 'providers/GranaryProvider';
-import {
-  fmt,
-  fmtDayTime,
-  fmtLeft,
-  isPositive,
-  parseTyped,
-  plain,
-  toNumber,
-  ZERO,
-} from '../data/derive';
+import { isPositive, plain, toNumber, ZERO } from 'utils/amount';
+import { fmt, fmtDayTime, fmtLeft, parseTyped } from '../data/derive';
 import {
   useGranaryWallet,
   useStaking,
@@ -54,7 +46,6 @@ const fmtCount = (n: number) =>
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const same = (a?: string, b?: string) =>
   !!a && !!b && a.toLowerCase() === b.toLowerCase();
-const cleanAmount = (text: string) => text.replace(/,/g, '').trim();
 
 export const StakingCard = () => {
   const staking = useStaking();
@@ -212,7 +203,6 @@ const StakeForm = ({ s }: { s: StakingSummary }) => {
   const [text, setText] = useState('');
   const [bridged, setBridged] = useState(false);
   const [locked, setLocked] = useState(false);
-  const clean = cleanAmount(text);
   const typed = parseTyped(text);
   const over = !!account && !!typed && typed.gt(s.available);
   const ok = isPositive(typed) && !over && bridged && locked && !s.paused;
@@ -250,7 +240,7 @@ const StakeForm = ({ s }: { s: StakingSummary }) => {
         <TxBtn
           disabled={!ok}
           onClick={async () => {
-            if (await stake(clean)) {
+            if (typed && (await stake(typed))) {
               setText('');
               setBridged(false);
               setLocked(false);
@@ -269,7 +259,6 @@ const UnstakeForm = ({ s }: { s: StakingSummary }) => {
   const wall = useWallClock();
   const [text, setText] = useState('');
   const [claim, setClaim] = useState(false);
-  const clean = cleanAmount(text);
   const typed = parseTyped(text);
   const over = !!typed && typed.gt(s.staked);
   const lockedUntil = s.unstakeAt && s.unstakeAt > wall ? s.unstakeAt : null;
@@ -298,7 +287,7 @@ const UnstakeForm = ({ s }: { s: StakingSummary }) => {
         <TxBtn
           disabled={!ok}
           onClick={async () => {
-            if (await unstake(clean, claim)) {
+            if (typed && (await unstake(typed, claim))) {
               setText('');
               setClaim(false);
             }

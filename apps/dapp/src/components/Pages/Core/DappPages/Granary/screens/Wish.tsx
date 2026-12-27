@@ -9,6 +9,7 @@ import {
 import styled, { css, keyframes } from 'styled-components';
 import { phone } from 'styles/breakpoints';
 import type { Token } from '../data/types';
+import { isPositive, plain, ZERO } from 'utils/amount';
 import {
   addDays,
   auctionName,
@@ -16,12 +17,9 @@ import {
   fmtAmount,
   fmtDayTime,
   fmtDayYear,
-  isPositive,
   pairIdOf,
   pairName,
   parseTyped,
-  plain,
-  ZERO,
 } from '../data/derive';
 import {
   useGranaryWallet,
@@ -281,7 +279,6 @@ const WishPanel = ({
   const [days, setDays] = useState(DURATIONS[0]);
   const [stage, setStage] = useState<'form' | 'well' | 'done'>('form');
   const [made, setMade] = useState({ n: ZERO, until: wall });
-  const clean = amount.replace(/,/g, '').trim();
   const typed = parseTyped(amount, decimals);
   const over = !!account && !!typed && typed.gt(balance);
   const until = addDays(wall, days);
@@ -310,18 +307,18 @@ const WishPanel = ({
   };
 
   const cast = async () => {
-    if (busy) return;
+    if (busy || !typed) return;
     setBusy(true);
     try {
       const ok = await setWish({
         give,
         get,
-        amount: clean,
+        amount: typed,
         durationDays: days,
       });
       if (!ok) return;
       setConfirm(null);
-      setMade({ n: typed ?? ZERO, until });
+      setMade({ n: typed, until });
       setStage('well');
       // the coin lands ~1.06s into the toss; show the result just after
       setTimeout(() => setStage('done'), 1400);
