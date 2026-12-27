@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumberAbbreviated } from './formatter';
+import { fromDecimal } from './amount';
+import { formatNumberAbbreviated, formatToken } from './formatter';
 
 describe('formatNumberAbbreviated', () => {
   it.each([
@@ -13,5 +14,16 @@ describe('formatNumberAbbreviated', () => {
     [0, '0'],
   ])('formats %s as %s', (value, expected) => {
     expect(formatNumberAbbreviated(value).string).toBe(expected);
+  });
+});
+
+describe('formatToken', () => {
+  it.each([
+    ['1234.5', '1234.5'],
+    ['1234.567', '1234.57'],
+    ['100', '100'],
+    ['0.001', '0'],
+  ])('formats %s as %s', (value, expected) => {
+    expect(formatToken(fromDecimal(value))).toBe(expected);
   });
 });

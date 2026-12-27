@@ -8,12 +8,12 @@ import Loader from 'components/Loader/Loader';
 import { useMemo } from 'react';
 import { useWallet } from 'providers/WalletProvider';
 import { useSpiceAuctionsUnclaimed } from '../hooks/use-spice-auctions-unclaimed';
-import { formatNumberWithCommasAndDecimals } from 'utils/formatter';
+import { ZERO } from 'utils/amount';
 
 export const MyActivitySpice = () => {
   const redeemAmount = useMyActivityRedeemAmountSpice();
 
-  const { data: unclaimedAmount = 0, isPending: unclaimedLoading } =
+  const { data: unclaimedAmount = ZERO, isPending: unclaimedLoading } =
     useSpiceAuctionsUnclaimed();
 
   const { wallet } = useWallet();
@@ -54,7 +54,9 @@ export const MyActivitySpice = () => {
               {!unclaimedLoading ? (
                 <>
                   <StatusValue>
-                    {formatNumberWithCommasAndDecimals(unclaimedAmount)}
+                    {unclaimedAmount.toDecimalString(2, {
+                      thousandsSeparator: ',',
+                    })}
                   </StatusValue>
                   <StatusText>Unclaimed Rewards</StatusText>
                 </>

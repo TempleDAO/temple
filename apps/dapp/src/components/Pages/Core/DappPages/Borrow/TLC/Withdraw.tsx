@@ -1,13 +1,23 @@
 import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
-import { ITlcDataTypes } from 'types/typechain/contracts/interfaces/v2/templeLineOfCredit/ITempleLineOfCredit';
+import {
+  ltvOf,
+  ltvSliderAt,
+  MAX_LTV,
+  maxDebt,
+  maxText,
+  maxWithdraw,
+  type Position,
+  showLtv,
+  typed,
+  withdrawAt,
+} from '../math';
 import {
   Copy,
   FlexBetween,
   FlexColCenter,
   GradientContainer,
   InfoCircle,
-  MAX_LTV,
   MarginTop,
   RangeLabel,
   RangeSlider,
@@ -18,11 +28,10 @@ import {
   Prices,
   TlcInfo,
 } from '../index';
-import { fromAtto, toAtto } from 'utils/bigNumber';
-import { useMemo } from 'react';
+import { isPositive, ZERO } from 'utils/amount';
 
 interface IProps {
-  accountPosition: ITlcDataTypes.AccountPositionStructOutput | undefined;
+  accountPosition: Position | undefined;
   state: State;
   tlcInfo: TlcInfo | undefined;
   setState: React.Dispatch<React.SetStateAction<State>>;
@@ -38,44 +47,17 @@ export const Withdraw: React.FC<IProps> = ({
   withdraw,
   prices,
 }) => {
-  const getEstimatedCollateral = (): number => {
-    return accountPosition
-      ? fromAtto(accountPosition.collateral) - Number(state.withdrawValue)
-      : Number(state.withdrawValue);
-  };
-
-  const getEstimatedLTV = (): string => {
-    if (!accountPosition) return '0.00';
-    const tpi = prices.tpi;
-
-    const currentDebt = fromAtto(accountPosition.currentDebt);
-    const estimatedCollateral = getEstimatedCollateral();
-
-    const ltv = (currentDebt / (estimatedCollateral * tpi)) * 100;
-    return ltv.toFixed(2);
-  };
-
-  const getEstimatedMaxBorrow = (): number => {
-    return getEstimatedCollateral() * prices.tpi * (MAX_LTV / 100);
-  };
-
-  const maxWithdrawValue = useMemo((): number => {
-    const userMaxWithdraw = accountPosition
-      ? fromAtto(accountPosition.collateral) -
-        fromAtto(accountPosition.currentDebt) / (MAX_LTV / 100) / prices.tpi
-      : 0;
-
-    const userMaxWithdrawBigNumber = toAtto(userMaxWithdraw);
-
-    if (
-      tlcInfo &&
-      tlcInfo.templeCircuitBreakerRemaining.lt(userMaxWithdrawBigNumber)
-    ) {
-      return fromAtto(tlcInfo.templeCircuitBreakerRemaining);
-    }
-
-    return userMaxWithdraw;
-  }, [accountPosition, prices.tpi, tlcInfo]);
+  const withdrawValue = typed(state.withdrawValue);
+  const debt = accountPosition?.currentDebt ?? ZERO;
+  const estimatedCollateral = (accountPosition?.collateral ?? ZERO).sub(
+    withdrawValue
+  );
+  const max = maxWithdraw(
+    accountPosition,
+    prices.tpi,
+    tlcInfo?.templeCircuitBreakerRemaining
+  );
+  const ltv = ltvOf(debt, estimatedCollateral, prices.tpi);
 
   return (
     <>
@@ -93,15 +75,15 @@ export const Withdraw: React.FC<IProps> = ({
         onHintClick={() => {
           setState({
             ...state,
-            withdrawValue: maxWithdrawValue.toFixed(2),
+            withdrawValue: maxText(max),
           });
         }}
         min={0}
-        hint={`Max: ${maxWithdrawValue.toFixed(2)}`}
+        hint={`Max: ${maxText(max)}`}
         width="100%"
       />
       {/* Only display if user has borrows */}
-      {accountPosition?.currentDebt.gt(0) && (
+      {isPositive(debt) && (
         <>
           <Warning>
             <InfoCircle>
@@ -113,33 +95,23 @@ export const Withdraw: React.FC<IProps> = ({
             </p>
           </Warning>
           <MarginTop />
-          <RangeLabel>Estimated DAI LTV: {getEstimatedLTV()}%</RangeLabel>
+          <RangeLabel>Estimated DAI LTV: {showLtv(ltv)}</RangeLabel>
           <RangeSlider
             onChange={(e) => {
               if (!accountPosition) return;
-              let ltvPercent = ((Number(e.target.value) / 100) * MAX_LTV) / 100;
-              // Min LTV is the current LTV
-              const minLtv =
-                fromAtto(accountPosition.currentDebt) /
-                (fromAtto(accountPosition.collateral) * prices.tpi);
-              if (ltvPercent < minLtv) ltvPercent = minLtv;
-              const withdrawAmount = (
-                (-1 * fromAtto(accountPosition.currentDebt)) /
-                  ltvPercent /
-                  prices.tpi +
-                fromAtto(accountPosition.collateral)
-              ).toFixed(2);
               setState({
                 ...state,
-                withdrawValue: `${
-                  Number(withdrawAmount) > 0 ? withdrawAmount : '0'
-                }`,
+                withdrawValue: withdrawAt(
+                  e.target.value,
+                  accountPosition,
+                  prices.tpi
+                ),
               });
             }}
             min={0}
             max={100}
-            value={(Number(getEstimatedLTV()) / MAX_LTV) * 100}
-            progress={(Number(getEstimatedLTV()) / MAX_LTV) * 100}
+            value={ltvSliderAt(ltv)}
+            progress={ltvSliderAt(ltv)}
           />
           <FlexBetween>
             <RangeLabel>0%</RangeLabel>
@@ -149,18 +121,16 @@ export const Withdraw: React.FC<IProps> = ({
       )}
       <GradientContainer>
         <Copy style={{ textAlign: 'left' }}>
-          You could borrow up to {getEstimatedMaxBorrow().toFixed(2)} DAI with{' '}
-          {getEstimatedCollateral().toFixed(2)} total TEMPLE collateral.
+          You could borrow up to{' '}
+          {maxDebt(estimatedCollateral, prices.tpi).toDecimalString(2)} DAI with{' '}
+          {estimatedCollateral.toDecimalString(2)} total TEMPLE collateral.
         </Copy>
       </GradientContainer>
       <FlexColCenter>
         <TradeButton
           onClick={() => withdraw()}
           // Disable if amount is 0 or greater than max withdraw
-          disabled={
-            Number(state.withdrawValue) <= 0 ||
-            Number(state.withdrawValue) > maxWithdrawValue
-          }
+          disabled={!isPositive(withdrawValue) || withdrawValue.gt(max)}
         >
           Withdraw
         </TradeButton>

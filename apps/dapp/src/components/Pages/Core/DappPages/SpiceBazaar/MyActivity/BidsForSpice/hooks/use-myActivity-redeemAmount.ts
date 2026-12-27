@@ -2,7 +2,7 @@ import { useWallet } from 'providers/WalletProvider';
 import { useQuery } from '@tanstack/react-query';
 import { cachedSubgraphQuery, user } from 'utils/subgraph';
 import { Auction } from '../../BidsForTGLD/hooks/use-myActivity-bidsTGLDHistory';
-import { formatNumberWithCommasAndDecimals } from 'utils/formatter';
+import { fromDecimal, ZERO } from 'utils/amount';
 import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
 
 export const useMyActivityRedeemAmountSpice = () => {
@@ -20,16 +20,10 @@ export const useMyActivityRedeemAmountSpice = () => {
           )
         );
 
-        const total = responses.reduce((acc, res) => {
-          const value = Number(
-            res.user?.claimedTokens?.reduce((acc, token) => {
-              return acc + Number(token.amount);
-            }, 0) || 0
-          );
-          return acc + value;
-        }, 0);
-
-        return formatNumberWithCommasAndDecimals(total);
+        return responses
+          .flatMap((res) => res.user?.claimedTokens ?? [])
+          .reduce((sum, token) => sum.add(fromDecimal(token.amount)), ZERO)
+          .toDecimalString(2, { thousandsSeparator: ',' });
       } catch (err) {
         console.error('Failed to fetch redeemAmount', err);
         return '0';

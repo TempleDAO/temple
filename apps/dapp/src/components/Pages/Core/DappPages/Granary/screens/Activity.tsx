@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import styled, { css } from 'styled-components';
 import { phone } from 'styles/breakpoints';
 import type { Auction, Phase, Position, Wish } from '../data/types';
-import { isPositive, plain, ZERO } from 'utils/amount';
+import { isPositive, ZERO } from 'utils/amount';
 import {
   addDays,
   auctionName,

@@ -4,7 +4,7 @@ import type { Transaction } from '../DataTables/BidDataTable';
 import { useWallet } from 'providers/WalletProvider';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
-import { fromAtto } from 'utils/bigNumber';
+import { type Amount, fromUnits, fromDecimal, isPositive } from 'utils/amount';
 
 const { contracts, subgraphs } = getAppConfig();
 const { daiGoldAuction } = contracts;
@@ -48,14 +48,14 @@ export const useMyActivityBidsTGLDHistory =
           (response.user?.positions || []).map(async (p) => {
             const canClaim =
               Number(p.auctionInstance.endTime) * 1000 <= Date.now() &&
-              parseFloat(p.totalBidAmount) > 0 &&
+              isPositive(fromDecimal(p.totalBidAmount)) &&
               !p.hasClaimed;
 
-            let claimableTokens: number | undefined = undefined;
+            let claimableTokens: Amount | undefined = undefined;
             if (canClaim) {
               try {
                 const auction = await papi.getContract(daiGoldAuction);
-                claimableTokens = fromAtto(
+                claimableTokens = fromUnits(
                   await auction.getClaimableAtEpoch(
                     wallet,
                     p.auctionInstance.epoch
@@ -72,10 +72,12 @@ export const useMyActivityBidsTGLDHistory =
             return {
               epochId: p.auctionInstance.epoch,
               auctionEndDateTime: p.auctionInstance.endTime,
-              bidAmount: parseFloat(p.totalBidAmount).toFixed(2),
+              bidAmount: fromDecimal(p.totalBidAmount).toDecimalString(2),
               claimableTokens,
               unit: 'TGLD',
-              unitPrice: parseFloat(p.auctionInstance.priceRatio).toFixed(5),
+              unitPrice: fromDecimal(
+                p.auctionInstance.priceRatio
+              ).toDecimalString(5),
             };
           })
         );

@@ -1,14 +1,22 @@
 import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
-import { formatToken } from 'utils/formatter';
-import { ITlcDataTypes } from 'types/typechain/contracts/interfaces/v2/templeLineOfCredit/ITempleLineOfCredit';
+import {
+  ltvOf,
+  maxDebt,
+  maxText,
+  minSupply,
+  partAt,
+  type Position,
+  showLtv,
+  sliderAt,
+  typed,
+} from '../math';
 import {
   Copy,
   FlexBetween,
   FlexColCenter,
   GradientContainer,
   InfoCircle,
-  MAX_LTV,
   MarginTop,
   RangeLabel,
   RangeSlider,
@@ -18,13 +26,12 @@ import {
   Warning,
   Prices,
 } from '../index';
-import { ZERO, fromAtto } from 'utils/bigNumber';
-import { useMemo } from 'react';
+import { type Amount, isPositive, plain, ZERO } from 'utils/amount';
 
 interface IProps {
-  accountPosition: ITlcDataTypes.AccountPositionStructOutput | undefined;
+  accountPosition: Position | undefined;
   state: State;
-  minBorrow: number | undefined;
+  minBorrow: Amount | undefined;
   setState: React.Dispatch<React.SetStateAction<State>>;
   supply: () => void;
   prices: Prices;
@@ -38,41 +45,14 @@ export const Supply: React.FC<IProps> = ({
   supply,
   prices,
 }) => {
-  const estimatedCollateral = useMemo(() => {
-    return accountPosition
-      ? fromAtto(accountPosition.collateral) + Number(state.supplyValue)
-      : Number(state.supplyValue);
-  }, [accountPosition, state.supplyValue]);
-
-  const getEstimatedLTV = (): string => {
-    if (!accountPosition) return '0.00';
-    const tpi = prices.tpi;
-
-    const currentDebt = fromAtto(accountPosition.currentDebt);
-
-    const ltv = (currentDebt / (estimatedCollateral * tpi)) * 100;
-    return ltv.toFixed(2);
-  };
-
-  const estimatedMaxBorrow = useMemo(() => {
-    const tpi = prices.tpi;
-    return estimatedCollateral * tpi * (MAX_LTV / 100);
-  }, [prices.tpi, estimatedCollateral]);
-
-  const minSupply = minBorrow ? (1 / (MAX_LTV / 100)) * minBorrow : 0;
-  const unusedSupply = accountPosition
-    ? fromAtto(accountPosition.collateral) -
-      fromAtto(accountPosition.currentDebt)
-    : 0;
-  const estimatedUnusedSupply = Number(state.supplyValue) + unusedSupply;
-
-  const supplyMessage = useMemo(() => {
-    const existingDebtInDAI = fromAtto(accountPosition?.currentDebt || ZERO);
-    return `You could borrow up to ${(
-      estimatedMaxBorrow - existingDebtInDAI
-    ).toFixed(2)} additional DAI with ${estimatedCollateral.toFixed(2)}
-    total TEMPLE collateral.`;
-  }, [accountPosition?.currentDebt, estimatedMaxBorrow, estimatedCollateral]);
+  const supplyValue = typed(state.supplyValue);
+  const balance = state.inputTokenBalance;
+  const debt = accountPosition?.currentDebt ?? ZERO;
+  const collateral = accountPosition?.collateral ?? ZERO;
+  const estimatedCollateral = collateral.add(supplyValue);
+  const canBorrow = maxDebt(estimatedCollateral, prices.tpi).sub(debt);
+  // still to supply before the minimum loan can be borrowed
+  const missing = minSupply(minBorrow ?? ZERO).sub(collateral.sub(debt));
 
   return (
     <>
@@ -90,68 +70,60 @@ export const Supply: React.FC<IProps> = ({
         onHintClick={() => {
           setState({
             ...state,
-            supplyValue: formatToken(state.inputTokenBalance, state.inputToken),
+            supplyValue: maxText(balance),
           });
         }}
         min={0}
-        hint={`Balance: ${formatToken(
-          state.inputTokenBalance,
-          state.inputToken
-        )}`}
+        hint={`Balance: ${maxText(balance)}`}
         width="100%"
       />
-      {estimatedUnusedSupply < minSupply && (
+      {missing.gt(supplyValue) && (
         <Warning>
           <InfoCircle>
             <p>i</p>
           </InfoCircle>
           <p>
-            You should supply at least {(minSupply - unusedSupply).toFixed(2)}{' '}
-            TEMPLE in order to meet the minimum borrow requirement.
+            You should supply at least {missing.toDecimalString(2)} TEMPLE in
+            order to meet the minimum borrow requirement.
           </p>
         </Warning>
       )}
       {/* Only display range slider if the user has borrows */}
-      {accountPosition?.currentDebt.gt(0) && (
+      {isPositive(debt) && (
         <>
           <MarginTop />
-          <RangeLabel>Estimated DAI LTV: {getEstimatedLTV()}%</RangeLabel>
+          <RangeLabel>
+            Estimated DAI LTV:{' '}
+            {showLtv(ltvOf(debt, estimatedCollateral, prices.tpi))}
+          </RangeLabel>
           <RangeSlider
             onChange={(e) => {
-              if (!accountPosition) return;
-              const sliderValue = Number(e.target.value);
-              const newSupply =
-                (sliderValue / 100) * fromAtto(state.inputTokenBalance);
-
-              setState({ ...state, supplyValue: `${newSupply.toFixed(2)}` });
+              setState({
+                ...state,
+                supplyValue: maxText(partAt(e.target.value, balance)),
+              });
             }}
             min={0}
             max={100}
-            value={
-              (Number(state.supplyValue) / fromAtto(state.inputTokenBalance)) *
-              100
-            }
-            progress={
-              (Number(state.supplyValue) / fromAtto(state.inputTokenBalance)) *
-              100
-            }
+            value={sliderAt(supplyValue, balance)}
+            progress={sliderAt(supplyValue, balance)}
           />
           <FlexBetween>
             <RangeLabel>0 TEMPLE</RangeLabel>
-            <RangeLabel>{fromAtto(state.inputTokenBalance)} TEMPLE</RangeLabel>
+            <RangeLabel>{plain(balance)} TEMPLE</RangeLabel>
           </FlexBetween>
         </>
       )}
       <GradientContainer>
-        <Copy style={{ textAlign: 'left' }}>{supplyMessage}</Copy>
+        <Copy style={{ textAlign: 'left' }}>
+          You could borrow up to {canBorrow.toDecimalString(2)} additional DAI
+          with {estimatedCollateral.toDecimalString(2)} total TEMPLE collateral.
+        </Copy>
       </GradientContainer>
       <FlexColCenter>
         <TradeButton
           onClick={() => supply()}
-          disabled={
-            Number(state.supplyValue) <= 0 ||
-            Number(state.supplyValue) > fromAtto(state.inputTokenBalance)
-          }
+          disabled={!isPositive(supplyValue) || supplyValue.gt(balance)}
         >
           Supply
         </TradeButton>

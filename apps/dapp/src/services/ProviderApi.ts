@@ -7,7 +7,8 @@ import {
 } from 'constants/config/types';
 import { createMemoizedAsyncMap, MemoizedAsyncMap } from 'utils/memoized';
 import { VMap } from 'utils/vmap';
-import { BigNumber, Contract, providers, Signer } from 'ethers';
+import { type Amount, fromUnits } from 'utils/amount';
+import { Contract, providers, Signer } from 'ethers';
 
 import { ERC20, ERC20__factory } from 'types/typechain';
 import { logged } from './utils';
@@ -26,7 +27,7 @@ export type ProviderApi = {
   getTokenBalance: (
     walletAddress: string,
     token: TokenConfig
-  ) => Promise<BigNumber>;
+  ) => Promise<Amount>;
 };
 
 export class ProviderApiImpl implements ProviderApi {
@@ -60,9 +61,12 @@ export class ProviderApiImpl implements ProviderApi {
   async getTokenBalance(
     walletAddress: string,
     token: TokenConfig
-  ): Promise<BigNumber> {
+  ): Promise<Amount> {
     const tokenContract = (await this.getToken(token)) as ERC20;
-    return tokenContract.balanceOf(walletAddress);
+    return fromUnits(
+      await tokenContract.balanceOf(walletAddress),
+      token.decimals
+    );
   }
 
   // TODO: Should we return a token? Or contract is Ok?

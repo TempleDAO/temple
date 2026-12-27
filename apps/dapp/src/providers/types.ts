@@ -1,14 +1,15 @@
 import { BigNumber, ethers, Signer } from 'ethers';
+import type { Amount } from 'utils/amount';
 import { Nullable } from 'types/util';
 import { TransactionReceipt } from '@ethersproject/abstract-provider';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import type { ERC20 } from 'types/typechain';
 
-export type Balance = Record<TICKER_SYMBOL, BigNumber>;
+export type Balance = Record<TICKER_SYMBOL, Amount>;
 
 export interface LockedEntry {
   // OG_Temple balance
-  balanceOGTemple: BigNumber;
+  balanceOGTemple: Amount;
   // timestamp in milliseconds when balance can be unlocked
   lockedUntilTimestamp: number;
 }
@@ -16,7 +17,7 @@ export interface LockedEntry {
 export interface StakingService {
   lockedEntries: Array<LockedEntry>;
 
-  unstake(amountToStake: BigNumber): Promise<void>;
+  unstake(amountToUnstake: Amount): Promise<void>;
 
   updateLockedEntries(): Promise<void>;
 

@@ -16,7 +16,6 @@ import { type Connector, useAccount, useConfig, useSwitchChain } from 'wagmi';
 import { useNotification } from 'providers/NotificationProvider';
 import { NoWalletAddressError } from 'providers/errors';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
-import { toAtto } from 'utils/bigNumber';
 import { asyncNoop } from 'utils/helpers';
 import { WalletState, Balance } from 'providers/types';
 import {
@@ -24,7 +23,7 @@ import {
   TempleTeamPayments__factory,
   ERC20,
 } from 'types/typechain';
-import { ZERO } from 'utils/bigNumber';
+import { ZERO } from 'utils/amount';
 import { estimateAndMine } from 'utils/ethers';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
@@ -35,7 +34,7 @@ const { contracts, teamPayments, tokens } = getAppConfig();
 
 // We want to save gas burn $ for the Templars,
 // so we approving 1M up front, so only 1 approve TXN is required for approve
-const DEFAULT_ALLOWANCE = toAtto(100000000);
+const DEFAULT_ALLOWANCE = ethers.utils.parseEther('100000000');
 
 const INITIAL_STATE: WalletState = {
   balance: {
