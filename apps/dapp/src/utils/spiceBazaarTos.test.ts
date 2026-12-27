@@ -138,6 +138,23 @@ describe('getSafeThreshold', () => {
     expect(await getSafeThreshold(SAFE, chain)).toBe(2);
     expect(await getSafeThreshold(wallet.address, chain)).toBeUndefined();
   });
+
+  it('is undefined for another contract, and throws when a read fails', async () => {
+    const chain = new ScriptedSafeChain();
+    const failWith = (message: string) =>
+      vi.spyOn(chain, 'call').mockRejectedValue(
+        Object.assign(new Error(message), {
+          code: 'CALL_EXCEPTION',
+          error: { message },
+        })
+      );
+    failWith('execution reverted');
+    expect(await getSafeThreshold(SAFE, chain)).toBeUndefined();
+    failWith('timeout');
+    await expect(getSafeThreshold(SAFE, chain)).rejects.toThrow('timeout');
+    vi.spyOn(chain, 'getCode').mockRejectedValue(new Error('offline'));
+    await expect(getSafeThreshold(SAFE, chain)).rejects.toThrow('offline');
+  });
 });
 
 describe('terms signed by a Safe', () => {
