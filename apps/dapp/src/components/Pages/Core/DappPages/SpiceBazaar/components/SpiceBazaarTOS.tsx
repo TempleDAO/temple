@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
 import { useWallet } from 'providers/WalletProvider';
+import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
 import { useConnectWallet } from '@web3-onboard/react';
 import * as breakpoints from 'styles/breakpoints';
@@ -34,7 +35,6 @@ export const SpiceBazaarTOS = ({
   onCancel,
 }: SpiceBazaarTOSProps) => {
   const {
-    signer,
     wallet: walletAddress,
     getConnectedSigner,
     switchNetwork,
@@ -45,14 +45,9 @@ export const SpiceBazaarTOS = ({
   const [error, setError] = useState<string | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isWalletConnected = !!walletAddress;
-  // the wallet's provider; getConnectedSigner throws without a wallet
-  const getProvider = () => {
-    try {
-      return (signer ?? getConnectedSigner())?.provider;
-    } catch {
-      return undefined;
-    }
-  };
+  // Resume and poll on the auction chain even if WalletConnect changes networks.
+  const { papi } = useApiManager();
+  const safeProvider = papi.getProvider(getAppConfig().granary.chainId);
   // a Safe whose owners are still signing: the message, and how far they've got
   const [safe, setSafe] = useState<{
     wallet: string;
@@ -103,10 +98,9 @@ export const SpiceBazaarTOS = ({
     wallet: string,
     timestamp: string,
     threshold: number,
-    signed: number,
-    provider: NonNullable<Signer['provider']>
+    signed: number
   ) => {
-    const { chainId } = await provider.getNetwork();
+    const { chainId } = await safeProvider.getNetwork();
     if (open.current && !done.current)
       setSafe({
         wallet,
@@ -122,24 +116,24 @@ export const SpiceBazaarTOS = ({
   useEffect(() => {
     const wallet = walletAddress;
     const timestamp = wallet && getPendingTosTimestamp(wallet);
-    const provider = timestamp ? getProvider() : undefined;
-    if (!wallet || !timestamp || !provider) return;
+    if (!wallet || !timestamp) return;
     let live = true;
     void (async () => {
-      const threshold = await getSafeThreshold(wallet, provider);
+      const threshold = await getSafeThreshold(wallet, safeProvider);
       if (!live || threshold === undefined) return;
       const progress = await checkSafeTosSignature(
         wallet,
         timestamp,
         threshold,
-        provider
+        safeProvider
       );
       if (!live || !progress) return;
       if (progress.signature)
         return finishSafe(wallet, timestamp, progress.signature);
       if (progress.signed > 0)
-        await showWait(wallet, timestamp, threshold, progress.signed, provider);
-    })();
+        await showWait(wallet, timestamp, threshold, progress.signed);
+      // the terms stay open, and signing them looks again
+    })().catch((err) => console.error('Safe lookup failed:', err));
     return () => {
       live = false;
     };
@@ -149,16 +143,14 @@ export const SpiceBazaarTOS = ({
   // while the owners sign, look for their finished signature every 10s
   useEffect(() => {
     if (!safe) return;
-    const provider = getProvider();
-    if (!provider) return;
     const { wallet, timestamp, threshold } = safe;
     const id = setInterval(async () => {
       const progress = await checkSafeTosSignature(
         wallet,
         timestamp,
         threshold,
-        provider
-      );
+        safeProvider
+      ).catch(() => undefined);
       if (!progress) return;
       if (progress.signature) finishSafe(wallet, timestamp, progress.signature);
       else
@@ -175,7 +167,6 @@ export const SpiceBazaarTOS = ({
   // Ask for one message, kept until it's signed, and wait for the owners.
   const signWithSafe = async (
     activeSigner: Signer,
-    provider: NonNullable<Signer['provider']>,
     wallet: string,
     threshold: number
   ) => {
@@ -187,17 +178,11 @@ export const SpiceBazaarTOS = ({
       wallet,
       timestamp,
       threshold,
-      provider
+      safeProvider
     );
     if (progress?.signature)
       return finishSafe(wallet, timestamp, progress.signature);
-    await showWait(
-      wallet,
-      timestamp,
-      threshold,
-      progress?.signed ?? 0,
-      provider
-    );
+    await showWait(wallet, timestamp, threshold, progress?.signed ?? 0);
     // Safe already holds this message: its owners sign it there, so don't
     // ask the wallet again
     if (pending && progress && progress.signed > 0) return;
@@ -212,7 +197,7 @@ export const SpiceBazaarTOS = ({
           wallet,
           timestamp,
           signature,
-          provider
+          safeProvider
         );
         if (isValid) finishSafe(wallet, timestamp, signature);
       })
@@ -266,10 +251,11 @@ export const SpiceBazaarTOS = ({
     setIsLoading(true);
 
     try {
-      // sign on the Granary's network, as a deposit does: a Safe is looked up,
-      // and its signature checked, on the chain the wallet is on
+      // sign on the Granary's network, as a deposit does. A Safe is looked up,
+      // and its signature checked, on that chain whatever the wallet's
       const { chainId } = getAppConfig().granary;
-      await switchNetwork(chainId);
+      if ((await getConnectedSigner().getChainId()) !== chainId)
+        await switchNetwork(chainId);
       const activeSigner = getConnectedSigner();
       if ((await activeSigner.getChainId()) !== chainId)
         throw new Error('Switch your wallet to the Granary network');
@@ -277,17 +263,9 @@ export const SpiceBazaarTOS = ({
         throw new Error('No signer provider');
       }
 
-      const safeThreshold = await getSafeThreshold(
-        walletAddress,
-        activeSigner.provider
-      );
+      const safeThreshold = await getSafeThreshold(walletAddress, safeProvider);
       if (safeThreshold !== undefined) {
-        await signWithSafe(
-          activeSigner,
-          activeSigner.provider,
-          walletAddress,
-          safeThreshold
-        );
+        await signWithSafe(activeSigner, walletAddress, safeThreshold);
         return;
       }
 
