@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import styled, { css } from 'styled-components';
+import { utils } from 'ethers';
 
 import Image from 'components/Image/Image';
 import { useNotification } from 'providers/NotificationProvider';
@@ -11,7 +12,7 @@ import { getAppConfig } from 'constants/config';
 const { explorer } = getAppConfig().defaultChain;
 
 export type NotificationProps = {
-  // Transaction Hash
+  // Transaction hash, or any other unique key for one without a transaction
   hash: string;
   // The title for the notification
   title: string;
@@ -43,7 +44,7 @@ const Notification = ({ hash, title, isOpen, isError }: NotificationProps) => {
         />
       </CloseIcon>
       <h5 title={title}>{title}</h5>
-      {!isError && (
+      {!isError && utils.isHexString(hash, 32) && (
         <a
           href={explorer.transactionUrl(hash)}
           target={'_blank'}
