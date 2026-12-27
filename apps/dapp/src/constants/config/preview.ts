@@ -34,7 +34,7 @@ const ETH_SEPOLIA_SPICE_BAZAAR_SUBGRAPH_URL =
 
 const ETH_SEPOLIA: Chain = {
   id: sepolia.id,
-  viem: sepolia,
+  viemChain: sepolia,
   rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com',
   safeShortName: 'sep',
   explorer: {

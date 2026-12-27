@@ -35,7 +35,7 @@ const ETH_SPICE_BAZAAR_SUBGRAPH_URL =
 // chain config
 const ETH_MAINNET: Chain = {
   id: mainnet.id,
-  viem: mainnet,
+  viemChain: mainnet,
   rpcUrl: 'https://ethereum-rpc.publicnode.com',
   safeShortName: 'eth',
   explorer: {
