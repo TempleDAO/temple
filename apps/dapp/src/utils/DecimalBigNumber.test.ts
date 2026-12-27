@@ -25,6 +25,8 @@ describe('DecimalBigNumber', () => {
     ['1.5', '2'],
     ['-1.4', '-1'],
     ['-1.5', '-2'],
+    ['-0.4', '0'],
+    ['-0.5', '-1'],
   ])('rounds %s to %s when rescaled to fewer decimals', (from, to) => {
     expect(dbn(from).toBN(0).toString()).toBe(to);
   });
@@ -50,6 +52,8 @@ describe('DecimalBigNumber', () => {
     ['2', '3', '0.666667'],
     ['-2', '3', '-0.666667'],
     ['1', '2000000', '0.000001'],
+    ['-1', '2000000', '-0.000001'],
+    ['1', '-2000000', '-0.000001'],
   ])('divides %s by %s, rounding half away from zero', (a, b, result) => {
     expect(dbn(a).div(dbn(b), 6).formatUnits()).toBe(result);
   });
