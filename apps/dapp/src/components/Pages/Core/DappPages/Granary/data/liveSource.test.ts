@@ -1,4 +1,4 @@
-import { BigNumber, Signer } from 'ethers';
+import { BigNumber, Signer, utils } from 'ethers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getTestAppConfig } from 'constants/newenv/test';
 import { ProviderApiImpl } from 'services/ProviderApi';
@@ -105,6 +105,81 @@ describe('a Safe', () => {
     await source().stake(SAFE, '1');
     expect(chain.sent.map((tx) => tx.data)).toEqual([APPROVE_STAKE, STAKE]);
     expect(notified).toEqual([TX_HASH, TX_HASH]);
+  });
+
+  describe('staking again while an earlier stake waits', () => {
+    const hash = (n: number) => utils.id(`request ${n}`);
+    // the owners execute the nth request sent to the wallet
+    const execute = (n: number) => {
+      chain.transactions.push({ hash: hash(n), blockNumber: null });
+      chain.mine(hash(n));
+    };
+    const pass = () => vi.advanceTimersByTimeAsync(90_000);
+    const sent = () => chain.sent.map((tx) => tx.data);
+    beforeEach(() => {
+      vi.useFakeTimers();
+      chain.onSend = () => hash(chain.sent.length);
+    });
+    afterEach(() => {
+      chain.removeAllListeners();
+      vi.useRealTimers();
+    });
+
+    it('asks for one stake when the earlier waits for its approval', async () => {
+      const live = source();
+      const first = live.stake(SAFE, '1').catch((err) => err.name);
+      await pass();
+      const second = live.stake(SAFE, '1');
+      await pass();
+      expect(sent()).toEqual([APPROVE_STAKE, APPROVE_STAKE]);
+      execute(1);
+      execute(2);
+      await pass();
+      expect(sent()).toEqual([APPROVE_STAKE, APPROVE_STAKE, STAKE]);
+      execute(3);
+      await pass();
+      expect(await first).toBe('AbortError');
+      expect((await second).hash).toBe(hash(3));
+      expect(notified).toEqual([hash(1), hash(2), hash(3)]);
+    });
+
+    it("keeps the later stake when the earlier one's Safe check ends last", async () => {
+      const send = chain.send.bind(chain);
+      let endCheck: (() => void) | undefined;
+      chain.send = async (method, params) => {
+        if (method === 'eth_getCode' && !endCheck)
+          await new Promise<void>((resolve) => (endCheck = resolve));
+        return send(method, params);
+      };
+      const live = source();
+      const first = live.stake(SAFE, '2').catch((err) => err.name);
+      await pass();
+      const second = live.stake(SAFE, '1');
+      await pass();
+      endCheck?.();
+      await pass();
+      execute(1);
+      await pass();
+      execute(2);
+      await pass();
+      expect(sent()).toEqual([APPROVE_STAKE, STAKE]);
+      expect(await first).toBe('AbortError');
+      expect((await second).hash).toBe(hash(2));
+    });
+
+    it('still follows an earlier stake already proposed', async () => {
+      chain.allowance = 2 ** 40;
+      const live = source();
+      const first = live.stake(SAFE, '0.000000000001');
+      await pass();
+      const second = live.stake(SAFE, '0.000000000001');
+      await pass();
+      execute(1);
+      execute(2);
+      await pass();
+      expect((await first).hash).toBe(hash(1));
+      expect((await second).hash).toBe(hash(2));
+    });
   });
 });
 

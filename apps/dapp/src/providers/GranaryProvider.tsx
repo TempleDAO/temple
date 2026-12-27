@@ -55,7 +55,8 @@ import {
 export type GranaryActions = {
   // Each resolves true once the transaction is mined, false if it failed or
   // needed a wallet first. Failures are shown as a notification. A deposit
-  // whose wait was stopped resolves false without one.
+  // whose wait was stopped, or a stake that a newer one took over from,
+  // resolves false without one.
   deposit: (
     auction: Auction,
     amount: string,

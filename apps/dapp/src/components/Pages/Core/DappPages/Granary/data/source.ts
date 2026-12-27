@@ -73,6 +73,7 @@ export interface GranaryDataSource {
 
   /* ---------- staking writes: resolve once mined (not indexed) ---------- */
   // TempleGoldStaking.stake(amount), after ensuring the TEMPLE allowance.
+  // With a Safe, a new stake aborts an earlier one still waiting for its approval
   stake(account: string, amount: string): Promise<TxReceipt>;
   // TempleGoldStaking.withdraw(amount, claimRewards)
   unstake(
