@@ -26,6 +26,7 @@ import type {
   WishToken,
 } from 'components/Pages/Core/DappPages/Granary/data/types';
 import {
+  DepositFlow,
   GranaryDataSource,
   GranaryError,
   GranaryErrorCode,
@@ -53,8 +54,14 @@ import {
 
 export type GranaryActions = {
   // Each resolves true once the transaction is mined, false if it failed or
-  // needed a wallet first. Failures are shown as a notification.
-  deposit: (auction: Auction, amount: string) => Promise<boolean>;
+  // needed a wallet first. Failures are shown as a notification. A deposit
+  // whose wait was stopped, or a stake that a newer one took over from,
+  // resolves false without one.
+  deposit: (
+    auction: Auction,
+    amount: string,
+    flow: DepositFlow
+  ) => Promise<boolean>;
   withdrawDeposit: (
     auction: Auction,
     amount: string | 'all'
@@ -147,6 +154,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     ensureAllowanceWithSigner,
   } = useWallet();
   const { papi } = useApiManager();
+  const { openNotification } = useNotification();
 
   // The source asks for the wallet when it sends; keep the latest callbacks.
   const config = getAppConfig();
@@ -155,7 +163,10 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
   useLayoutEffect(() => {
     wallet.current = {
       getSigner: async () => {
-        await switchNetwork(config.granary.chainId);
+        if (
+          (await getConnectedSigner().getChainId()) !== config.granary.chainId
+        )
+          await switchNetwork(config.granary.chainId);
         const signer = getConnectedSigner();
         if ((await signer.getChainId()) !== config.granary.chainId)
           throw new GranaryError('WrongNetwork');
@@ -163,6 +174,13 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
       },
       ensureAllowance: (symbol, token, spender, amount, signer) =>
         ensureAllowanceWithSigner(symbol, token, spender, amount, true, signer),
+      onSafeWait: (safeTxOrTxHash) =>
+        openNotification({
+          title: 'Sent to your Safe. Waiting for it to execute.',
+          // not a bare hash: a proposal's has no page on the explorer, and an
+          // executed one's is the key of the notification that follows
+          hash: `safe-${safeTxOrTxHash}`,
+        }),
     };
   });
   const source = useMemo(
@@ -185,7 +203,6 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     [papi]
   );
   const [, connectWallet] = useConnectWallet();
-  const { openNotification } = useNotification();
   const queryClient = useQueryClient();
   const connect = useCallback(() => {
     connectWallet();
@@ -302,6 +319,8 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
         openNotification({ title: label.ok, hash });
         return true;
       } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError')
+          return false;
         console.error(label.fail, err);
         // a contract error we can explain, else the wallet's own message
         const reason =
@@ -323,7 +342,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
 
   const actions = useMemo<GranaryActions>(
     () => ({
-      deposit: (a, amount) =>
+      deposit: (a, amount, flow) =>
         run(
           {
             ok: `Deposited ${fmtTyped(amount)} ${a.bidToken} into ${auctionName(
@@ -331,7 +350,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
             )}`,
             fail: `Error depositing into ${auctionName(a)}`,
           },
-          (acc) => source.deposit(acc, a, amount)
+          (acc) => source.deposit(acc, a, amount, flow)
         ),
       withdrawDeposit: (a, amount) =>
         run(
