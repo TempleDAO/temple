@@ -1,5 +1,23 @@
 import { BaseError, UserRejectedRequestError } from 'viem';
 
+/**
+ * The wallet left the account or network a request was for, so it was asked for
+ * nothing more.
+ */
+export class WalletChangedError extends BaseError {
+  override name = 'WalletChangedError';
+  constructor(what: 'account' | 'network') {
+    super(
+      `Your wallet's ${what} changed, so it was not asked for anything more. Try again.`
+    );
+  }
+}
+
+/** The wallet refused, or was never asked. */
+export function endedUnsigned(e: unknown): boolean {
+  return isUserRejection(e) || e instanceof WalletChangedError;
+}
+
 export function isUserRejection(e: unknown): boolean {
   return (
     e instanceof BaseError &&

@@ -144,12 +144,15 @@ afterEach(() => {
 
 describe('an ordinary wallet', () => {
   const owner = privateKeyToAccount(generatePrivateKey());
-  const signMessage = (message: string) => owner.signMessage({ message });
+  const sign = (timestamp: string) =>
+    owner.signMessage({
+      message: buildSpiceBazaarTosMessage(owner.address, timestamp),
+    });
 
   it('stores a signature the wallet made', async () => {
-    expect(await signTerms({ ...context(owner.address), signMessage })).toEqual(
-      { kind: 'signed' }
-    );
+    expect(await signTerms({ ...context(owner.address), sign })).toEqual({
+      kind: 'signed',
+    });
     expect(stored(owner.address)).toMatchObject({
       walletAddress: owner.address,
       isContractWallet: false,
@@ -164,7 +167,7 @@ describe('an ordinary wallet', () => {
     const outcome = await signTerms({
       ...p,
       publicClient: accepts as unknown as PublicClient,
-      signMessage: async () => JOINED,
+      sign: async () => JOINED,
     });
     expect(outcome).toEqual({ kind: 'signed' });
     expect(stored(owner.address)).toMatchObject({
@@ -177,7 +180,7 @@ describe('an ordinary wallet', () => {
     const other = privateKeyToAccount(generatePrivateKey());
     const outcome = await signTerms({
       ...context(other.address),
-      signMessage,
+      sign,
     });
     expect(outcome.kind).toBe('failed');
     expect(stored(other.address)).toBeUndefined();
@@ -188,7 +191,7 @@ describe('an ordinary wallet', () => {
     await expect(
       signTerms({
         ...context(owner.address),
-        signMessage: () => Promise.reject(rejection),
+        sign: () => Promise.reject(rejection),
       })
     ).rejects.toBe(rejection);
   });
@@ -197,9 +200,9 @@ describe('an ordinary wallet', () => {
     const closed = new AbortController();
     const outcome = await signTerms({
       ...context(owner.address, closed.signal),
-      signMessage: (message) => {
+      sign: (timestamp) => {
         closed.abort();
-        return signMessage(message);
+        return sign(timestamp);
       },
     });
     expect(outcome).toEqual({ kind: 'stopped' });
@@ -210,12 +213,12 @@ describe('an ordinary wallet', () => {
 describe('a Safe', () => {
   it('stores the joined signature once every owner signed', async () => {
     const safe = scriptedSafe();
-    const signMessage = vi.fn(async () => {
+    const sign = vi.fn(async () => {
       safe.signed = 2;
       return '0x' as const;
     });
     const p = context(SAFE);
-    expect(await signTerms({ ...p, signMessage })).toEqual({ kind: 'signed' });
+    expect(await signTerms({ ...p, sign })).toEqual({ kind: 'signed' });
     expect(stored(SAFE)).toMatchObject({
       signature: JOINED,
       walletAddress: SAFE,
@@ -227,14 +230,12 @@ describe('a Safe', () => {
   it('asks the wallet for the pending message again while Safe lacks it', async () => {
     setPendingTosTimestamp(SAFE, TIMESTAMP);
     const safe = scriptedSafe();
-    const signMessage = vi.fn(async () => {
+    const sign = vi.fn(async () => {
       safe.signed = 2;
       return '0x' as const;
     });
-    await signTerms({ ...context(SAFE), signMessage });
-    expect(signMessage).toHaveBeenCalledExactlyOnceWith(
-      buildSpiceBazaarTosMessage(SAFE, TIMESTAMP)
-    );
+    await signTerms({ ...context(SAFE), sign });
+    expect(sign).toHaveBeenCalledExactlyOnceWith(TIMESTAMP);
     expect(stored(SAFE).timestamp).toBe(TIMESTAMP);
   });
 
@@ -244,11 +245,11 @@ describe('a Safe', () => {
   ])('does not ask the wallet once an owner signed %s', async (id, spelled) => {
     setPendingTosTimestamp(SAFE, TIMESTAMP);
     scriptedSafe({ signed: 2, id });
-    const signMessage = vi.fn();
-    expect(await signTerms({ ...context(SAFE), signMessage })).toEqual({
+    const sign = vi.fn();
+    expect(await signTerms({ ...context(SAFE), sign })).toEqual({
       kind: 'signed',
     });
-    expect(signMessage).not.toHaveBeenCalled();
+    expect(sign).not.toHaveBeenCalled();
     expect(stored(SAFE).walletAddress).toBe(spelled);
     expect(useTOSVerification().isTOSSigned(SAFE)).toBe(true);
   });
@@ -256,10 +257,10 @@ describe('a Safe', () => {
   it('starts no second message while it cannot look for the first', async () => {
     setPendingTosTimestamp(SAFE, TIMESTAMP);
     scriptedSafe().unreadable = LOWER_CASE_MESSAGE_ID;
-    const signMessage = vi.fn();
-    const outcome = await signTerms({ ...context(SAFE), signMessage });
+    const sign = vi.fn();
+    const outcome = await signTerms({ ...context(SAFE), sign });
     expect(outcome.kind).toBe('failed');
-    expect(signMessage).not.toHaveBeenCalled();
+    expect(sign).not.toHaveBeenCalled();
     expect(getPendingTosTimestamp(SAFE)).toBe(TIMESTAMP);
   });
 
@@ -273,7 +274,7 @@ describe('a Safe', () => {
     const outcome = await signTerms({
       ...p,
       publicClient: recorded as unknown as PublicClient,
-      signMessage: async () => '0x',
+      sign: async () => '0x',
     });
     expect(outcome).toEqual({ kind: 'signed' });
     expect(stored(SAFE).signature).toBe('0x');
@@ -336,9 +337,9 @@ describe('a Safe', () => {
 
   it('signs nothing while Safe cannot say what the wallet is', async () => {
     vi.stubGlobal('fetch', async () => Response.json({}, { status: 422 }));
-    const signMessage = vi.fn();
-    const outcome = await signTerms({ ...context(SAFE), signMessage });
+    const sign = vi.fn();
+    const outcome = await signTerms({ ...context(SAFE), sign });
     expect(outcome.kind).toBe('failed');
-    expect(signMessage).not.toHaveBeenCalled();
+    expect(sign).not.toHaveBeenCalled();
   });
 });
