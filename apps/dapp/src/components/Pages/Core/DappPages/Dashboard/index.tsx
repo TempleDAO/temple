@@ -51,11 +51,7 @@ const DashboardContentContainer = styled.div`
   width: 100%;
 `;
 
-type NavLinkProps = {
-  active?: boolean;
-};
-
-const NavLink = styled(BaseNavLink)<NavLinkProps>`
+const NavLink = styled(BaseNavLink)`
   text-decoration: none;
   &:hover {
     text-decoration: underline;

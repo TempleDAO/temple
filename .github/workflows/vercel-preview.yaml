@@ -1,11 +1,17 @@
 name: Vercel preview deploy
 on:
   pull_request:
-    types: [opened, labeled, synchronize]
+    types: [opened, labeled, synchronize, closed]
+
+# A close cancels a deploy still running, so that deploy cannot re-add the
+# alias after remove-alias deletes it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number }}
+  cancel-in-progress: true
 
 jobs:
   vercel-deploy:
-    if: contains(github.event.pull_request.labels.*.name, 'preview-deploy')
+    if: github.event.pull_request.state == 'open' && contains(github.event.pull_request.labels.*.name, 'preview-deploy')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -21,14 +27,17 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320
+        with:
+          package_json_file: apps/dapp/package.json
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
-          node-version: '24'
+          node-version-file: apps/dapp/package.json
       - name: Install Dependencies
-        run: yarn install
+        run: pnpm install --frozen-lockfile
         working-directory: apps/dapp
-      - name: Generate typechain and API types
-        run: yarn typechain && yarn codegen:safe-api-v1
+      - name: Generate typechain
+        run: pnpm typechain
         working-directory: apps/dapp
       - name: Deploy to Vercel
         id: deploy_step
@@ -85,3 +94,30 @@ jobs:
           details: "[View Preview](${{ env.PREVIEW_URL }}) | [PR Details](${{ github.event.pull_request._links.html.href }})"
           footer: PR ${{ github.event.number }}
           webhookUrl: ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+  # Retention never deletes a deployment that an alias points at, so a closed
+  # PR's alias goes. DELETE takes the alias uid, not its hostname, so look it
+  # up first; a 404 there means the PR never deployed. A fork PR gets no
+  # secrets, so it never deployed.
+  remove-alias:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: remove preview alias
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          ALIAS: pr-${{ github.event.number }}-preview.templedao.link
+        run: |
+          api=https://api.vercel.com
+          auth="Authorization: Bearer $VERCEL_TOKEN"
+          code=$(curl -sS -o alias.json -w '%{http_code}' -H "$auth" "$api/v4/aliases/$ALIAS?teamId=$VERCEL_ORG_ID")
+          case $code in
+            404) echo "$ALIAS: none"; exit 0 ;;
+            200) ;;
+            *) echo "$ALIAS: lookup $code"; exit 1 ;;
+          esac
+          uid=$(jq -r .uid alias.json)
+          curl -sS --fail-with-body -X DELETE -H "$auth" "$api/v2/aliases/$uid?teamId=$VERCEL_ORG_ID"
+          echo " $ALIAS: removed"

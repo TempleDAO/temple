@@ -88,7 +88,6 @@ const Separator = styled.hr`
 `;
 
 type NavLinkProps = {
-  small?: boolean;
   lightcolor?: boolean;
 };
 
@@ -107,7 +106,7 @@ const NavLinkText = styled.span<NavLinkProps>`
   &:hover {
     text-decoration: underline;
   }
-  font-size: ${(props) => (props.small ? '0.75rem' : '1rem')};
+  font-size: 1rem;
 `;
 
 const NavLinkCell = styled.div<NavLinkProps>`

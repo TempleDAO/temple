@@ -1,22 +1,10 @@
-import { FC } from 'react';
-
-import { useEffect, useCallback } from 'react';
+import { ReactNode, useCallback, useEffect } from 'react';
 import styled from 'styled-components';
 import { backgroundImage, buttonResets } from 'styles/mixins';
 import hamburgerX from 'assets/icons/core-x-hamburger.svg';
 
-export type OverlayContentProps = { startDismiss: () => void };
-export type OverlayContentComponent = FC<OverlayContentProps>;
-
 interface MobileNavOverlayProps {
-  Content: OverlayContentComponent;
-  widthPercent?: number;
-  maxWidthRem?: number;
-
-  // If true, pressing the esc key, or clicking outside the panel
-  // will dismiss the panel.
-  enableContextDismiss?: boolean;
-
+  children: ReactNode;
   slideIn: boolean;
   hidePanel: () => void;
 }
@@ -24,20 +12,17 @@ interface MobileNavOverlayProps {
 export function MobileNavOverlay(props: MobileNavOverlayProps): JSX.Element {
   const { slideIn } = props;
 
-  const enableDismissFromContext =
-    props.enableContextDismiss || props.enableContextDismiss == undefined;
-
   const startDismiss = useCallback(() => {
     setTimeout(props.hidePanel, SLIDE_MS);
   }, [props.hidePanel]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && enableDismissFromContext) {
+      if (e.key === 'Escape') {
         startDismiss();
       }
     },
-    [startDismiss, enableDismissFromContext]
+    [startDismiss]
   );
 
   useEffect(() => {
@@ -49,23 +34,11 @@ export function MobileNavOverlay(props: MobileNavOverlayProps): JSX.Element {
 
   return (
     <>
-      <WindowOverlay
-        slideIn={slideIn}
-        onClick={() => {
-          if (enableDismissFromContext) {
-            startDismiss();
-          }
-        }}
-      >
-        <ContentPanel
-          widthPercent={props.widthPercent || 50}
-          maxWidthRem={props.maxWidthRem}
-          slideIn={slideIn}
-          onClick={(e) => e.stopPropagation()}
-        >
+      <WindowOverlay slideIn={slideIn} onClick={startDismiss}>
+        <ContentPanel slideIn={slideIn} onClick={(e) => e.stopPropagation()}>
           <XIcon onClick={startDismiss} />
           <ContentPanelInner onClick={(e) => e.stopPropagation()}>
-            <props.Content startDismiss={startDismiss} />
+            {props.children}
           </ContentPanelInner>
         </ContentPanel>
       </WindowOverlay>
@@ -89,8 +62,6 @@ const WindowOverlay = styled.div<{ slideIn: boolean }>`
 
 const ContentPanel = styled.div<{
   slideIn: boolean;
-  widthPercent: number;
-  maxWidthRem?: number;
 }>`
   z-index: 80;
   position: fixed;

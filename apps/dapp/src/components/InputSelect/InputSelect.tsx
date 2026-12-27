@@ -13,15 +13,12 @@ export interface SelectTempleDaoProps {
   onChange?(event: any): void;
 
   options: SelectTempleDaoOptions | [];
-  value?: Option | null;
   defaultValue?: Option | null;
   // use to limit the number of elements shown in the menu at anytime
   maxMenuItems?: number;
   isSearchable?: boolean;
   width?: CSS.Property.Width;
   fontSize?: CSS.Property.FontSize;
-  fontWeight?: CSS.Property.FontWeight;
-  textAlign?: CSS.Property.TextAlign;
   zIndex?: CSS.Property.ZIndex;
 }
 
@@ -66,7 +63,7 @@ export const InputSelect = (props: SelectTempleDaoProps) => {
           zIndex: props.zIndex ? Number(props.zIndex) + 1 : 2, // place it above the menu 👇
           width: props.width ?? '100%',
         }),
-        menu: (base, state) => ({
+        menu: (base) => ({
           ...base,
           paddingTop: '1.5rem',
           marginTop: '-1.5rem',
@@ -74,8 +71,7 @@ export const InputSelect = (props: SelectTempleDaoProps) => {
           width: props.width ?? '100%',
           zIndex: props.zIndex ?? 1,
         }),
-        menuList: (base, state) => ({
-          base,
+        menuList: () => ({
           padding: 0,
           color: theme.palette.light,
           maxHeight: props.maxMenuItems
@@ -90,7 +86,7 @@ export const InputSelect = (props: SelectTempleDaoProps) => {
           transition: theme.transitions.backgroundColor,
           height: selectHeight,
           borderBottom: `0.0625rem solid ${theme.palette.brand}`,
-          fontWeight: props.fontWeight ? props.fontWeight : 'bold',
+          fontWeight: 'bold',
           fontSize: props.fontSize,
           color: theme.palette.brandLight,
         }),
@@ -101,9 +97,9 @@ export const InputSelect = (props: SelectTempleDaoProps) => {
           ...base,
           opacity: state.isDisabled ? 0.5 : 1,
           transition: 'opacity 300ms',
-          textAlign: props.textAlign ?? 'center',
+          textAlign: 'center',
           width: '100%',
-          fontWeight: props.fontWeight ? props.fontWeight : 'bold',
+          fontWeight: 'bold',
           fontSize: props.fontSize ?? '1.25rem',
           color: theme.palette.brandLight,
         }),
@@ -111,7 +107,7 @@ export const InputSelect = (props: SelectTempleDaoProps) => {
           ...base,
           padding: 0,
         }),
-        dropdownIndicator: (base, state) => ({
+        dropdownIndicator: (_base, state) => ({
           color: state.isFocused
             ? theme.palette.brandLight
             : theme.palette.brand,

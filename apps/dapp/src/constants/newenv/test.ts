@@ -1,6 +1,12 @@
 import {
   DaiGoldAuction,
   DaiGoldAuction__factory,
+  IComplianceCheck,
+  IComplianceCheck__factory,
+  IFixedPriceAuctionFactory,
+  IFixedPriceAuctionFactory__factory,
+  IWishingWell,
+  IWishingWell__factory,
   SpiceAuction,
   SpiceAuction__factory,
   TempleCircuitBreakerAllUsersPerPeriod,
@@ -15,7 +21,6 @@ import {
   TreasuryReservesVault__factory,
 } from 'types/typechain';
 import { AppConfig, Chain, ContractConfig, TokenConfig } from './types';
-import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 
 const ENV_VARS = import.meta.env;
 const RPC_KEY = ENV_VARS.VITE_RPC_KEY;
@@ -24,70 +29,12 @@ const ETH_SEPOLIA_SPICE_BAZAAR_SUBGRAPH_URL =
   'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-sepolia/test/gn';
 
 const ETH_SEPOLIA: Chain = {
-  name: 'Ethereum Sepolia',
   id: 11155111,
   rpcUrl: `https://ethereum-sepolia-rpc.publicnode.com/${RPC_KEY}`,
-  walletRpcUrl: `https://ethereum-sepolia-rpc.publicnode.com/${RPC_KEY}`,
-  nativeCurrency: {
-    name: 'SepoliaETH',
-    symbol: 'SepoliaETH',
-    decimals: 18,
-  },
   explorer: {
-    transactionUrl: (hash: string) => `https://sepolia.etherscan.io/tx/${hash}`,
-    tokenUrl: (hash: string) => `https://sepolia.etherscan.io/token/${hash}`,
-    contractUrl: (address: string, params: any) =>
-      `https://sepolia.etherscan.io/address/${address}` +
-      (params.writeContractMethod
-        ? `#writeContract#${params.writeContractMethod}`
-        : ''),
+    contractUrl: (address: string) =>
+      `https://sepolia.etherscan.io/address/${address}`,
   },
-  layer0EndpointId: 40161,
-};
-
-const BERACHAIN_BEPOLIA: Chain = {
-  name: 'Berachain BePolia',
-  id: 80069,
-  rpcUrl: 'https://bepolia.rpc.berachain.com',
-  walletRpcUrl: 'https://bepolia.rpc.berachain.com',
-  nativeCurrency: {
-    name: 'BERA',
-    symbol: 'BERA',
-    decimals: 18,
-  },
-  explorer: {
-    transactionUrl: (hash: string) =>
-      `https://bepolia.berachain.com/tx/${hash}`,
-    tokenUrl: (hash: string) => `https://bepolia.berachain.com/token/${hash}`,
-    contractUrl: (address: string, params: any) =>
-      `https://bepolia.berachain.com/address/${address}` +
-      (params.writeContractMethod
-        ? `#writeContract#${params.writeContractMethod}`
-        : ''),
-  },
-  layer0EndpointId: 40371,
-};
-
-const ARB_SEPOLIA: Chain = {
-  name: 'Arbitrum Sepolia',
-  id: 421614,
-  rpcUrl: `https://arbitrum-sepolia-rpc.publicnode.com/${RPC_KEY}`,
-  walletRpcUrl: `https://arbitrum-sepolia-rpc.publicnode.com/${RPC_KEY}`,
-  nativeCurrency: {
-    name: 'Arbitrum Sepolia ETH',
-    symbol: 'ArbSepoliaETH',
-    decimals: 18,
-  },
-  explorer: {
-    transactionUrl: (hash: string) => `https://sepolia.arbiscan.io/tx/${hash}`,
-    tokenUrl: (hash: string) => `https://sepolia.arbiscan.io/token/${hash}`,
-    contractUrl: (address: string, params: any) =>
-      `https://sepolia.arbiscan.io/address/${address}` +
-      (params.writeContractMethod
-        ? `#writeContract#${params.writeContractMethod}`
-        : ''),
-  },
-  layer0EndpointId: 40231,
 };
 
 ////////////////////////////////////////////////////////////
@@ -101,32 +48,6 @@ const TGLD_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
   decimals: 18,
   symbol: 'TGLD',
 };
-
-const TGLD_TOKEN_ON_BERACHAIN_BEPOLIA: TokenConfig = {
-  chainId: BERACHAIN_BEPOLIA.id,
-  name: 'Temple Gold',
-  address: '0x20ceB4504a9e7eda0491ab6356A5EfC419002df9',
-  decimals: 18,
-  symbol: 'TGLD',
-};
-
-const SPICE_TOKEN_ON_BERACHAIN_BEPOLIA: TokenConfig = {
-  chainId: BERACHAIN_BEPOLIA.id,
-  name: 'Spice',
-  address: '0x21F980E0B3b484eB361626e0098AA9741A1221cb',
-  decimals: 18,
-  symbol: 'SPICE',
-};
-
-// For example we can have tokens on other chains
-// And the provider API and other code can support it
-// const GMX_TOKEN_ON_ARBITRUM_SEPOLIA: TokenConfig = {
-//   chainId: ARB_SEPOLIA.id,
-//   name: "GMX",
-//   address: "0xfc5A1A6EB076a2C7aD06eD22C90d7E710E35ad0a",
-//   decimals: 18,
-//   symbol: "GMX",
-// };
 
 const TEMPLE_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
   chainId: ETH_SEPOLIA.id,
@@ -200,14 +121,6 @@ const OHM_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
   symbol: 'OHM',
 };
 
-const TGLD_TOKEN_ON_ARBITRUM_SEPOLIA: TokenConfig = {
-  chainId: ARB_SEPOLIA.id,
-  name: 'Temple Gold',
-  address: '0xca3e16f6f204D221193EF83eC3d67B5A957C032c',
-  decimals: 18,
-  symbol: 'TGLD',
-};
-
 ////////////////////////////////////////////////////////////
 // CONTRACTS
 ////////////////////////////////////////////////////////////
@@ -264,36 +177,33 @@ const SPICE_AUCTION_ON_ETH_SEPOLIA: ContractConfig<SpiceAuction> = {
   contractFactory: SpiceAuction__factory,
 };
 
-const TEMPLE_GOLD_ON_BERACHAIN_BEPOLIA: ContractConfig<TempleGold> = {
-  chainId: BERACHAIN_BEPOLIA.id,
-  address: '0x20ceB4504a9e7eda0491ab6356A5EfC419002df9',
-  contractFactory: TempleGold__factory,
-};
+// Temple Granary. Only the factory is configured: auctions are clones it
+// creates, found through the subgraph.
+const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_SEPOLIA: ContractConfig<IFixedPriceAuctionFactory> =
+  {
+    chainId: ETH_SEPOLIA.id,
+    address: '0x3DF8314F17bfC2B1141210f3D18e2524a958A745',
+    contractFactory: IFixedPriceAuctionFactory__factory,
+  };
 
-const TEMPLE_GOLD_ON_ARBITRUM_SEPOLIA: ContractConfig<TempleGold> = {
-  chainId: ARB_SEPOLIA.id,
-  address: '0xca3e16f6f204D221193EF83eC3d67B5A957C032c',
-  contractFactory: TempleGold__factory,
-};
-
-// const SPICE_TOKEN_ON_ARBITRUM_SEPOLIA: TokenConfig = {
-//   chainId: ARB_SEPOLIA.id,
-//   name: 'Spice',
-//   address: '0xe56B2431198CabFaBc1aF5D413c8239c8615E816',
-//   decimals: 18,
-//   symbol: 'SPICE',
-// };
-
-const SPICE_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const WISHING_WELL_ON_ETH_SEPOLIA: ContractConfig<IWishingWell> = {
   chainId: ETH_SEPOLIA.id,
-  name: 'SPICE',
-  address: '0x34772E1683288fC2671BbfB4FD5B705ae04e5c29',
-  decimals: 18,
-  symbol: 'SPICE',
+  address: '0x3136A2Dd08dB68aB4Ce425A44a7F63084eB9668e',
+  contractFactory: IWishingWell__factory,
 };
+
+const COMPLIANCE_CHECK_ON_ETH_SEPOLIA: ContractConfig<IComplianceCheck> = {
+  chainId: ETH_SEPOLIA.id,
+  address: '0x3248B388A5BB67f1D56b2557427b38B415805B13',
+  contractFactory: IComplianceCheck__factory,
+};
+
+// The Granary indexer: the Spice Bazaar subgraph from v0.6.1.
+const GRANARY_SUBGRAPH_URL_ON_ETH_SEPOLIA =
+  'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-sepolia/v0.6.1/gn';
 
 const testEnv: AppConfig = {
-  chains: [ETH_SEPOLIA, BERACHAIN_BEPOLIA, ARB_SEPOLIA],
+  chains: [ETH_SEPOLIA],
   tokens: {
     templeToken: TEMPLE_TOKEN_ON_ETH_SEPOLIA,
     fraxToken: FRAX_TOKEN_ON_ETH_SEPOLIA,
@@ -304,50 +214,38 @@ const testEnv: AppConfig = {
     usdsToken: USDS_TOKEN_ON_ETH_SEPOLIA,
     wethToken: WETH_TOKEN_ON_ETH_SEPOLIA,
     ohmToken: OHM_TOKEN_ON_ETH_SEPOLIA,
-    // Eth chain
     templeGoldToken: TGLD_TOKEN_ON_ETH_SEPOLIA,
-    // Berachain
-    templeGoldTokenBerachain: TGLD_TOKEN_ON_BERACHAIN_BEPOLIA,
-    spiceTokenBerachain: SPICE_TOKEN_ON_BERACHAIN_BEPOLIA,
-    // Arbitrum
-    // templeGoldTokenArbitrum: TGLD_TOKEN_ON_ARBITRUM_SEPOLIA,
-    // spiceTokenArbitrum: SPICE_TOKEN_ON_ARBITRUM_SEPOLIA,
   },
   contracts: {
     templeGoldStaking: TEMPLE_GOLD_STAKING_ON_ETH_SEPOLIA,
     daiGoldAuction: DAI_GOLD_AUCTION_ON_ETH_SEPOLIA,
     templeGold: TEMPLE_GOLD_ON_ETH_SEPOLIA,
-    templeGoldBerachain: TEMPLE_GOLD_ON_BERACHAIN_BEPOLIA,
-    templeGoldArbitrum: TEMPLE_GOLD_ON_ARBITRUM_SEPOLIA,
     tlc: TEMPLE_LINE_OF_CREDIT_ON_ETH_SEPOLIA,
     trv: TREASURY_RESERVES_VAULT_ON_ETH_SEPOLIA,
     daiCircuitBreaker: DAI_CIRCUIT_BREAKER_CONTRACT_ON_ETH_SEPOLIA,
     templeCircuitBreaker: TEMPLE_CIRCUIT_BREAKER_CONTRACT_ON_ETH_SEPOLIA,
   },
   spiceBazaar: {
-    // TODO: For now, we only have one active spice auction. Eventually, could be many. So we use an array.
     spiceAuctions: [
       {
-        isActive: true,
-        name: 'Test TGLD Auction',
         chainId: ETH_SEPOLIA.id,
         auctionTokenSymbol: 'SPICE',
-        auctionToken: SPICE_TOKEN_ON_ETH_SEPOLIA,
-        templeGoldToken: TGLD_TOKEN_ON_ETH_SEPOLIA,
-        templeGoldTokenBalanceTickerSymbol: TICKER_SYMBOL.TEMPLE_GOLD_TOKEN,
         contractConfig: SPICE_AUCTION_ON_ETH_SEPOLIA,
         subgraphUrl: ETH_SEPOLIA_SPICE_BAZAAR_SUBGRAPH_URL,
       },
     ],
-    tgldBridge: {
-      active: false,
-      sourceLayer0EndpointId: ETH_SEPOLIA.layer0EndpointId,
-      sourceTgldTokenContract: TEMPLE_GOLD_ON_ETH_SEPOLIA,
-      altchainLayer0EndpointId: ARB_SEPOLIA.layer0EndpointId, // TODO: Possibly other altchains? Object?
-      altchainTgldTokenContract: TEMPLE_GOLD_ON_ARBITRUM_SEPOLIA,
-      altchainTgldTokenKey: TICKER_SYMBOL.TEMPLE_GOLD_TOKEN_ARBITRUM,
-      altchainDisplayName: 'Arbitrum',
-    },
+  },
+  granary: {
+    chainId: ETH_SEPOLIA.id,
+    factory: FIXED_PRICE_AUCTION_FACTORY_ON_ETH_SEPOLIA,
+    wishingWell: WISHING_WELL_ON_ETH_SEPOLIA,
+    complianceCheck: COMPLIANCE_CHECK_ON_ETH_SEPOLIA,
+    wishTokens: [
+      TEMPLE_TOKEN_ON_ETH_SEPOLIA,
+      USDS_TOKEN_ON_ETH_SEPOLIA,
+      TGLD_TOKEN_ON_ETH_SEPOLIA,
+    ],
+    subgraphUrl: GRANARY_SUBGRAPH_URL_ON_ETH_SEPOLIA,
   },
 };
 
