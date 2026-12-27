@@ -1,6 +1,12 @@
-import { ContractAddresses } from "./types";
+import { ContractAddresses } from './types';
 
-export const CONTRACTS: ContractAddresses = {
+export const CONTRACTS = {
+  // protocol/scripts/deploys/mainnet/templegold/contract-addresses/mainnet.ts
+  GRANARY: {
+    FIXED_PRICE_AUCTION_FACTORY: '0xe6327BEa2966CeE72b24C79Cd90FFBf01A61e8Cc',
+    WISHING_WELL: '0x4b410e5Dc4823B24301038E1bAe9b7B1204F6608',
+    COMPLIANCE_CHECK: '0x61cbFb1ADEdb092abd26042f3762D664aba1490d',
+  },
   CORE: {
     MULTISIG: '0x94b62A27a2f23CBdc0220826a8452fB5055cF273',
   },
@@ -29,6 +35,6 @@ export const CONTRACTS: ContractAddresses = {
     },
     SKY: {
       USDS_TOKEN: '0xdC035D45d973E3EC169d2276DDab16f1e407384F',
-    }
-  }
-}
+    },
+  },
+} satisfies ContractAddresses;
