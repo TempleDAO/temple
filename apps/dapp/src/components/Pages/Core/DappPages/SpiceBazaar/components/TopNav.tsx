@@ -1,25 +1,10 @@
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import selector from 'assets/icons/selector.svg?react';
-
-interface TopNavContainerProps {
-  height?: string;
-  borderButtomGradient?: string;
-  borderBottomWidth?: string;
-  backgroundColor?: string;
-}
+import Selector from 'assets/icons/selector.svg?react';
 
 interface NavCellProps {
   selected: boolean;
-  fontWeight?: number;
-  borderVerticalStyle?: string;
 }
-
-export type MenuNavItem = {
-  label: string;
-  path: string;
-  selected: boolean;
-};
 
 type TopNavProps = {
   menuNavItems: {
@@ -27,57 +12,24 @@ type TopNavProps = {
     path: string;
     selected: boolean;
   }[];
-  onSelectMenuNavItems: (mi: MenuNavItem) => void;
-  showSelector?: boolean;
-  positionSelector?: string;
-  height?: string;
-  fontWeight?: number;
-  borderButtomGradient?: string;
-  borderVerticalStyle?: string;
-  borderBottomWidth?: string;
-  backgroundColor?: string;
 };
 
 export const TopNav = (props: TopNavProps) => {
-  const {
-    menuNavItems,
-    onSelectMenuNavItems,
-    showSelector,
-    positionSelector,
-    height,
-    fontWeight,
-    borderButtomGradient,
-    borderVerticalStyle,
-    borderBottomWidth,
-    backgroundColor,
-  } = props;
+  const { menuNavItems } = props;
 
   const navigate = useNavigate();
 
   return (
-    <TopNavContainer
-      height={height}
-      borderButtomGradient={borderButtomGradient}
-      borderBottomWidth={borderBottomWidth}
-      backgroundColor={backgroundColor}
-    >
+    <TopNavContainer>
       {menuNavItems.map((item) => (
         <NavCell
           key={item.label}
           selected={item.selected}
-          onClick={() => {
-            onSelectMenuNavItems(item);
-            navigate(item.path);
-          }}
-          fontWeight={fontWeight}
-          borderVerticalStyle={borderVerticalStyle}
+          onClick={() => navigate(item.path)}
         >
           {item.label}
-          {item.selected && showSelector && (
-            <SelectorWrapper
-              selected={item.selected}
-              bottomPosition={positionSelector}
-            >
+          {item.selected && (
+            <SelectorWrapper>
               <Selector />
             </SelectorWrapper>
           )}
@@ -87,21 +39,18 @@ export const TopNav = (props: TopNavProps) => {
   );
 };
 
-const TopNavContainer = styled.div<TopNavContainerProps>`
+const TopNavContainer = styled.div`
   display: flex;
   flex-direction: row;
-  height: ${({ height }) => height || '78px'};
+  height: 78px;
   align-items: left;
-  border-bottom: ${({ borderBottomWidth }) => borderBottomWidth || '1px'} solid;
-  border-image-source: ${({ borderButtomGradient }) =>
-    borderButtomGradient ||
-    'linear-gradient(90deg, #58321A 20%, #95613F 84.5%)'};
+  border-bottom: 1px solid;
+  border-image-source: linear-gradient(90deg, #58321a 20%, #95613f 84.5%);
   border-image-slice: 1;
   margin-top: -40px;
   margin-left: -120px;
   margin-right: -120px;
-  background: ${({ backgroundColor, theme }) =>
-    backgroundColor || `${theme.palette.black}4C`};
+  background: ${({ theme }) => theme.palette.black}4C;
 `;
 
 const NavCell = styled.div<NavCellProps>`
@@ -110,38 +59,29 @@ const NavCell = styled.div<NavCellProps>`
   justify-content: center;
   padding: 10px 20px;
   min-width: 200px;
-  border-right: ${({ borderVerticalStyle }) =>
-    borderVerticalStyle ? `${borderVerticalStyle} solid` : '1px solid'};
-  border-image-source: ${({ borderVerticalStyle }) =>
-    borderVerticalStyle
-      ? 'linear-gradient(180deg, #643C22 0%, #95613F 52.5%, #58321A 99.5%)'
-      : 'linear-gradient(180deg, #643C22 0%, #95613F 52.5%, #58321A 99.5%)'};
+  border-right: 1px solid;
+  border-image-source: linear-gradient(
+    180deg,
+    #643c22 0%,
+    #95613f 52.5%,
+    #58321a 99.5%
+  );
   border-image-slice: 1;
 
   font-size: 16px;
   line-height: 20px;
-  font-weight: ${({ fontWeight }) => fontWeight || 700};
+  font-weight: 700;
   height: 100%;
   cursor: pointer;
   color: ${({ selected, theme }) =>
     selected ? theme.palette.brandLight : theme.palette.brand};
   position: relative;
-  // z-index: 2;
 `;
 
-const SelectorWrapper = styled.div<{
-  selected: boolean;
-  bottomPosition?: string;
-}>`
+const SelectorWrapper = styled.div`
   position: absolute;
-  bottom: ${({ bottomPosition }) => bottomPosition || '-55%'};
+  bottom: -20%;
   left: 45%; // make something to be sure it,s in the middle
   width: 100%;
-  // z-index: 3;
   pointer-events: none;
-`;
-
-const Selector = styled(selector)`
-  // width: 19px;
-  // height: 24px;
 `;

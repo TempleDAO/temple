@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
 import { useWallet } from 'providers/WalletProvider';
+import { getAppConfig } from 'constants/newenv';
 import { useConnectWallet } from '@web3-onboard/react';
 import * as breakpoints from 'styles/breakpoints';
 import { backgroundImage, buttonResets } from 'styles/mixins';
@@ -11,9 +12,15 @@ import close from 'assets/icons/close.svg';
 import { SpiceBazaarTOSContent } from './SpiceBazaarTOSContent';
 import {
   buildSpiceBazaarTosMessage,
+  checkSafeTosSignature,
+  getPendingTosTimestamp,
+  getSafeAppUrl,
+  getSafeThreshold,
   getSpiceBazaarTosStorageKey,
   isSpiceBazaarTosSignatureValidAsync,
+  setPendingTosTimestamp,
 } from 'utils/spiceBazaarTos';
+import type { Signer } from 'ethers';
 
 interface SpiceBazaarTOSProps {
   onSuccess: () => void;
@@ -26,13 +33,204 @@ export const SpiceBazaarTOS = ({
   onSuccess,
   onCancel,
 }: SpiceBazaarTOSProps) => {
-  const { signer, wallet: walletAddress, getConnectedSigner } = useWallet();
+  const {
+    signer,
+    wallet: walletAddress,
+    getConnectedSigner,
+    switchNetwork,
+  } = useWallet();
   const [{}, connect] = useConnectWallet();
   const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isWalletConnected = !!walletAddress;
+  // the wallet's provider; getConnectedSigner throws without a wallet
+  const getProvider = () => {
+    try {
+      return (signer ?? getConnectedSigner())?.provider;
+    } catch {
+      return undefined;
+    }
+  };
+  // a Safe whose owners are still signing: the message, and how far they've got
+  const [safe, setSafe] = useState<{
+    wallet: string;
+    timestamp: string;
+    threshold: number;
+    signed: number;
+    url?: string;
+  }>();
+  // the owners can finish after the modal closed: their signature is still
+  // stored, but the deposit doesn't go ahead on its own
+  const open = useRef(true);
+  const done = useRef(false);
+  const success = useRef(onSuccess);
+  success.current = onSuccess;
+  // a signature finishing for a wallet that's no longer connected is stored,
+  // but starts nothing for the wallet that is
+  const connected = useRef(walletAddress);
+  connected.current = walletAddress;
+  const isConnected = (wallet: string) =>
+    connected.current?.toLowerCase() === wallet.toLowerCase();
+  // switched wallets mid-wait: the old Safe's wait is over here
+  useEffect(() => {
+    setSafe((s) => (s && !isConnected(s.wallet) ? undefined : s));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walletAddress]);
+  useEffect(() => {
+    // set on every mount: StrictMode's test unmount would leave it false
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+
+  const finishSafe = (wallet: string, timestamp: string, signature: string) => {
+    if (done.current) return;
+    done.current = true;
+    window.localStorage[getSpiceBazaarTosStorageKey(wallet)] = JSON.stringify({
+      signature,
+      timestamp,
+      walletAddress: wallet,
+      isContractWallet: true,
+    });
+    setPendingTosTimestamp(wallet, undefined);
+    if (open.current && isConnected(wallet)) success.current();
+  };
+
+  // show the wait, and start looking for the owners' signature
+  const showWait = async (
+    wallet: string,
+    timestamp: string,
+    threshold: number,
+    signed: number,
+    provider: NonNullable<Signer['provider']>
+  ) => {
+    const { chainId } = await provider.getNetwork();
+    if (open.current && !done.current)
+      setSafe({
+        wallet,
+        timestamp,
+        threshold,
+        signed,
+        url: getSafeAppUrl(wallet, chainId),
+      });
+  };
+
+  // A Safe whose owners are already signing the terms: carry on if they're
+  // done, else open on the wait instead of the terms and a new prompt.
+  useEffect(() => {
+    const wallet = walletAddress;
+    const timestamp = wallet && getPendingTosTimestamp(wallet);
+    const provider = timestamp ? getProvider() : undefined;
+    if (!wallet || !timestamp || !provider) return;
+    let live = true;
+    (async () => {
+      const threshold = await getSafeThreshold(wallet, provider);
+      if (!live || threshold === undefined) return;
+      const progress = await checkSafeTosSignature(
+        wallet,
+        timestamp,
+        threshold,
+        provider
+      );
+      if (!live || !progress) return;
+      if (progress.signature)
+        return finishSafe(wallet, timestamp, progress.signature);
+      if (progress.signed > 0)
+        await showWait(wallet, timestamp, threshold, progress.signed, provider);
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walletAddress]);
+
+  // while the owners sign, look for their finished signature every 10s
+  useEffect(() => {
+    if (!safe) return;
+    const provider = getProvider();
+    if (!provider) return;
+    const { wallet, timestamp, threshold } = safe;
+    const id = setInterval(async () => {
+      const progress = await checkSafeTosSignature(
+        wallet,
+        timestamp,
+        threshold,
+        provider
+      );
+      if (!progress) return;
+      if (progress.signature) finishSafe(wallet, timestamp, progress.signature);
+      else
+        setSafe((s) =>
+          s?.timestamp === timestamp ? { ...s, signed: progress.signed } : s
+        );
+    }, 10_000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [safe?.wallet, safe?.timestamp]);
+
+  // A Safe with more than one owner to sign can't answer at once: it returns
+  // nothing usable, or nothing at all, while the owners sign in Safe's app.
+  // Ask for one message, kept until it's signed, and wait for the owners.
+  const signWithSafe = async (
+    activeSigner: Signer,
+    provider: NonNullable<Signer['provider']>,
+    wallet: string,
+    threshold: number
+  ) => {
+    const pending = getPendingTosTimestamp(wallet);
+    const timestamp = pending ?? new Date().toISOString();
+    setPendingTosTimestamp(wallet, timestamp);
+    // the owners may have signed it already, after an earlier try
+    const progress = await checkSafeTosSignature(
+      wallet,
+      timestamp,
+      threshold,
+      provider
+    );
+    if (progress?.signature)
+      return finishSafe(wallet, timestamp, progress.signature);
+    await showWait(
+      wallet,
+      timestamp,
+      threshold,
+      progress?.signed ?? 0,
+      provider
+    );
+    // Safe already holds this message: its owners sign it there, so don't
+    // ask the wallet again
+    if (pending && progress && progress.signed > 0) return;
+    // closed or switched wallets during the lookups: don't prompt the wallet
+    if (!open.current || !isConnected(wallet)) return;
+    // a wallet holding every owner's key can answer the full signature at once
+    activeSigner
+      .signMessage(buildSpiceBazaarTosMessage(wallet, timestamp))
+      .then(async (signature) => {
+        if (!signature || signature === '0x') return;
+        const { isValid } = await isSpiceBazaarTosSignatureValidAsync(
+          wallet,
+          timestamp,
+          signature,
+          provider
+        );
+        if (isValid) finishSafe(wallet, timestamp, signature);
+      })
+      .catch((err: { code?: number | string; message?: string }) => {
+        console.error('TOS signature failed:', err);
+        if (!open.current || done.current) return;
+        if (err?.code === 'ACTION_REJECTED' || err?.code === 4001) {
+          setSafe(undefined);
+          setError('Signature rejected. Please try again.');
+        } else {
+          // the owners can still sign it in Safe's app
+          setError(
+            `${err?.message || 'Signature failed.'} Still checking your Safe.`
+          );
+        }
+      });
+  };
 
   const handleScroll = () => {
     const container = scrollContainerRef.current;
@@ -69,15 +267,37 @@ export const SpiceBazaarTOS = ({
     setIsLoading(true);
 
     try {
-      const activeSigner = signer ?? getConnectedSigner();
+      // sign on the Granary's network, as a deposit does: a Safe is looked up,
+      // and its signature checked, on the chain the wallet is on
+      const { chainId } = getAppConfig().granary;
+      await switchNetwork(chainId);
+      const activeSigner = getConnectedSigner();
+      if ((await activeSigner.getChainId()) !== chainId)
+        throw new Error('Switch your wallet to the Granary network');
       if (!activeSigner?.provider) {
         throw new Error('No signer provider');
+      }
+
+      const safeThreshold = await getSafeThreshold(
+        walletAddress,
+        activeSigner.provider
+      );
+      if (safeThreshold !== undefined) {
+        await signWithSafe(
+          activeSigner,
+          activeSigner.provider,
+          walletAddress,
+          safeThreshold
+        );
+        return;
       }
 
       const normalizedWallet = walletAddress.toLowerCase();
       const messageWallet = walletAddress;
       const timestamp = new Date().toISOString();
       const message = buildSpiceBazaarTosMessage(messageWallet, timestamp);
+      // closed or switched wallets during the network switch: don't prompt
+      if (!open.current || !isConnected(messageWallet)) return;
       const signature = await activeSigner.signMessage(message);
 
       if (!signature) {
@@ -109,7 +329,9 @@ export const SpiceBazaarTOS = ({
       });
       window.localStorage[getSpiceBazaarTosStorageKey(normalizedWallet)] =
         tosData;
-      onSuccess();
+      // closed while the wallet was signing: keep the signature, but don't
+      // start a deposit nobody is waiting for
+      if (open.current && isConnected(messageWallet)) onSuccess();
     } catch (err: unknown) {
       console.error('TOS signature failed:', err);
       const typedError = err as { code?: number | string; message?: string };
@@ -174,7 +396,21 @@ export const SpiceBazaarTOS = ({
         </ErrorMessage>
       )}
 
-      {isWalletConnected ? (
+      {safe ? (
+        <Waiting>
+          Waiting for your Safe&apos;s owners to sign the terms
+          {safe.signed > 0 &&
+            ` (${safe.signed} of ${safe.threshold} so far)`}.{' '}
+          {safe.url ? (
+            <a href={safe.url} target="_blank" rel="noopener noreferrer">
+              Sign it in the Safe app
+            </a>
+          ) : (
+            'Sign it in your Safe'
+          )}
+          . This carries on by itself once they have.
+        </Waiting>
+      ) : isWalletConnected ? (
         <SignButton
           onClick={handleSign}
           disabled={!hasScrolledToBottom || isLoading}
@@ -341,6 +577,19 @@ const ErrorText = styled.p`
   font-size: 14px;
   line-height: 18px;
   font-weight: 600;
+`;
+
+const Waiting = styled.p`
+  margin: 0;
+  text-align: center;
+  color: ${({ theme }) => theme.palette.brandLight};
+  font-size: 14px;
+  line-height: 20px;
+
+  a {
+    color: ${({ theme }) => theme.palette.brand};
+    text-decoration: underline;
+  }
 `;
 
 const SignButton = styled(Button)`

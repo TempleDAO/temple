@@ -108,9 +108,10 @@ export class DecimalBigNumber {
 
     const roundup = remainder.gte(5);
     if (roundup) {
-      truncatedResult = truncatedResult.isNegative()
-        ? truncatedResult.sub(1)
-        : truncatedResult.add(1);
+      truncatedResult =
+        numerator.isNegative() !== denominator.isNegative()
+          ? truncatedResult.sub(1)
+          : truncatedResult.add(1);
     }
 
     return new DecimalBigNumber(truncatedResult, divisor);
@@ -135,10 +136,6 @@ export class DecimalBigNumber {
     return this.value.isZero();
   }
 
-  min(other: DecimalBigNumber): DecimalBigNumber {
-    return this.lt(other) ? this : other;
-  }
-
   // Note this rounds 'half away from zero'
   private rescaledValue(todivisor: BigNumber): BigNumber {
     let result = this.value.mul(todivisor).div(this.divisor);
@@ -152,7 +149,7 @@ export class DecimalBigNumber {
       .mod(this.divisor)
       .gte(this.divisor.div(2));
     if (roundup) {
-      result = result.isNegative() ? result.sub(1) : result.add(1);
+      result = this.value.isNegative() ? result.sub(1) : result.add(1);
     }
 
     return result;
@@ -160,11 +157,6 @@ export class DecimalBigNumber {
 }
 
 export const DBN_ZERO = DecimalBigNumber.fromBN(BigNumber.from(0), 0);
-export const DBN_ONE_HUNDRED = DecimalBigNumber.fromBN(BigNumber.from(100), 0);
-export const DBN_TEN_THOUSAND = DecimalBigNumber.fromBN(
-  BigNumber.from(10000),
-  0
-);
 
 export function minDBN(
   v1: DecimalBigNumber,

@@ -15,7 +15,7 @@ const tableHeaders = [
 ];
 
 export const TransactionsHistory = () => {
-  const { data, loading, error, refetch } = useMyActivityTxnHistory();
+  const { data, loading } = useMyActivityTxnHistory();
 
   return (
     <AuctionsHistoryContainer>
@@ -23,7 +23,6 @@ export const TransactionsHistory = () => {
         tableHeaders={tableHeaders}
         transactions={data || []}
         loading={loading}
-        refetch={refetch}
       />
     </AuctionsHistoryContainer>
   );

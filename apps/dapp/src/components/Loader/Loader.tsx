@@ -10,7 +10,11 @@ const Loader = ({ iconSize = 32 }: LoaderProps) => {
   return (
     <LoaderStyled
       src={sunImage}
-      alt={'loading spinner'}
+      // no alt text: it would show, spinning, until the SVG loads. The
+      // label still names it for screen readers.
+      alt=""
+      role="img"
+      aria-label="Loading"
       width={iconSize}
       height={iconSize}
     />

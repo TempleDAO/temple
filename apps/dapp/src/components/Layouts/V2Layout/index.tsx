@@ -20,9 +20,7 @@ import GeoblockModal from 'components/Popover/GeoblockModal';
 export type MenuNavItem = {
   label: string;
   linkTo: string;
-  Logo: FunctionComponent<
-    SVGProps<SVGSVGElement> & { title?: string | undefined }
-  >;
+  Logo: FunctionComponent<SVGProps<SVGSVGElement>>;
   selected: boolean;
 };
 

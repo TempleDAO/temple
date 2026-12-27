@@ -129,15 +129,16 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const fmt = (d: Amount) =>
   toNumber(d).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-// Every digit, grouped: "1,234.5678".
-export const fmtExact = (d: Amount) => {
-  const [int, frac] = plain(d).split('.');
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return frac ? `${grouped}.${frac}` : grouped;
+// An amount in a message: like fmt, but a positive amount that rounds to 0
+// reads "<0.01", so it can't be mistaken for none.
+export const fmtAmount = (d: Amount) => {
+  const s = fmt(d);
+  return s === '0' && isPositive(d) ? '<0.01' : s;
 };
 
-// A typed amount, exactly as typed, e.g. in a notification.
-export const fmtTyped = (text: string) => fmtExact(parseTyped(text) ?? ZERO);
+// A typed amount, rounded for display, e.g. in a notification. The amount
+// sent is still the typed one, in full.
+export const fmtTyped = (text: string) => fmtAmount(parseTyped(text) ?? ZERO);
 
 const fmtWhole = (n: number) =>
   n.toLocaleString('en-US', { maximumFractionDigits: 0 });

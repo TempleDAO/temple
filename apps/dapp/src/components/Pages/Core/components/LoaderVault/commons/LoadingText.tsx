@@ -4,26 +4,13 @@ import { Loading } from 'utils/loading-value';
 
 type LoadingTextProps = {
   value: Loading<string>;
-  placeholder?: string;
-  suffix?: string | React.ReactNode;
 };
 
 export const LoadingText: FC<LoadingTextProps> = (props) => {
-  const placeholder = props.placeholder || '——';
   if (props.value.state === 'loading') {
-    return (
-      <LoadingPlaceholder>
-        {placeholder}
-        {props.suffix}
-      </LoadingPlaceholder>
-    );
+    return <LoadingPlaceholder>——</LoadingPlaceholder>;
   }
-  return (
-    <span>
-      {props.value.value}
-      {props.suffix}
-    </span>
-  );
+  return <span>{props.value.value}</span>;
 };
 
 const loadingAnimation = keyframes`

@@ -1,4 +1,4 @@
-import { useRef, FC, ReactNode, useEffect } from 'react';
+import { useRef, FC, ReactNode } from 'react';
 import styled from 'styled-components';
 import { backgroundImage, buttonResets } from 'styles/mixins';
 import { useOutsideClick } from 'hooks/use-outside-click';
@@ -8,7 +8,6 @@ interface Props {
   onClose: () => void;
   isOpen: boolean;
   closeOnClickOutside?: boolean;
-  closeOnEscape?: boolean;
   showCloseButton?: boolean;
   header?: ReactNode;
   children?: React.ReactNode;
@@ -19,7 +18,6 @@ export const Popover: FC<Props> = ({
   isOpen,
   closeOnClickOutside = false,
   showCloseButton = true,
-  closeOnEscape = false,
   children,
   header,
 }) => {
@@ -29,16 +27,6 @@ export const Popover: FC<Props> = ({
     if (!closeOnClickOutside) return;
     onClose();
   });
-
-  // Close modal on escape
-  useEffect(() => {
-    if (!closeOnEscape || !isOpen) return;
-    const onEscape = (evt: KeyboardEvent) => {
-      if (evt.key === 'Escape') onClose();
-    };
-    window.addEventListener('keyup', onEscape);
-    return () => window.removeEventListener('keyup', onEscape);
-  }, [closeOnEscape, isOpen]);
 
   return (
     <>

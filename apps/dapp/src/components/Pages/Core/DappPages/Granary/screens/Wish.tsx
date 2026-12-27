@@ -13,8 +13,8 @@ import {
   addDays,
   auctionName,
   fmt,
+  fmtAmount,
   fmtDayTime,
-  fmtExact,
   fmtDayYear,
   isPositive,
   pairIdOf,
@@ -337,7 +337,7 @@ const WishPanel = ({
           <>
             <Done>
               <b>
-                Wish made: {fmtExact(made.n)} {give} → {get} until{' '}
+                Wish made: {fmtAmount(made.n)} {give} → {get} until{' '}
                 {fmtDayYear(made.until)}.
               </b>
               <br />
@@ -453,7 +453,7 @@ const WishPanel = ({
         <Confirm role="alertdialog" aria-label="Confirm your wish">
           <span>
             You are updating your active wish to{' '}
-            {confirm === 'cancel' ? '0' : typed ? fmtExact(typed) : '–'} {give}
+            {confirm === 'cancel' ? '0' : typed ? fmtAmount(typed) : '–'} {give}
           </span>
           <Row $start>
             <TxBtn

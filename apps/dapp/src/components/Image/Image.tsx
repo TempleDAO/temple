@@ -5,7 +5,6 @@ export interface ImageProps {
   alt: string;
   width?: number;
   height?: number;
-  fit?: string;
   fillContainer?: boolean;
   objectPosition?: string;
   onClick?: Function; // eslint-disable-line
@@ -21,7 +20,6 @@ const Image = styled.img.attrs(({ src, alt }: ImageProps) => ({
   ${(props: ImageProps) =>
     props.objectPosition && `object-position: ${props.objectPosition};`}
 
-  ${(props: ImageProps) => props.fit && `object-fit: ${props.fit};`}
   ${(props: ImageProps) => props.fillContainer && `width: 100%; height: 100%;`}
 `;
 

@@ -85,7 +85,7 @@ const DashboardMetrics = ({ dashboardData }: DashboardMetricsProps) => {
       : mobileView(dashboardMetrics.data);
   }, [isDesktop, dashboardMetrics.data]);
 
-  return dashboardMetrics.data === null || dashboardMetrics.isLoading ? (
+  return dashboardMetrics.data === null || dashboardMetrics.isPending ? (
     <Loader />
   ) : (
     viewForDevice

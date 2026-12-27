@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import type { Amount, Auction, Phase } from '../data/types';
@@ -294,7 +294,13 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const [done, setDone] = useState('');
   // the terms modal, shown before a wallet's first deposit
   const [terms, setTerms] = useState(false);
-  const [sending, setSending] = useState(false);
+  // ends the Deposit click once the terms flow is over, so the button spins
+  // through signing and the deposit that follows
+  const finish = useRef<() => void>();
+  const release = () => {
+    finish.current?.();
+    finish.current = undefined;
+  };
   const current = useDeposit(a)?.deposit ?? ZERO;
   const clean = text.replace(/,/g, '').trim();
   // the bid token's decimals: more decimal places can't be sent
@@ -306,17 +312,20 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const flagged = useIsFlagged(a);
   const wait = useComplianceWait(a);
   const ok = valid && isPositive(typed) && !over && !below && !flagged && !wait;
-  // sending guards repeat clicks, including the deposit after signing terms
-  const send = async () => {
-    setSending(true);
-    try {
-      if (await deposit(a, clean)) {
-        setText('');
-        setDone(`Deposited ${fmtTyped(clean)} ${a.bidToken}.`);
-      }
-    } finally {
-      setSending(false);
-    }
+  // the deposit in flight: a click while it runs waits on it instead of
+  // sending another, even after the terms modal was closed mid-signing
+  const inflight = useRef<Promise<void>>();
+  const send = () => {
+    if (!inflight.current)
+      inflight.current = (async () => {
+        if (await deposit(a, clean)) {
+          setText('');
+          setDone(`Deposited ${fmtTyped(clean)} ${a.bidToken}.`);
+        }
+      })().finally(() => {
+        inflight.current = undefined;
+      });
+    return inflight.current;
   };
   return (
     <Card $hot>
@@ -381,25 +390,42 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
         {fmtDayTime(a.depositEnd)}.
       </Note>
       <TxBtn
-        disabled={!ok || sending}
-        onClick={() => (isTOSSigned(account) ? send() : setTerms(true))}
+        disabled={!ok}
+        onClick={() =>
+          isTOSSigned(account)
+            ? send()
+            : new Promise<void>((resolve) => {
+                finish.current = resolve;
+                setTerms(true);
+              })
+        }
       >
         Deposit
       </TxBtn>
       {/* the Granary terms: signed once per wallet */}
       <Popover
         isOpen={terms}
-        onClose={() => setTerms(false)}
+        onClose={() => {
+          setTerms(false);
+          release();
+        }}
         closeOnClickOutside={false}
         showCloseButton={false}
       >
-        <SpiceBazaarTOS
-          onSuccess={() => {
-            setTerms(false);
-            void send();
-          }}
-          onCancel={() => setTerms(false)}
-        />
+        {/* mounted only while open: hidden, it measures no height and
+            enables I AGREE before the terms are scrolled */}
+        {terms && (
+          <SpiceBazaarTOS
+            onSuccess={() => {
+              setTerms(false);
+              void send().finally(release);
+            }}
+            onCancel={() => {
+              setTerms(false);
+              release();
+            }}
+          />
+        )}
       </Popover>
       {flagged && <Note $bad>{FLAGGED_NOTE}</Note>}
       {wait === 'checking' && <Note>Checking the compliance list…</Note>}

@@ -84,21 +84,10 @@ const Nav = () => {
     const s = scroller.getBoundingClientRect();
     scroller.scrollLeft += c.left + c.width / 2 - (s.left + s.width / 2);
   }, [current, wide]);
-  if (wide)
-    return (
-      <TopNav
-        menuNavItems={items}
-        onSelectMenuNavItems={() => undefined}
-        showSelector
-        positionSelector="-20%"
-      />
-    );
+  if (wide) return <TopNav menuNavItems={items} />;
   return (
     <div ref={strip}>
-      <MobileTopNav
-        menuNavItems={items}
-        onSelectMenuNavItems={() => undefined}
-      />
+      <MobileTopNav menuNavItems={items} />
     </div>
   );
 };
@@ -149,7 +138,11 @@ const Ready = ({ children }: { children: JSX.Element }) => {
       <Center>
         <Stack>
           <Note $bad>Couldn&apos;t reach the Granary indexer.</Note>
-          <Btn onClick={() => queryClient.refetchQueries(granaryKeys.all)}>
+          <Btn
+            onClick={() =>
+              queryClient.refetchQueries({ queryKey: granaryKeys.all })
+            }
+          >
             Try again
           </Btn>
         </Stack>

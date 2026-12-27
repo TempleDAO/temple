@@ -54,6 +54,119 @@ const isEIP1271SignatureValid = async (
   }
 };
 
+// A Safe's owners sign a message off-chain in Safe's service, by chain.
+const SAFE_CHAINS: Record<number, string> = { 1: 'eth', 11155111: 'sep' };
+
+const getPendingTosKey = (walletAddress: string) =>
+  `templedao.granary.tos.pending.${walletAddress.toLowerCase()}`;
+
+/**
+ * The timestamp of the message a Safe was asked to sign. Its owners may sign
+ * it long after, so a retry asks for, and looks for, that same message.
+ */
+export const getPendingTosTimestamp = (walletAddress: string) => {
+  try {
+    const t = window.localStorage.getItem(getPendingTosKey(walletAddress));
+    return t && !Number.isNaN(Date.parse(t)) ? t : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export const setPendingTosTimestamp = (
+  walletAddress: string,
+  timestamp: string | undefined
+) => {
+  try {
+    const key = getPendingTosKey(walletAddress);
+    if (timestamp) window.localStorage.setItem(key, timestamp);
+    else window.localStorage.removeItem(key);
+  } catch {
+    // without storage, a retry asks for a new message
+  }
+};
+
+/** A Safe's signing threshold; undefined for any other wallet. */
+export const getSafeThreshold = async (
+  walletAddress: string,
+  provider: ethers.providers.Provider
+): Promise<number | undefined> => {
+  try {
+    if ((await provider.getCode(walletAddress)) === '0x') return undefined;
+    const safe = new ethers.Contract(
+      walletAddress,
+      ['function getThreshold() view returns (uint256)'],
+      provider
+    );
+    return ((await safe.getThreshold()) as ethers.BigNumber).toNumber();
+  } catch {
+    return undefined;
+  }
+};
+
+/** The Safe app page for a Safe, where its owners sign. */
+export const getSafeAppUrl = (walletAddress: string, chainId: number) => {
+  const chain = SAFE_CHAINS[chainId];
+  return chain
+    ? `https://app.safe.global/home?safe=${chain}:${ethers.utils.getAddress(
+        walletAddress
+      )}`
+    : undefined;
+};
+
+/**
+ * How far a Safe's owners have got signing the terms message: its full
+ * signature once they're done, else how many have signed. Undefined when
+ * neither the chain nor Safe's service answered.
+ */
+export const checkSafeTosSignature = async (
+  walletAddress: string,
+  timestamp: string,
+  threshold: number,
+  provider: ethers.providers.Provider
+): Promise<{ signature?: string; signed: number } | undefined> => {
+  const hash = ethers.utils.hashMessage(
+    buildSpiceBazaarTosMessage(walletAddress, timestamp)
+  );
+  // on-chain: the owners executed a transaction signing the message. Asked of
+  // a Safe only, so a contract that says yes to anything can't skip the terms.
+  if (await isEIP1271SignatureValid(walletAddress, hash, '0x', provider))
+    return { signature: '0x', signed: threshold };
+  // off-chain: the owners signed it in Safe's service
+  const { chainId } = await provider.getNetwork();
+  const chain = SAFE_CHAINS[chainId];
+  if (!chain) return undefined;
+  const safeHash = ethers.utils._TypedDataEncoder.hash(
+    { chainId, verifyingContract: walletAddress },
+    { SafeMessage: [{ name: 'message', type: 'bytes' }] },
+    { message: hash }
+  );
+  try {
+    const resp = await fetch(
+      `https://api.safe.global/tx-service/${chain}/api/v1/messages/${safeHash}/`
+    );
+    if (resp.status === 404) return { signed: 0 };
+    if (!resp.ok) return undefined;
+    const body = await resp.json();
+    if (String(body?.safe).toLowerCase() !== walletAddress.toLowerCase())
+      return undefined;
+    const signed = Array.isArray(body.confirmations)
+      ? body.confirmations.length
+      : 0;
+    const signature = body.preparedSignature;
+    // the Safe itself must accept it before it counts
+    if (
+      typeof signature === 'string' &&
+      signed >= threshold &&
+      (await isEIP1271SignatureValid(walletAddress, hash, signature, provider))
+    )
+      return { signature, signed };
+    return { signed };
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * Async signature validation that supports both EOA and smart contract wallets.
  * For EOA wallets, uses standard ecrecover.

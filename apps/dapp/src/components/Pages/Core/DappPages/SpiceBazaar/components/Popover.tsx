@@ -1,4 +1,4 @@
-import { useRef, FC, ReactNode, useEffect, useCallback } from 'react';
+import { useRef, FC, useCallback } from 'react';
 import styled from 'styled-components';
 import { backgroundImage, buttonResets } from 'styles/mixins';
 import { useOutsideClick } from 'hooks/use-outside-click';
@@ -8,9 +8,7 @@ interface Props {
   onClose: () => void;
   isOpen: boolean;
   closeOnClickOutside?: boolean;
-  closeOnEscape?: boolean;
   showCloseButton?: boolean;
-  header?: ReactNode;
   children?: React.ReactNode;
 }
 
@@ -19,9 +17,7 @@ export const Popover: FC<Props> = ({
   isOpen,
   closeOnClickOutside = false,
   showCloseButton = true,
-  closeOnEscape = false,
   children,
-  header,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -32,21 +28,10 @@ export const Popover: FC<Props> = ({
 
   useOutsideClick(ref, handleOutsideClick);
 
-  // Close modal on escape
-  useEffect(() => {
-    if (!closeOnEscape || !isOpen) return;
-    const onEscape = (evt: KeyboardEvent) => {
-      if (evt.key === 'Escape') onClose();
-    };
-    window.addEventListener('keyup', onEscape);
-    return () => window.removeEventListener('keyup', onEscape);
-  }, [closeOnEscape, isOpen]);
-
   return (
     <>
       {isOpen && <Dimmer />}
       <Wrapper ref={ref} isOpen={isOpen}>
-        {header && <Header>{header}</Header>}
         {showCloseButton && <CloseIcon onClick={() => onClose()} />}
         {children}
       </Wrapper>
@@ -62,15 +47,6 @@ const CloseIcon = styled.button`
   position: absolute;
   right: 2rem;
   top: 26.5px;
-`;
-
-const Header = styled.h4`
-  font-size: 1.5rem;
-  text-align: center;
-  color: ${({ theme }) => theme.palette.brandLight};
-  background: 
-  margin-top: 0;
-  margin-bottom: 1rem;
 `;
 
 const Wrapper = styled.div<{ isOpen: boolean }>`

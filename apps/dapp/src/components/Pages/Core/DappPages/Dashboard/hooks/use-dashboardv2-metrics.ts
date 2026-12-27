@@ -407,8 +407,6 @@ export default function useDashboardV2Metrics(dashboardData: DashboardData) {
       ...dashboardMetrics,
       data: dashboardMetrics.data?.metrics,
     },
-    getArrangedTreasuryReservesVaultMetrics,
-    getArrangedStrategyMetrics,
     isShutdown: dashboardMetrics.data?.isShutdown || false,
   };
 }

@@ -91,13 +91,11 @@ export const Repay: React.FC<IProps> = ({
       <Title>Repay DAI</Title>
       <Input
         crypto={{
-          kind: 'value',
           value: 'DAI',
         }}
         handleChange={(value: string) =>
           setState({ ...state, repayValue: value })
         }
-        isNumber
         value={state.repayValue}
         placeholder="0"
         onHintClick={() => {
