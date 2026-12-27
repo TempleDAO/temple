@@ -183,6 +183,9 @@ function useTempleTeamPayments(): TeamPaymentsState {
   }
 
   useEffect(() => {
+    // set once the epoch or wallet changes: a late answer must not be shown
+    let stale = false;
+
     const getAllocationAndClaimableAmounts = async () => {
       if (wallet && signer && teamPayments) {
         // Retrieve fixed allocation & claimable amounts
@@ -192,6 +195,7 @@ function useTempleTeamPayments(): TeamPaymentsState {
 
         const fixedAllocation = await fixedTeamPayments.allocation(wallet);
         const fixedClaimedAmount = await fixedTeamPayments.claimed(wallet);
+        if (stale) return;
         const convertedFixedAlloc = fromAtto(fixedAllocation);
         setRemainingAllocationFixed(
           fromAtto(fixedAllocation.sub(fixedClaimedAmount))
@@ -202,17 +206,24 @@ function useTempleTeamPayments(): TeamPaymentsState {
         if (convertedFixedAlloc > 0) {
           const fixedClaimable =
             await fixedTeamPayments.calculateClaimable(wallet);
+          if (stale) return;
           const convertedFixedClaimable = fromAtto(fixedClaimable);
 
           if (convertedFixedClaimable > 0) dispatch({ type: 'default-fixed' });
           setClaimableFixed(convertedFixedClaimable);
-        } else {
-          setClaimableFixed(0);
         }
       }
     };
 
+    // clear the last epoch's or wallet's amounts while these load
+    setAllocationFixed(0);
+    setRemainingAllocationFixed(0);
+    setClaimableFixed(0);
     getAllocationAndClaimableAmounts();
+
+    return () => {
+      stale = true;
+    };
   }, [wallet, signer, claimed, selectedEpoch]);
 
   async function onCollectTeamFixedPayment() {
