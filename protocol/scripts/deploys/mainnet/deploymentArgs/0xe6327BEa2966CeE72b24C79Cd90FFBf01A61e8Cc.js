@@ -1,0 +1,7 @@
+// mainnet: FIXED_PRICE_AUCTION_FACTORY=0xe6327BEa2966CeE72b24C79Cd90FFBf01A61e8Cc
+// yarn hardhat verify --network mainnet 0xe6327BEa2966CeE72b24C79Cd90FFBf01A61e8Cc --constructor-args scripts/deploys/mainnet/deploymentArgs/0xe6327BEa2966CeE72b24C79Cd90FFBf01A61e8Cc.js
+module.exports = [
+  "0x94b62A27a2f23CBdc0220826a8452fB5055cF273",
+  "0x9f90430179D9b67341BFa50559bc7B8E35629f1b",
+  "0xc08934F9EA786C3c128A3da1C3dE5696dbDAAa5b"
+];
