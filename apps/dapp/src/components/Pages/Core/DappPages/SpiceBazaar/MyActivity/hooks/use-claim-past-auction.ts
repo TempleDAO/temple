@@ -1,13 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { ContractConfig } from 'constants/config/types';
+import { pastAuctionKeys } from 'utils/react-query-helpers';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useNotification } from 'providers/NotificationProvider';
 import { useWallet } from 'providers/WalletProvider';
 import { DaiGoldAuction, SpiceAuction } from 'types/typechain';
 import { estimateAndMine } from 'utils/ethers';
 import { clearSubgraphCache } from 'utils/subgraph';
-
-export const UNCLAIMED_KEY = 'pastAuctionsUnclaimed';
 
 /** Claims one ended epoch. A failure shows a notification and does not throw. */
 export const useClaimPastAuction = () => {
@@ -38,7 +37,9 @@ export const useClaimPastAuction = () => {
       );
       openNotification({ title: successTitle, hash: receipt.transactionHash });
 
-      void queryClient.invalidateQueries({ queryKey: [UNCLAIMED_KEY] });
+      void queryClient.invalidateQueries({
+        queryKey: pastAuctionKeys.unclaimed,
+      });
       void updateBalance();
     } catch (err) {
       console.error('Error while claiming rewards', err);

@@ -7,7 +7,10 @@ export type Amount = BigRational;
 export const ZERO = BigRational.ZERO;
 
 // Base units (or their decimal string) with the token's decimals.
-export const fromUnits = (v: BigNumber | string, decimals = 18): Amount =>
+export const fromUnits = (
+  v: BigNumber | bigint | string,
+  decimals = 18
+): Amount =>
   BigRational.fromBigIntWithDecimals(
     BigNumber.from(v).toBigInt(),
     BigInt(decimals)

@@ -8,14 +8,21 @@ import {
 import { createMemoizedAsyncMap, MemoizedAsyncMap } from 'utils/memoized';
 import { VMap } from 'utils/vmap';
 import { type Amount, fromUnits } from 'utils/amount';
+import { getPublicClient } from 'utils/viem/clients';
+import type { PublicClient } from 'utils/viem/types';
 import { Contract, providers, Signer } from 'ethers';
+import { type Address, erc20Abi } from 'viem';
 
-import { ERC20, ERC20__factory } from 'types/typechain';
 import { logged } from './utils';
+
+interface TokensApi {
+  fetchBalance: (account: string, token: TokenConfig) => Promise<Amount>;
+}
+
 export type ProviderApi = {
   chains: VMap<ChainId, Chain>;
   providers: VMap<ChainId, providers.JsonRpcProvider>;
-  tokens: MemoizedAsyncMap<TokenConfig, Contract>;
+  tokens: TokensApi;
   contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
   getProvider: (chainId: ChainId) => providers.JsonRpcProvider;
   getContract: <T extends Contract>(config: ContractConfig<T>) => Promise<T>;
@@ -23,20 +30,18 @@ export type ProviderApi = {
     config: ContractConfig<T>,
     signer: Signer
   ) => Promise<T>;
-  getToken: (config: TokenConfig) => Promise<Contract>;
-  getTokenBalance: (
-    walletAddress: string,
-    token: TokenConfig
-  ) => Promise<Amount>;
 };
 
 export class ProviderApiImpl implements ProviderApi {
   chains: VMap<ChainId, Chain>;
   providers: VMap<ChainId, providers.JsonRpcProvider>;
-  tokens: MemoizedAsyncMap<TokenConfig, Contract>;
+  tokens: TokensApi;
   contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
 
-  constructor(readonly config: AppConfig) {
+  constructor(
+    readonly config: AppConfig,
+    getClient: (chainId: ChainId) => PublicClient
+  ) {
     this.chains = new VMap((c) => c.toString());
 
     for (const c of config.chains) {
@@ -47,31 +52,23 @@ export class ProviderApiImpl implements ProviderApi {
       cid.toString()
     );
 
-    this.tokens = createMemoizedAsyncMap(
-      (tc) => tc.address + '/' + tc.chainId,
-      (tc) => this.loadTokenContract(tc)
-    );
+    this.tokens = {
+      fetchBalance: async (account, { chainId, address, decimals }) =>
+        fromUnits(
+          await getClient(chainId).readContract({
+            address: address as Address,
+            abi: erc20Abi,
+            functionName: 'balanceOf',
+            args: [account as Address],
+          }),
+          decimals
+        ),
+    };
 
     this.contracts = createMemoizedAsyncMap(
       (c) => c.address + '/' + c.chainId,
       (c) => this.loadContract(c)
     );
-  }
-
-  async getTokenBalance(
-    walletAddress: string,
-    token: TokenConfig
-  ): Promise<Amount> {
-    const tokenContract = (await this.getToken(token)) as ERC20;
-    return fromUnits(
-      await tokenContract.balanceOf(walletAddress),
-      token.decimals
-    );
-  }
-
-  // TODO: Should we return a token? Or contract is Ok?
-  async getToken(config: TokenConfig): Promise<Contract> {
-    return this.tokens.get(config);
   }
 
   /**
@@ -115,14 +112,6 @@ export class ProviderApiImpl implements ProviderApi {
     return config.contractFactory.connect(config.address, provider) as T;
   }
 
-  async loadTokenContract(tc: TokenConfig): Promise<Contract> {
-    const provider = this.getProvider(tc.chainId);
-    if (provider === undefined) {
-      throw new Error('No provider configured for chain id ' + tc.chainId);
-    }
-    return new Contract(tc.address, ERC20__factory.abi, provider);
-  }
-
   getProvider(chainId: ChainId): providers.JsonRpcProvider {
     // use a cached provider if available
     // lazily load a new provider if not available
@@ -140,5 +129,5 @@ export class ProviderApiImpl implements ProviderApi {
 }
 
 export function createProviderApi(config: AppConfig): ProviderApiImpl {
-  return new ProviderApiImpl(config);
+  return new ProviderApiImpl(config, getPublicClient);
 }

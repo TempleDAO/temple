@@ -3,8 +3,8 @@ import { getAppConfig } from 'constants/config';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
 import { fromUnits, ZERO } from 'utils/amount';
+import { pastAuctionKeys } from 'utils/react-query-helpers';
 import { lastEndedEpoch } from './last-ended-epoch';
-import { UNCLAIMED_KEY } from './use-claim-past-auction';
 
 const { daiGoldAuction } = getAppConfig().contracts;
 
@@ -14,7 +14,7 @@ export const useGoldAuctionUnclaimed = () => {
   const { papi } = useApiManager();
 
   return useQuery({
-    queryKey: [UNCLAIMED_KEY, 'gold', wallet],
+    queryKey: pastAuctionKeys.unclaimedTgld(wallet),
     queryFn: async () => {
       if (!wallet) return { epoch: 0, unclaimedTgld: ZERO };
 

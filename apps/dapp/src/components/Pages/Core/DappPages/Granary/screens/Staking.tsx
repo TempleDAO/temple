@@ -2,7 +2,7 @@ import { ReactNode, useState } from 'react';
 import styled from 'styled-components';
 import { utils } from 'ethers';
 import { useQueryClient } from '@tanstack/react-query';
-import { granaryKeys } from 'providers/GranaryProvider';
+import { granaryKeys } from 'utils/react-query-helpers';
 import { isPositive, plain, toNumber, ZERO } from 'utils/amount';
 import { fmt, fmtDayTime, fmtLeft, parseTyped } from '../data/derive';
 import {
