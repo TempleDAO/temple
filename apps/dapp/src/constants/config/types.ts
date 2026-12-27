@@ -18,7 +18,7 @@ export type ContractAddress = string;
 
 export type Chain = {
   id: number;
-  viem: ViemChain;
+  viemChain: ViemChain;
   rpcUrl: string;
   explorer: {
     contractUrl: (address: string) => string;

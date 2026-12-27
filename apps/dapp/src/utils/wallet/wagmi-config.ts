@@ -36,7 +36,7 @@ const safeAppWallet = (): Wallet => ({
 const { chains } = getAppConfig();
 
 // wagmi types chains as a non-empty tuple, so the head is split from the tail.
-const [firstChain, ...otherChains] = chains.map((c) => c.viem);
+const [firstChain, ...otherChains] = chains.map((c) => c.viemChain);
 
 export const wagmiConfig = createConfig({
   // A wallet authorized in an earlier session would otherwise reconnect

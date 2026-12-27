@@ -17,7 +17,7 @@ export function getPublicClient(chainId: ChainId): PublicClient {
       throw new Error(`No chain configured for chain id ${chainId}`);
     }
     client = createPublicClient({
-      chain: chain.viem,
+      chain: chain.viemChain,
       transport: http(chain.rpcUrl),
       // Reads made together go out as one multicall.
       batch: { multicall: true },
