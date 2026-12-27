@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { DecimalBigNumber } from 'utils/DecimalBigNumber';
 import {
   fmtAmount,
   fmtM,
   fundedFraction,
+  fmt,
+  fmtPrice,
   parseTyped,
   phaseOf,
+  plain,
   settlementFor,
 } from './derive';
 import type { Auction } from './types';
 
-const amount = (text: string, decimals = 18) =>
-  DecimalBigNumber.parseUnits(text, decimals);
+const amount = (text: string, decimals = 18) => {
+  const value = parseTyped(text, decimals);
+  if (!value) throw new Error(`Not an amount: ${text}`);
+  return value;
+};
 
 const DEPOSIT_START = new Date('2026-01-01T00:00:00Z');
 const DEPOSIT_END = new Date('2026-01-08T00:00:00Z');
@@ -39,13 +44,13 @@ const auction = (over: Partial<Auction> = {}): Auction => ({
 describe('parseTyped', () => {
   it.each([
     ['4,950.5', '4950.5'],
-    ['1,234,567', '1234567.0'],
-    [' 12 ', '12.0'],
-    ['', '0.0'],
-    ['5.', '5.0'],
+    ['1,234,567', '1234567'],
+    [' 12 ', '12'],
+    ['', '0'],
+    ['5.', '5'],
     ['.5', '0.5'],
   ])('reads %j as %s', (text, value) => {
-    expect(parseTyped(text)?.formatUnits()).toBe(value);
+    expect(plain(amount(text))).toBe(value);
   });
 
   it.each([
@@ -64,7 +69,7 @@ describe('parseTyped', () => {
   });
 
   it('rejects more decimal places than the token has', () => {
-    expect(parseTyped('1.123456', 6)?.formatUnits()).toBe('1.123456');
+    expect(plain(amount('1.123456', 6))).toBe('1.123456');
     expect(parseTyped('1.1234567', 6)).toBeNull();
   });
 });
@@ -100,22 +105,17 @@ describe('fundedFraction', () => {
     ['more than needed', '500', '1'],
   ])('is right when funded with %s', (_name, funding, share) => {
     const fraction = fundedFraction(auction({ funding: amount(funding) }));
-    expect(Number(fraction.formatUnits())).toBe(Number(share));
-  });
-
-  it('keeps 18 decimals', () => {
-    const a = auction({ totalDeposits: amount('3'), funding: amount('2') });
-    expect(fundedFraction(a).formatUnits()).toBe('0.333333333333333333');
+    expect(plain(fraction)).toBe(share);
   });
 
   it('uses the filled bids from the contract over its own estimate', () => {
     const a = auction({ funding: amount('200'), filledBids: amount('25') });
-    expect(fundedFraction(a).formatUnits(2)).toBe('0.25');
+    expect(plain(fundedFraction(a))).toBe('0.25');
   });
 
   it('is zero, not a division by zero, with no deposits', () => {
     const a = auction({ totalDeposits: amount('0') });
-    expect(fundedFraction(a).isZero()).toBe(true);
+    expect(plain(fundedFraction(a))).toBe('0');
   });
 });
 
@@ -126,19 +126,42 @@ describe('settlementFor', () => {
       amount('10'),
       FULFILLMENT_END
     );
-    expect(s?.filledBid.formatUnits(18)).toBe('2.5');
-    expect(s?.fill.formatUnits(18)).toBe('5.0');
-    expect(s?.refund.formatUnits(18)).toBe('7.5');
+    expect(s && plain(s.filledBid)).toBe('2.5');
+    expect(s && plain(s.fill)).toBe('5');
+    expect(s && plain(s.refund)).toBe('7.5');
   });
 
   it('rounds the filled part to the token and refunds the rest', () => {
     const s = settlementFor(
       auction({ totalDeposits: amount('3', 6), funding: amount('2') }),
-      amount('0.000005', 6),
+      amount('0.000004', 6),
       FULFILLMENT_END
     );
-    expect(s?.filledBid.formatUnits()).toBe('0.000002');
-    expect(s?.refund.formatUnits()).toBe('0.000003');
+    expect(s && plain(s.filledBid)).toBe('0.000001');
+    expect(s && plain(s.refund)).toBe('0.000003');
+  });
+
+  it('refunds a large deposit by an 18-decimal share', () => {
+    const s = settlementFor(
+      auction({ totalDeposits: amount('9000000'), funding: amount('6000000') }),
+      amount('3000000'),
+      FULFILLMENT_END
+    );
+    expect(s && plain(s.refund)).toBe('2000000.000000000001');
+  });
+
+  it("doesn't show more fill than the contract pays", () => {
+    const s = settlementFor(
+      auction({
+        totalDeposits: amount('28501', 6),
+        funding: amount('8208'),
+        filledBids: amount('4104', 6),
+      }),
+      amount('495', 6),
+      FULFILLMENT_END
+    );
+    // the contract pays 142.554998…
+    expect(s && fmt(s.fill)).toBe('142.55');
   });
 
   it('refunds everything after a cancellation', () => {
@@ -147,8 +170,8 @@ describe('settlementFor', () => {
       amount('10'),
       DEPOSIT_START
     );
-    expect(s?.refund.formatUnits()).toBe('10.0');
-    expect(s?.fill.isZero()).toBe(true);
+    expect(s && plain(s.refund)).toBe('10');
+    expect(s && plain(s.fill)).toBe('0');
   });
 
   it('has no answer before settlement', () => {
@@ -157,6 +180,23 @@ describe('settlementFor', () => {
 });
 
 describe('formatting', () => {
+  it('fills an input box with every digit and no trailing zeros', () => {
+    expect(plain(amount('4950'))).toBe('4950');
+    expect(plain(amount('100.10'))).toBe('100.1');
+    expect(plain(amount('123456789.123456789123456789'))).toBe(
+      '123456789.123456789123456789'
+    );
+  });
+
+  it.each([
+    ['0.00001', '<0.0001'],
+    ['0.05', '0.0500'],
+    ['1.005', '1.00'],
+    ['12.5', '12.50'],
+  ])('shows a price of %s as %s', (text, shown) => {
+    expect(fmtPrice(amount(text))).toBe(shown);
+  });
+
   it('never shows a small positive amount as zero', () => {
     expect(fmtAmount(amount('0.001'))).toBe('<0.01');
     expect(fmtAmount(amount('0'))).toBe('0');

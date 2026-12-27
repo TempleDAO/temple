@@ -7,7 +7,9 @@ import {
   IFixedPriceAuction__factory,
   TempleGoldStaking__factory,
 } from 'types/typechain';
+import { plain } from './derive';
 import { createLiveSource } from './liveSource';
+import type { RawAuction, RawPosition } from './indexer';
 import { OWNER, SAFE, ScriptedChain, TX_HASH } from './testChain';
 import type { Auction } from './types';
 
@@ -33,12 +35,12 @@ let steps: string[];
 let notified: string[];
 let ensureAllowance: (signer: Signer) => Promise<void>;
 
-const source = () => {
+const source = (subgraphUrl = '', wishTokens = app.granary.wishTokens) => {
   const papi = new ProviderApiImpl(app);
   papi.providers.put(app.granary.chainId, chain);
   return createLiveSource({
     papi,
-    config: { ...app.granary, subgraphUrl: '' },
+    config: { ...app.granary, subgraphUrl, wishTokens },
     tokens: [],
     staking: {
       ...app.contracts.templeGoldStaking,
@@ -212,5 +214,170 @@ describe('an ordinary wallet', () => {
     ensureAllowance = async () => controller.abort();
     await expect(deposit(OWNER, controller.signal)).rejects.toThrow(/abort/i);
     expect(chain.sent).toEqual([]);
+  });
+});
+
+describe('amounts from the indexer', () => {
+  const [bid, fill] = app.granary.wishTokens;
+  const NOW = 1_000_000;
+  const rawToken = (t: typeof bid) => ({
+    id: t.address as string,
+    symbol: t.symbol,
+    decimals: t.decimals,
+  });
+  const rawAuction = (over: Partial<RawAuction> = {}) =>
+    ({
+      id: '1',
+      fixedPriceAuction: { id: AUCTION },
+      number: 1,
+      bidToken: rawToken(bid),
+      auctionToken: rawToken(fill),
+      fixedPrice: '1500000000000000001',
+      minDeposit: '10',
+      fulfillmentEnd: String(NOW - 10),
+      outcome: 'None',
+      settlementEmitted: false,
+      settledAt: '0',
+      complianceDisabled: true,
+      totalDeposits: '3000000000000000000',
+      funding: '1000000000000000000',
+      filledBids: '0',
+      userRefund: '0',
+      ...over,
+    }) as RawAuction;
+  const rawPosition = (
+    over: Partial<RawPosition> = {},
+    a: Partial<RawAuction> = {}
+  ) => ({
+    id: 'p',
+    totalBidAmount: '2',
+    excludedAmount: '0',
+    hasClaimed: false,
+    claimedAmount: '0',
+    claimedRefundAmount: '0',
+    user: { id: OWNER },
+    auctionInstance: rawAuction(a),
+    ...over,
+  });
+
+  // answers each indexer query by its name
+  const indexed = (
+    rows: Record<string, unknown[]>,
+    wishTokens = app.granary.wishTokens
+  ) => {
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      const { query } = JSON.parse(init.body as string);
+      const label = /query (\w+)/.exec(query)?.[1] ?? '';
+      return Response.json({
+        data:
+          label === 'Meta'
+            ? {
+                _meta: {
+                  block: { number: 1, timestamp: NOW },
+                  hasIndexingErrors: false,
+                },
+              }
+            : { rows: rows[label] ?? [] },
+      });
+    });
+    return source('http://indexer.invalid', wishTokens);
+  };
+  const rawWish = {
+    id: 'w',
+    account: OWNER,
+    fromToken: bid.address,
+    toToken: fill.address,
+    fromAmount: '10000000000000000000',
+    expiresAt: String(NOW + 1000),
+    setAt: '1',
+  };
+  // what counts of a wish for 10, given the wisher's positions
+  const counted = async (...positions: RawPosition[]) => {
+    const [wish] = await indexed({
+      MyWishes: [rawWish],
+      MyPositions: positions,
+    }).getWishes(OWNER);
+    return wish.counted && plain(wish.counted);
+  };
+
+  it('reads base units at their token decimals', async () => {
+    const [a] = await indexed({
+      GranaryAuctions: [rawAuction()],
+    }).getAuctions();
+    expect(plain(a.price)).toBe('1.500000000000000001');
+    expect(plain(a.minDeposit)).toBe('0.00000000000000001');
+    expect(plain(a.totalDeposits)).toBe('3');
+  });
+
+  it('keeps a 6-decimal bid token apart from its 18-decimal fill', async () => {
+    const usdc = { ...bid, decimals: 6 };
+    const a = rawAuction({
+      bidToken: rawToken(usdc),
+      fixedPrice: '1000000000000000000',
+      totalDeposits: '3000000',
+    });
+    const live = indexed(
+      {
+        GranaryAuctions: [a],
+        MyWishes: [{ ...rawWish, fromAmount: '10000000' }],
+        MyPositions: [rawPosition({}, a)],
+      },
+      [usdc, fill]
+    );
+    const [shown] = await live.getAuctions();
+    expect(plain(shown.totalDeposits)).toBe('3');
+    expect(plain(shown.funding)).toBe('1');
+    const [wish] = await live.getWishes(OWNER);
+    expect(wish.counted && plain(wish.counted)).toBe('9.333333');
+  });
+
+  it.each([
+    ['12.5', '12.5'],
+    ['1.5E-7', '0.00000015'],
+    ['1.5e+3', '1500'],
+    ['0.1234567890123456789', '0.123456789012345678'],
+  ])('reads a position of %s as %s', async (text, shown) => {
+    const [p] = await indexed({
+      MyPositions: [rawPosition({ totalBidAmount: text })],
+    }).getPositions(OWNER);
+    expect(plain(p.deposit)).toBe(shown);
+  });
+
+  it('counts a whole wish that nothing has filled', async () => {
+    expect(await counted()).toBe('10');
+  });
+
+  it('takes off what a claimed deposit bought', async () => {
+    expect(
+      await counted(
+        rawPosition({ hasClaimed: true, claimedRefundAmount: '0.5' })
+      )
+    ).toBe('8.5');
+  });
+
+  it("takes off a settled auction's filled share", async () => {
+    // 2 of 3 deposited; the refund's third of a unit is rounded
+    expect(
+      await counted(
+        rawPosition(
+          {},
+          {
+            settlementEmitted: true,
+            settledAt: '5',
+            userRefund: '1000000000000000000',
+          }
+        )
+      )
+    ).toBe('8.666666666666666667');
+  });
+
+  it("works out an unsettled auction's filled share from its funding", async () => {
+    expect(
+      await counted(rawPosition({}, { fixedPrice: '1000000000000000000' }))
+    ).toBe('9.333333333333333334');
+    // funded in full, and then some
+    expect(
+      await counted(rawPosition({}, { funding: '9000000000000000000' }))
+    ).toBe('8');
   });
 });
