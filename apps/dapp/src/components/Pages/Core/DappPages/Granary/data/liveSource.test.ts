@@ -325,6 +325,7 @@ describe('amounts from the indexer', () => {
       [usdc, fill]
     );
     const [shown] = await live.getAuctions();
+    expect(shown.bidDecimals).toBe(6);
     expect(plain(shown.totalDeposits)).toBe('3');
     expect(plain(shown.funding)).toBe('1');
     const [wish] = await live.getWishes(OWNER);
@@ -356,7 +357,7 @@ describe('amounts from the indexer', () => {
   });
 
   it("takes off a settled auction's filled share", async () => {
-    // 2 of 3 deposited; the refund's third of a unit is rounded
+    // 2 of 3 deposited; the refund rounds down, as the contract does
     expect(
       await counted(
         rawPosition(
@@ -368,13 +369,13 @@ describe('amounts from the indexer', () => {
           }
         )
       )
-    ).toBe('8.666666666666666667');
+    ).toBe('8.666666666666666666');
   });
 
   it("works out an unsettled auction's filled share from its funding", async () => {
     expect(
       await counted(rawPosition({}, { fixedPrice: '1000000000000000000' }))
-    ).toBe('9.333333333333333334');
+    ).toBe('9.333333333333333333');
     // funded in full, and then some
     expect(
       await counted(rawPosition({}, { funding: '9000000000000000000' }))

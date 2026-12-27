@@ -309,8 +309,8 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
     if (none) setDone('');
   }, [none]);
   const clean = text.replace(/,/g, '').trim();
-  // the bid token's decimals: more decimal places can't be sent
-  const decimals = a.minDeposit.getDecimals();
+  // more decimal places than the bid token's can't be sent
+  const decimals = a.bidDecimals;
   const typed = parseTyped(text, decimals) ?? ZERO;
   const valid = parseTyped(text, decimals) !== null;
   const over = !!account && typed.gt(balance);

@@ -1,3 +1,4 @@
+import { BigRational } from '@mountainpath9/big-rational';
 import {
   BigNumber,
   Contract,
@@ -27,12 +28,11 @@ import {
 } from 'types/typechain';
 import { getSafeThreshold, sleep, waitForSafeExecution } from './safeTx';
 import { estimateAndMine, isRevert } from 'utils/ethers';
-import { DecimalBigNumber, minDBN } from 'utils/DecimalBigNumber';
 import {
   fromUnits,
   isPositive,
   pairIdOf,
-  roundTo,
+  roundDown,
   whole,
   ZERO,
 } from './derive';
@@ -104,20 +104,14 @@ const INDEX_TIMEOUT_MS = 90_000;
 export const isDeployed = (c?: { address?: string }) =>
   !!c?.address && c.address !== constants.AddressZero;
 
-// The indexer's whole-token decimal strings ("12.5"; also "1.5E-7"), exactly.
+// The indexer's whole-token decimal strings ("12.5"; also "1.5E-7").
 const fromDecimal = (text: string, decimals: number) => {
   const [mantissa, exp = '0'] = text.trim().toLowerCase().split('e');
-  const neg = mantissa.startsWith('-');
-  const [int, frac = ''] = mantissa.replace(/^[-+]/, '').split('.');
-  const digits = `${int}${frac}`;
-  const point = int.length + Number(exp);
-  const padded =
-    point <= 0
-      ? `0.${'0'.repeat(-point)}${digits}`
-      : point >= digits.length
-        ? digits + '0'.repeat(point - digits.length)
-        : `${digits.slice(0, point)}.${digits.slice(point)}`;
-  return DecimalBigNumber.parseUnits(`${neg ? '-' : ''}${padded}`, decimals);
+  const scale = BigRational.TEN.pow(BigInt(exp));
+  return roundDown(
+    BigRational.fromDecimalString(mantissa).mul(scale),
+    decimals
+  );
 };
 const toDate = (secs: BigNumber | number | string) =>
   new Date(Number(secs) * 1000);
@@ -244,7 +238,7 @@ const demandByPair = (
         : Number(a.fulfillmentEnd);
       if (settleTime <= R) continue;
       const deposit = fromDecimal(p.totalBidAmount, from.decimals);
-      if (deposit.isZero()) continue;
+      if (!isPositive(deposit)) continue;
       if (p.hasClaimed)
         filled = filled.add(
           deposit.sub(fromDecimal(p.claimedRefundAmount, from.decimals))
@@ -256,10 +250,10 @@ const demandByPair = (
         // share out from the funding, as the auction screens do.
         let refund: Amount;
         if (a.settlementEmitted)
-          refund = roundTo(
+          refund = roundDown(
             deposit
-              .mul(fromUnits(a.userRefund, 0))
-              .div(fromUnits(a.totalDeposits, 0), from.decimals),
+              .mul(fromUnits(a.userRefund, from.decimals))
+              .div(fromUnits(a.totalDeposits, from.decimals)),
             from.decimals
           );
         else {
@@ -268,19 +262,22 @@ const demandByPair = (
           const required = fromUnits(a.totalDeposits, from.decimals).mul(
             fromUnits(a.fixedPrice, 18)
           );
-          const share = required.isZero()
-            ? ZERO
-            : minDBN(
-                whole(1),
-                fromUnits(a.funding, fill.decimals).div(required, 18)
-              );
-          refund = deposit.sub(roundTo(deposit.mul(share), from.decimals));
+          const share = isPositive(required)
+            ? BigRational.min(
+                BigRational.ONE,
+                fromUnits(a.funding, fill.decimals).div(required)
+              )
+            : ZERO;
+          refund = roundDown(
+            deposit.mul(BigRational.ONE.sub(share)),
+            from.decimals
+          );
         }
         filled = filled.add(deposit.sub(refund));
       }
     }
     const left = wished.sub(filled);
-    out.set(key, (out.get(key) ?? ZERO).add(left.gt(ZERO) ? left : ZERO));
+    out.set(key, (out.get(key) ?? ZERO).add(BigRational.max(left, ZERO)));
   }
   return out;
 };
@@ -393,6 +390,7 @@ export const createLiveSource = ({
       id: r.fixedPriceAuction.id,
       bidToken: bid.symbol,
       fillToken: fill.symbol,
+      bidDecimals: bid.decimals,
       number: r.number,
       // fill tokens per whole bid token, scaled by 1e18
       price: fromUnits(r.fixedPrice, 18),
@@ -826,7 +824,7 @@ export const createLiveSource = ({
         ...empty,
         totalStaked,
         circulatingTgld: fromUnits(circulating, 18),
-        weeklyRewards: roundTo(perSecond.mul(whole(7 * 86_400)), 18),
+        weeklyRewards: perSecond.mul(whole(7 * 86_400)),
         cooldownDays: Number(cooldown) / 86_400,
         paused,
       };
@@ -849,9 +847,9 @@ export const createLiveSource = ({
         staked: mine,
         available: fromUnits(available, 18),
         rewards: fromUnits(earned, 18),
-        dailyReward: totalStaked.isZero()
-          ? ZERO
-          : perSecond.mul(whole(86_400)).mul(mine).div(totalStaked, 18),
+        dailyReward: isPositive(totalStaked)
+          ? perSecond.mul(whole(86_400)).mul(mine).div(totalStaked)
+          : ZERO,
         unstakeAt: unstakeAt.isZero() ? undefined : toDate(unstakeAt),
         delegate: delegatee === constants.AddressZero ? undefined : delegatee,
       };

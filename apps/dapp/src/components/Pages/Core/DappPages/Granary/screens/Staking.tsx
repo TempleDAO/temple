@@ -84,7 +84,7 @@ export const StakingCard = () => {
   // a percentage, for display only
   const share =
     s && isPositive(s.totalStaked)
-      ? toNumber(s.staked.div(s.totalStaked, 6)) * 100
+      ? toNumber(s.staked.div(s.totalStaked)) * 100
       : 0;
   return (
     <Card>

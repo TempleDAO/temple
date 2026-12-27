@@ -26,6 +26,7 @@ const auction = (over: Partial<Auction> = {}): Auction => ({
   id: '0x0000000000000000000000000000000000000001',
   bidToken: 'TEMPLE',
   fillToken: 'USDS',
+  bidDecimals: 18,
   number: 1,
   price: amount('2'),
   depositStart: DEPOSIT_START,
@@ -131,33 +132,38 @@ describe('settlementFor', () => {
     expect(s && plain(s.refund)).toBe('7.5');
   });
 
-  it('rounds the filled part to the token and refunds the rest', () => {
+  it('rounds the refund down to the token and fills the rest', () => {
     const s = settlementFor(
-      auction({ totalDeposits: amount('3', 6), funding: amount('2') }),
+      auction({
+        bidDecimals: 6,
+        totalDeposits: amount('3'),
+        funding: amount('2'),
+      }),
       amount('0.000004', 6),
       FULFILLMENT_END
     );
-    expect(s && plain(s.filledBid)).toBe('0.000001');
-    expect(s && plain(s.refund)).toBe('0.000003');
+    expect(s && plain(s.filledBid)).toBe('0.000002');
+    expect(s && plain(s.refund)).toBe('0.000002');
   });
 
-  it('refunds a large deposit by an 18-decimal share', () => {
+  it('refunds a large deposit to the last unit', () => {
     const s = settlementFor(
       auction({ totalDeposits: amount('9000000'), funding: amount('6000000') }),
       amount('3000000'),
       FULFILLMENT_END
     );
-    expect(s && plain(s.refund)).toBe('2000000.000000000001');
+    expect(s && plain(s.refund)).toBe('2000000');
   });
 
   it("doesn't show more fill than the contract pays", () => {
     const s = settlementFor(
       auction({
-        totalDeposits: amount('28501', 6),
+        bidDecimals: 6,
+        totalDeposits: amount('28501'),
         funding: amount('8208'),
-        filledBids: amount('4104', 6),
+        filledBids: amount('4104'),
       }),
-      amount('495', 6),
+      amount('495'),
       FULFILLMENT_END
     );
     // the contract pays 142.554998…
