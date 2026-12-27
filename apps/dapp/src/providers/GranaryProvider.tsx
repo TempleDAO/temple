@@ -154,7 +154,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     ensureAllowanceWithSigner,
   } = useWallet();
   const { papi } = useApiManager();
-  const { openNotification } = useNotification();
+  const { openNotification, closeNotification } = useNotification();
 
   // The source asks for the wallet when it sends; keep the latest callbacks.
   const config = getAppConfig();
@@ -174,6 +174,15 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
       },
       ensureAllowance: (symbol, token, spender, amount, signer) =>
         ensureAllowanceWithSigner(symbol, token, spender, amount, true, signer),
+      showSafePrompt: () => {
+        const hash = `safe-prompt-${crypto.randomUUID()}`;
+        openNotification({
+          title: 'Confirm in your Safe and keep its tab open.',
+          hash,
+          persistent: true,
+        });
+        return () => closeNotification(hash);
+      },
       onSafeWait: (safeTxOrTxHash) =>
         openNotification({
           title: 'Sent to your Safe. Waiting for it to execute.',

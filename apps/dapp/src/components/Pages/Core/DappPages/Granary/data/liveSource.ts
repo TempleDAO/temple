@@ -80,6 +80,8 @@ export type GranaryWallet = {
     amount: BigNumber,
     signer: Signer
   ) => Promise<void>;
+  // asks the user to confirm in their Safe; the result closes the message
+  showSafePrompt: () => () => void;
   // a write is waiting for the account's Safe to execute it
   onSafeWait: (safeTxOrTxHash: string) => void;
 };
@@ -95,6 +97,10 @@ export type LiveSourceDeps = {
 };
 
 type TokenMeta = { address: string; symbol: Token; decimals: number };
+
+// WalletConnect's own errors, not the Safe's answer: the Safe can still hold the
+// prompt or proposal, so the message about it stays
+const LOST_CONTACT = /request expired|failed to publish|user disconnected/i;
 
 // How long one _meta read pins every read that follows it.
 const META_TTL_MS = 5_000;
@@ -491,11 +497,18 @@ export const createLiveSource = ({
         // becomes safeTxGas, and a Safe then mines a failed call as a success.
         await signer.estimateGas(tx);
         signal?.throwIfAborted();
-        const safeTxOrTxHash = await signer.sendUncheckedTransaction({
-          ...tx,
-          from: account,
-          gasLimit: 0,
-        });
+        const closePrompt = wallet.showSafePrompt();
+        const safeTxOrTxHash = await signer
+          .sendUncheckedTransaction({ ...tx, from: account, gasLimit: 0 })
+          .catch((err) => {
+            if (LOST_CONTACT.test(err?.message))
+              throw new Error(
+                'Lost contact with your Safe. The transaction may still be there: check before you try again.'
+              );
+            closePrompt();
+            throw err;
+          });
+        closePrompt();
         if (onSafeWait) onSafeWait();
         else wallet.onSafeWait(safeTxOrTxHash);
         receipt = await waitForSafeExecution(

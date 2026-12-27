@@ -21,15 +21,15 @@ const NotificationManager = () => {
     // This is responsible for running the closing animation before
     // the notification is removed from the manager
     const timerForAnimation = setTimeout(function () {
-      const listFalse = new Array(notifications.length).fill(false);
-      setAreOpen(listFalse);
+      setAreOpen(notifications.map((n) => !!n.persistent));
     }, AUTOHIDE_TIMER - 400);
 
-    // This closes all notifications after AUTOHIDE_TIMER seconds,
-    // removing them from the manager
+    // After AUTOHIDE_TIMER, this removes every notification except the
+    // persistent ones
     const timerForExpiration = setTimeout(function () {
       for (let i = 0; i < notifications.length; i++) {
-        closeNotification(notifications[i].hash);
+        if (!notifications[i].persistent)
+          closeNotification(notifications[i].hash);
       }
     }, AUTOHIDE_TIMER);
 
@@ -37,7 +37,7 @@ const NotificationManager = () => {
       clearTimeout(timerForExpiration);
       clearTimeout(timerForAnimation);
     };
-  }, [notifications]);
+  }, [closeNotification, notifications]);
 
   return (
     <Notifications>
