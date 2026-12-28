@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import millify from 'millify';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import { getQueryKey } from 'utils/react-query-helpers';
 import {
   DashboardData,
@@ -23,6 +23,8 @@ import {
   TrvDataResp,
 } from 'utils/subgraph';
 import { aprToApy } from 'utils/helpers';
+
+const { subgraphs } = getAppConfig();
 
 export enum TokenSymbols {
   DAI = 'DAI',
@@ -105,10 +107,10 @@ export default function useDashboardV2Metrics(dashboardData: DashboardData) {
 
     try {
       const allMetricsPromises = [
-        subgraphQuery(env.subgraph.templeV2, queryStrategyData()),
+        subgraphQuery(subgraphs.templeV2, queryStrategyData()),
 
         // includes the external balances so has to come from the second subgraph
-        subgraphQuery(env.subgraph.templeV2Balances, queryStrategyBalances()),
+        subgraphQuery(subgraphs.templeV2Balances, queryStrategyBalances()),
       ];
 
       const [responses, responseExternalBalances] =
@@ -193,10 +195,10 @@ export default function useDashboardV2Metrics(dashboardData: DashboardData) {
 
       try {
         const allMetricsPromises = [
-          subgraphQuery(env.subgraph.templeV2, queryTrvData()),
+          subgraphQuery(subgraphs.templeV2, queryTrvData()),
 
           // includes the external balances so has to come from the second subgraph
-          subgraphQuery(env.subgraph.templeV2Balances, queryTrvBalances()),
+          subgraphQuery(subgraphs.templeV2Balances, queryTrvBalances()),
 
           getBenchmarkRate(),
           getTempleCirculatingSupply(),
@@ -241,7 +243,7 @@ export default function useDashboardV2Metrics(dashboardData: DashboardData) {
 
   const getBenchmarkRate = async () => {
     const debtTokensResponse = await subgraphQuery(
-      env.subgraph.templeV2,
+      subgraphs.templeV2,
       queryBenchmarkRate()
     );
 
@@ -254,7 +256,7 @@ export default function useDashboardV2Metrics(dashboardData: DashboardData) {
 
   const getTempleCirculatingSupply = async (): Promise<string> => {
     const response = await subgraphQuery(
-      env.subgraph.protocolMetrics,
+      subgraphs.protocolMetrics,
       queryTempleCirculatingSupply()
     );
     return response.metrics[0].templeCirculatingSupply;
@@ -262,7 +264,7 @@ export default function useDashboardV2Metrics(dashboardData: DashboardData) {
 
   const getTempleSpotPrice = async () => {
     const response = await subgraphQuery(
-      env.subgraph.protocolMetrics,
+      subgraphs.protocolMetrics,
       queryProtocolData()
     );
     return response.metrics[0].templePrice;

@@ -8,7 +8,7 @@ import walletIcon from 'assets/icons/account_balance_wallet.svg?react';
 import LinkIcon from 'assets/icons/link.svg?react';
 import DisconnectIcon from 'assets/icons/disconnect.svg?react';
 
-import { MAINNET_CHAIN, SEPOLIA_CHAIN } from 'utils/envChainMapping';
+import { getChainExplorerURL } from 'utils/envChainMapping';
 
 import Loader from 'components/Loader/Loader';
 import { useState } from 'react';
@@ -30,17 +30,6 @@ export const WalletNav = (props: WalletNavProps) => {
   const [{ connectedChain }] = useSetChain();
 
   const currentChainId = parseInt(connectedChain?.id || '', 16);
-  const getChainExplorerURL = (ensOrAddress: string, chainId?: number) => {
-    switch (chainId) {
-      case MAINNET_CHAIN.id:
-        return `https://etherscan.io/address/${ensOrAddress}`;
-      case SEPOLIA_CHAIN.id:
-        return `https://sepolia.etherscan.io/address/${ensOrAddress}`;
-      default:
-        return '#';
-    }
-  };
-
   const explorerUrl = getChainExplorerURL(walletAddress || '', currentChainId);
 
   const connectWallet = async () => {

@@ -7,7 +7,9 @@ import { useNotification } from 'providers/NotificationProvider';
 
 import crossImage from 'assets/images/cross.svg';
 import openInNewTabImage from 'assets/images/open-in-new.svg';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
+
+const { explorer } = getAppConfig().defaultChain;
 
 export type NotificationProps = {
   // Transaction hash, or any other unique key for one without a transaction
@@ -44,7 +46,7 @@ const Notification = ({ hash, title, isOpen, isError }: NotificationProps) => {
       <h5 title={title}>{title}</h5>
       {!isError && utils.isHexString(hash, 32) && (
         <a
-          href={`${env.etherscan}/tx/${hash}`}
+          href={explorer.transactionUrl(hash)}
           target={'_blank'}
           rel="noreferrer"
         >

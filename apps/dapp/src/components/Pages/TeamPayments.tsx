@@ -15,8 +15,10 @@ import Image from 'components/Image/Image';
 import { Button } from 'components/Button/Button';
 import { InputSelect } from 'components/InputSelect/InputSelect';
 import eyeImage from 'assets/images/no-pupil-eye.png';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
+
+const { teamPayments } = getAppConfig();
 
 type ReducerState = {
   collectingFixed: boolean;
@@ -62,7 +64,6 @@ const TeamPayments = () => {
     transform: getPupilTransform(imageRef, cursorCoords),
   };
 
-  const teamPayments = env.contracts.teamPayments;
   let dropdownOptions: { value: number; label: string }[] = [];
   if (teamPayments) {
     dropdownOptions = teamPayments
@@ -142,7 +143,7 @@ function useTempleTeamPayments(): TeamPaymentsState {
   const [state, dispatch] = useReducer(reducer, { ...reducerInitialState });
 
   const [selectedEpoch, setSelectedEpoch] = useState<number>(
-    env.contracts.teamPayments ? env.contracts.teamPayments.length - 1 : 0
+    teamPayments ? teamPayments.length - 1 : 0
   );
 
   const [claimableFixed, setClaimableFixed] = useState(0);
@@ -182,15 +183,19 @@ function useTempleTeamPayments(): TeamPaymentsState {
   }
 
   useEffect(() => {
+    // set once the epoch or wallet changes: a late answer must not be shown
+    let stale = false;
+
     const getAllocationAndClaimableAmounts = async () => {
-      if (wallet && signer && selectedEpoch && env.contracts.teamPayments) {
+      if (wallet && signer && teamPayments) {
         // Retrieve fixed allocation & claimable amounts
         const fixedTeamPayments = new TempleTeamPayments__factory(
           signer
-        ).attach(env.contracts.teamPayments[selectedEpoch].address);
+        ).attach(teamPayments[selectedEpoch].address);
 
         const fixedAllocation = await fixedTeamPayments.allocation(wallet);
         const fixedClaimedAmount = await fixedTeamPayments.claimed(wallet);
+        if (stale) return;
         const convertedFixedAlloc = fromAtto(fixedAllocation);
         setRemainingAllocationFixed(
           fromAtto(fixedAllocation.sub(fixedClaimedAmount))
@@ -201,17 +206,24 @@ function useTempleTeamPayments(): TeamPaymentsState {
         if (convertedFixedAlloc > 0) {
           const fixedClaimable =
             await fixedTeamPayments.calculateClaimable(wallet);
+          if (stale) return;
           const convertedFixedClaimable = fromAtto(fixedClaimable);
 
           if (convertedFixedClaimable > 0) dispatch({ type: 'default-fixed' });
           setClaimableFixed(convertedFixedClaimable);
-        } else {
-          setClaimableFixed(0);
         }
       }
     };
 
+    // clear the last epoch's or wallet's amounts while these load
+    setAllocationFixed(0);
+    setRemainingAllocationFixed(0);
+    setClaimableFixed(0);
     getAllocationAndClaimableAmounts();
+
+    return () => {
+      stale = true;
+    };
   }, [wallet, signer, claimed, selectedEpoch]);
 
   async function onCollectTeamFixedPayment() {

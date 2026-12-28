@@ -6,9 +6,11 @@ import { fromAtto } from 'utils/bigNumber';
 
 import { Nullable } from 'types/util';
 
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
+import { TokenConfig } from 'constants/config/types';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
-import { Tokens, Token } from 'constants/env/types';
+
+const { tokens } = getAppConfig();
 
 export const formatTemple = (templeValue: Nullable<number | BigNumber>) => {
   if (!templeValue) {
@@ -41,8 +43,8 @@ export const formatBigNumber = (number: BigNumber, decimals?: number) => {
   return formatUnits(number, decimals ?? 18);
 };
 
-export const getTokenInfo = (symbol: TICKER_SYMBOL): Token => {
-  const tokenInFormat = symbol.toLowerCase().replace('$', '') as keyof Tokens;
-  const tokenInfo = env.tokens[tokenInFormat];
-  return tokenInfo;
+export const getTokenInfo = (symbol: TICKER_SYMBOL): TokenConfig => {
+  const token = Object.values(tokens).find((t) => t.symbol === symbol);
+  if (!token) throw new Error(`No token configured for ${symbol}`);
+  return token;
 };

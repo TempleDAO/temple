@@ -1,7 +1,9 @@
-import env from 'constants/env';
 import { z } from 'zod';
 import { backOff } from 'exponential-backoff';
 import { QueryClient } from '@tanstack/react-query';
+
+const ENABLE_SUBGRAPH_LOGS =
+  import.meta.env.VITE_ENABLE_SUBGRAPH_LOGS === 'true';
 
 /** A typed query to subgraph  */
 interface SubGraphQuery<T> {
@@ -579,7 +581,7 @@ async function _rawSubgraphQuery(
   label: string,
   query: string
 ): Promise<unknown> {
-  if (env.enableSubgraphLogs) {
+  if (ENABLE_SUBGRAPH_LOGS) {
     console.log('subgraph-request', label, query);
   }
   const response = await fetch(url, {
@@ -602,7 +604,7 @@ async function _rawSubgraphQuery(
 
   const rawResults = await response.json();
 
-  if (env.enableSubgraphLogs) {
+  if (ENABLE_SUBGRAPH_LOGS) {
     console.log('subgraph-response', label, rawResults);
   }
   if (rawResults.errors && rawResults.errors.length > 0) {

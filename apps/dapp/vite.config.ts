@@ -1,28 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import legacy from '@vitejs/plugin-legacy';
 import svgr from 'vite-plugin-svgr';
 import path from 'path';
-import { dependencies } from './package.json';
-
-const VENDOR_CHUNKS = new Set([
-  'react',
-  'react-router-dom',
-  'react-dom',
-  'styled-components',
-  'polished',
-]);
-
-const renderChunks = (deps: Record<string, string>) => {
-  const chunks: Record<string, string[]> = {};
-  Object.keys(deps).forEach((dep) => {
-    if (VENDOR_CHUNKS.has(dep)) {
-      return;
-    }
-    chunks[dep] = [dep];
-  });
-  return chunks;
-};
 
 const plugins = [
   react({
@@ -31,34 +10,19 @@ const plugins = [
     },
   }),
   svgr(),
-  legacy(),
 ];
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  optimizeDeps: {
-    esbuildOptions: {
-      target: 'es2020',
-    },
-  },
   plugins,
   build: {
-    target: 'es2020',
     rollupOptions: {
-      // fixes flaky vercel build
-      external: ['/.*walletconnect.*/'],
       // https://github.com/TanStack/query/issues/5175
       onwarn(warning, warn) {
         if (warning.code === 'MODULE_LEVEL_DIRECTIVE') {
           return;
         }
         warn(warning);
-      },
-      output: {
-        manualChunks: {
-          vendor: Array.from(VENDOR_CHUNKS),
-          ...renderChunks(dependencies),
-        },
       },
     },
     // https://github.com/vitejs/vite/issues/15378

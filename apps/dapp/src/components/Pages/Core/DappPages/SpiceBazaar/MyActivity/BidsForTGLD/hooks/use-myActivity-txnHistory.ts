@@ -5,7 +5,9 @@ import {
 } from 'utils/subgraph';
 import type { Transaction } from '../DataTables/TransactionsDataTable';
 import { useWallet } from 'providers/WalletProvider';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
+
+const { subgraphs } = getAppConfig();
 
 type UseMyActivityTxnHistoryReturn = {
   data: Transaction[] | null;
@@ -34,7 +36,7 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
       }
 
       const response = await cachedSubgraphQuery(
-        env.subgraph.spiceBazaar.eth, // stable/gold auctions only on eth network
+        subgraphs.spiceBazaar, // stable/gold auctions only on eth network
         userTransactionsDAIGoldAuctions(wallet)
       );
 

@@ -12,7 +12,7 @@ import type {
   ContractConfig,
   GranaryConfig,
   TokenConfig,
-} from 'constants/newenv/types';
+} from 'constants/config/types';
 import {
   ERC20__factory,
   IComplianceCheck__factory,

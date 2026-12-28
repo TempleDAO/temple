@@ -5,35 +5,25 @@ import {
 } from '@cowprotocol/widget-react';
 
 import { CowSwapWidgetParams } from '@cowprotocol/widget-react';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import { useWallet } from 'providers/WalletProvider';
 import styled from 'styled-components';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApiManager } from 'hooks/use-api-manager';
 
-const ENV = import.meta.env;
+const { defaultChain, tradeTokenListUrl } = getAppConfig();
 
 export const TradeWidget = () => {
   const { wallet, switchNetwork, ethersProvider } = useWallet();
 
   const { papi } = useApiManager();
 
-  const getChainId = useCallback(() => {
-    if (ENV.VITE_ENV === 'production') {
-      return 1;
-    } else if (ENV.VITE_ENV === 'preview') {
-      return 11155111;
-    } else {
-      throw new Error('Invalid environment');
-    }
-  }, []);
-
   const params: CowSwapWidgetParams = {
     appCode: 'Temple Dapp',
     width: '100%',
     height: '640px',
-    chainId: getChainId(),
-    tokenLists: [env.tradeTokenListUrl],
+    chainId: defaultChain.id,
+    tokenLists: [tradeTokenListUrl],
     tradeType: TradeType.SWAP,
     sell: {
       asset: 'DAI',
@@ -80,7 +70,7 @@ export const TradeWidget = () => {
 
   useEffect(() => {
     const _switchNetwork = async () => {
-      await switchNetwork(getChainId());
+      await switchNetwork(defaultChain.id);
     };
     if (wallet) {
       _switchNetwork();
@@ -89,11 +79,11 @@ export const TradeWidget = () => {
     } else {
       console.debug('TRADE WIDGET: Using papi provider');
       const provider = papi.getProvider(
-        getChainId()
+        defaultChain.id
       ) as unknown as EthereumProvider;
       setProvider(provider);
     }
-  }, [wallet, papi, ethersProvider, switchNetwork, getChainId]);
+  }, [wallet, papi, ethersProvider, switchNetwork]);
 
   return (
     <>

@@ -1,6 +1,6 @@
 import { BigNumber, Signer, utils } from 'ethers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getTestAppConfig } from 'constants/newenv/test';
+import app from 'constants/config/preview';
 import { ProviderApiImpl } from 'services/ProviderApi';
 import {
   ERC20__factory,
@@ -24,7 +24,6 @@ const STAKE = TempleGoldStaking__factory.createInterface().encodeFunctionData(
 );
 const DEPOSIT = auctionAbi.encodeFunctionData('deposit', [ONE]);
 
-const app = getTestAppConfig();
 const token = app.granary.wishTokens[0];
 const auction = { id: AUCTION, bidToken: token.symbol } as Auction;
 auction.fillToken = app.granary.wishTokens[1].symbol;
