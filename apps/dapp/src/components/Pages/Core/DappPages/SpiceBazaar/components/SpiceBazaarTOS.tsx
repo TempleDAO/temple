@@ -5,7 +5,7 @@ import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
 import { useWallet } from 'providers/WalletProvider';
 import { useApiManager } from 'hooks/use-api-manager';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 import { useConnectWallet } from '@web3-onboard/react';
 import * as breakpoints from 'styles/breakpoints';
 import { backgroundImage, buttonResets } from 'styles/mixins';
@@ -39,7 +39,7 @@ export const SpiceBazaarTOS = ({
     getConnectedSigner,
     switchNetwork,
   } = useWallet();
-  const [{}, connect] = useConnectWallet();
+  const [, connect] = useConnectWallet();
   const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +71,6 @@ export const SpiceBazaarTOS = ({
   // switched wallets mid-wait: the old Safe's wait is over here
   useEffect(() => {
     setSafe((s) => (s && !isConnected(s.wallet) ? undefined : s));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walletAddress]);
   useEffect(() => {
     // set on every mount: StrictMode's test unmount would leave it false
@@ -119,7 +118,7 @@ export const SpiceBazaarTOS = ({
     const timestamp = wallet && getPendingTosTimestamp(wallet);
     if (!wallet || !timestamp) return;
     let live = true;
-    (async () => {
+    void (async () => {
       const threshold = await getSafeThreshold(wallet, safeProvider);
       if (!live || threshold === undefined) return;
       const progress = await checkSafeTosSignature(
@@ -138,7 +137,7 @@ export const SpiceBazaarTOS = ({
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [walletAddress]);
 
   // while the owners sign, look for their finished signature every 10s
@@ -160,7 +159,7 @@ export const SpiceBazaarTOS = ({
         );
     }, 10_000);
     return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [safe?.wallet, safe?.timestamp]);
 
   // A Safe with more than one owner to sign can't answer at once: it returns
@@ -377,8 +376,7 @@ export const SpiceBazaarTOS = ({
       {safe ? (
         <Waiting>
           Waiting for your Safe&apos;s owners to sign the terms
-          {safe.signed > 0 &&
-            ` (${safe.signed} of ${safe.threshold} so far)`}.{' '}
+          {safe.signed > 0 && ` (${safe.signed} of ${safe.threshold} so far)`}.{' '}
           {safe.url ? (
             <a href={safe.url} target="_blank" rel="noopener noreferrer">
               Sign it in the Safe app
@@ -398,7 +396,7 @@ export const SpiceBazaarTOS = ({
       ) : (
         <SignButton
           onClick={() => {
-            connect();
+            void connect();
           }}
         >
           CONNECT WALLET

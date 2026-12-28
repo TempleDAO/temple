@@ -1,8 +1,10 @@
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import * as breakpoints from 'styles/breakpoints';
 import { ScrollBar } from 'components/Pages/Core/DappPages/SpiceBazaar/components/CustomScrollBar';
+
+const { explorer } = getAppConfig().defaultChain;
 
 export type Transaction = {
   id: string;
@@ -89,7 +91,9 @@ export const DataTable: React.FC<TableProps> = ({
                     <a
                       target="_blank"
                       rel="noreferrer"
-                      href={`${env.etherscan}/tx/${transaction.transactionHash}`}
+                      href={explorer.transactionUrl(
+                        transaction.transactionHash
+                      )}
                     >
                       {transaction.transactionLink}
                     </a>

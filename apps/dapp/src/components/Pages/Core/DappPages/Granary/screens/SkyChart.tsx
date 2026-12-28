@@ -28,7 +28,8 @@ const lanes = (auctions: Auction[]) => {
     .sort((a, b) => +a.depositStart - +b.depositStart)
     .forEach((a) => {
       const lane = out.find((l) => endOf(l[l.length - 1]) <= a.depositStart);
-      lane ? lane.push(a) : out.push([a]);
+      if (lane) lane.push(a);
+      else out.push([a]);
     });
   return out;
 };
@@ -57,8 +58,8 @@ export const SkyChart = () => {
     range === '4 months'
       ? monthStart(wall, 3)
       : range === '1 year'
-      ? monthStart(wall, 12)
-      : monthStart(earliest);
+        ? monthStart(wall, 12)
+        : monthStart(earliest);
   const rows = pairs.map((pair) => ({
     pair,
     ls: lanes(

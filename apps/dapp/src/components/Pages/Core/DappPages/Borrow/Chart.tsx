@@ -1,6 +1,10 @@
-import { LabeledTimeIntervals, TIME_INTERVAL } from 'utils/time-intervals';
+import {
+  ChartSupportedTimeInterval,
+  LabeledTimeIntervals,
+  TIME_INTERVAL,
+} from 'utils/time-intervals';
 import type { AxisDomain } from 'recharts/types/util/types';
-import { useEffect, useState } from 'react';
+import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 import styled, { useTheme } from 'styled-components';
 import { format } from 'date-fns';
 import { LineChart } from 'components/Charts';
@@ -12,7 +16,9 @@ import {
 import { formatDailyDataPoints } from 'utils/charts';
 import { queryTlcDailySnapshots, subgraphQuery } from 'utils/subgraph';
 import IntervalToggler from 'components/Charts/IntervalToggler';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
+
+const { subgraphs } = getAppConfig();
 
 type XAxisTickFormatter = (timestamp: number) => string;
 
@@ -51,7 +57,7 @@ export const TlcChart = () => {
   useEffect(() => {
     const fetchMetrics = async () => {
       const response = await subgraphQuery(
-        env.subgraph.templeV2,
+        subgraphs.templeV2,
         queryTlcDailySnapshots()
       );
 
@@ -63,7 +69,7 @@ export const TlcChart = () => {
         }))
       );
     };
-    fetchMetrics();
+    void fetchMetrics();
   }, []);
 
   if (!metrics) return <Loader />;
@@ -84,7 +90,11 @@ export const TlcChart = () => {
       <IntervalPosition>
         <IntervalToggler
           selectedInterval={selectedInterval}
-          setSelectedInterval={setSelectedInterval as any}
+          setSelectedInterval={
+            setSelectedInterval as Dispatch<
+              SetStateAction<ChartSupportedTimeInterval>
+            >
+          }
           intervals={CHART_INTERVALS}
         />
       </IntervalPosition>

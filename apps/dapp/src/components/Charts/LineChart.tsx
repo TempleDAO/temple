@@ -26,9 +26,9 @@ type LineChartProps<T> = {
     color: string;
     stackId: string;
   }[];
-  xTickFormatter: (xValue: any, index: number) => string;
-  yTickFormatter?: (yValue: any, index: number) => string;
-  tooltipLabelFormatter: (value: any) => string;
+  xTickFormatter: (xValue: number, index: number) => string;
+  yTickFormatter?: (yValue: number, index: number) => string;
+  tooltipLabelFormatter: (value: number) => string;
   tooltipValuesFormatter?: (value: number, name: string) => string[];
   legendFormatter?: (value: string) => string;
   yDomain?: AxisDomain;

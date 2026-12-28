@@ -5,8 +5,10 @@ import type { Transaction } from '../DataTables/BidDataTable';
 import { Auction } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForTGLD/hooks/use-myActivity-bidsTGLDHistory';
 import { useApiManager } from 'hooks/use-api-manager';
 import { fromAtto } from 'utils/bigNumber';
-import { getAppConfig } from 'constants/newenv';
-import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/env/getSpiceBazaarEndpoints';
+import { getAppConfig } from 'constants/config';
+import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
+
+const { spiceAuctions } = getAppConfig().spiceBazaar;
 
 export const useMyActivityBidsSpiceHistory = (): {
   data: Transaction[] | null;
@@ -42,14 +44,14 @@ export const useMyActivityBidsSpiceHistory = (): {
       );
 
       const allPositions = responses.flatMap(({ data, label }) =>
-        (data.user?.positions || []).map((p: any) => ({
+        (data.user?.positions || []).map((p) => ({
           ...p,
           _subgraphLabel: label,
         }))
       );
 
       const positions = await Promise.all(
-        allPositions.map(async (p: any) => {
+        allPositions.map(async (p) => {
           const canClaim =
             Number(p.auctionInstance.endTime) * 1000 <= Date.now() &&
             parseFloat(p.totalBidAmount) > 0 &&
@@ -59,7 +61,7 @@ export const useMyActivityBidsSpiceHistory = (): {
 
           const auctionId = p.auctionInstance.id;
           const auctionAddress = auctionId?.split('-')[0]?.toLowerCase();
-          const targetAuction = getAppConfig().spiceBazaar.spiceAuctions.find(
+          const targetAuction = spiceAuctions.find(
             (a) => a.contractConfig.address.toLowerCase() === auctionAddress
           );
 
@@ -107,8 +109,8 @@ export const useMyActivityBidsSpiceHistory = (): {
   }, [wallet, papi]);
 
   useEffect(() => {
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void fetchData();
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [wallet]);
 
   return {

@@ -12,7 +12,7 @@ import { useConnectWallet } from '@web3-onboard/react';
 import { useWallet } from 'providers/WalletProvider';
 import { useNotification } from 'providers/NotificationProvider';
 import { useApiManager } from 'hooks/use-api-manager';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 import type {
   Auction,
   Balances,
@@ -62,10 +62,8 @@ export type GranaryActions = {
     amount: string,
     flow: DepositFlow
   ) => Promise<boolean>;
-  withdrawDeposit: (
-    auction: Auction,
-    amount: string | 'all'
-  ) => Promise<boolean>;
+  // 'all' withdraws the exact deposit
+  withdrawDeposit: (auction: Auction, amount: string) => Promise<boolean>;
   claim: (auction: Auction) => Promise<boolean>;
   withdrawExcluded: (auction: Auction) => Promise<boolean>;
   setWish: (req: SetWishRequest) => Promise<boolean>;
@@ -210,13 +208,13 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
         },
       }),
     // the config is static per build
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     [papi]
   );
   const [, connectWallet] = useConnectWallet();
   const queryClient = useQueryClient();
   const connect = useCallback(() => {
-    connectWallet();
+    void connectWallet();
   }, [connectWallet]);
 
   /* ---------- reads ---------- */

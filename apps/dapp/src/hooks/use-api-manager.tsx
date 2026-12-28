@@ -4,7 +4,7 @@ import { ProviderApi } from 'services/ProviderApi';
 
 import { createProviderApi } from 'services/ProviderApi';
 
-import { AppConfig } from 'constants/newenv/types';
+import { AppConfig } from 'constants/config/types';
 
 interface ApiManager {
   papi: ProviderApi;

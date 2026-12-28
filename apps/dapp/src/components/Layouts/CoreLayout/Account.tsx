@@ -10,6 +10,7 @@ import { useConnectWallet, useSetChain } from '@web3-onboard/react';
 
 import { useMemo } from 'react';
 import { useWallet } from 'providers/WalletProvider';
+import { getChainExplorerURL } from 'utils/envChainMapping';
 
 export const Account = () => {
   const [{ wallet, connecting }, connect, disconnect] = useConnectWallet();
@@ -37,7 +38,7 @@ export const Account = () => {
         role="button"
         label="Disconnect"
         onClick={() => {
-          disconnect(wallet);
+          void disconnect(wallet);
         }}
       />
     );
@@ -78,21 +79,11 @@ export const Account = () => {
       role="button"
       disabled={connecting}
       onClick={() => {
-        wallet ? disconnect(wallet) : connect();
+        if (wallet) void disconnect(wallet);
+        else void connect();
       }}
     />
   );
-};
-
-const getChainExplorerURL = (ensOrAddress: string, chainId?: number) => {
-  switch (chainId) {
-    case 1:
-      return `https://etherscan.io/address/${ensOrAddress}`;
-    case 11155111:
-      return `https://sepolia.etherscan.io/address/${ensOrAddress}`;
-    default:
-      return '#';
-  }
 };
 
 const Spacer = styled.div`

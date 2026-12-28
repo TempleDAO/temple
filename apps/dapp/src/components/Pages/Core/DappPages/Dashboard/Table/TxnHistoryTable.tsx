@@ -13,7 +13,7 @@ import {
 import { DropdownCheckOption, DropdownCheckOptions } from './RowFilterDropdown';
 import { useMediaQuery } from 'react-responsive';
 import { queryMinTablet } from 'styles/breakpoints';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 import linkSvg from 'assets/icons/link.svg?react';
 import { formatNumberWithCommas } from 'utils/formatter';
 import {
@@ -22,6 +22,8 @@ import {
   isTRVDashboard,
   StrategyKey,
 } from '../DashboardConfig';
+
+const { explorer } = getAppConfig().defaultChain;
 
 type Props = {
   dashboardData: DashboardData;
@@ -262,8 +264,8 @@ const TxnHistoryTable = (props: Props) => {
     const amountResponsive = isBiggerThanTablet
       ? tx.amount
       : tx.name === TxType.Borrow
-      ? Number(tx.amount) * -1
-      : tx.amount;
+        ? Number(tx.amount) * -1
+        : tx.amount;
     const amountFmt = formatNumberWithCommas(amountResponsive);
     const datetime = format(
       new Date(Number(tx.timestamp) * 1000),
@@ -301,7 +303,7 @@ const TxnHistoryTable = (props: Props) => {
                 </ColText>
                 <LinkIcon
                   onClick={() =>
-                    window.open(`${env.etherscan}/tx/${tx.hash}`, '_blank')
+                    window.open(explorer.transactionUrl(tx.hash), '_blank')
                   }
                 />
               </FlexContainer>

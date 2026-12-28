@@ -15,7 +15,7 @@ const NotificationManager = () => {
 
   useEffect(() => {
     // Setting all notifications to be open by default
-    const listTrue = new Array(notifications.length).fill(true);
+    const listTrue = notifications.map(() => true);
     setAreOpen(listTrue);
 
     // This is responsible for running the closing animation before
@@ -37,7 +37,7 @@ const NotificationManager = () => {
       clearTimeout(timerForExpiration);
       clearTimeout(timerForAnimation);
     };
-  }, [closeNotification, notifications]);
+  }, [notifications, closeNotification]);
 
   return (
     <Notifications>

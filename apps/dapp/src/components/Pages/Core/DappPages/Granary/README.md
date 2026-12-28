@@ -34,12 +34,12 @@ screens → data/hooks.ts → providers/GranaryProvider.tsx → GranaryDataSourc
 - **Indexer reads** (`data/indexer.ts`): auctions, pairs, positions, wishes and wish demand. They come from the Spice Bazaar subgraph's Granary entities (v0.6.1 on Sepolia), following `docs/granary.md` and `docs/granary-queries.graphql` on `TempleDAO/spice-bazaar-subgraph` (branch `feat/granary-indexer`). Each read is pinned to the block `_meta` reports.
 - **Contract reads**: wallet balances, `claimable(me)`, `TempleGoldStaking` (pool totals without a wallet; stake, rewards, unlock time and delegate with one), and `isFlagged(me)` on each compliance list the auctions use (the docs' design A).
 - **Clocks**: `useNow()` is the indexer's block time; phases and countdowns use it so they agree with the data. `useWallClock()` is the browser's, used only for "updated N min ago", the chart's today line, and wish expiry dates.
-- **Tokens**: only tokens in the app's token config are shown, with the config's symbol (Sepolia's USDS calls itself DAI on-chain). Auctions and wishes in other tokens are left out; add the token to `constants/newenv` to show them.
+- **Tokens**: only tokens in the app's token config are shown, with the config's symbol (Sepolia's USDS calls itself DAI on-chain). Auctions and wishes in other tokens are left out; add the token to `constants/config` to show them.
 - **`data/derive.ts`** holds client-side derivations (phase, funded %, one depositor's settlement) and formatting.
 
 ## Config
 
-`constants/newenv/{test,prod}.ts`, under `granary`:
+`constants/config/{preview,production}.ts`, under `granary`:
 
 - `factory`, `wishingWell`, `complianceCheck`: the deployed contracts. A zero address means not deployed.
 - `wishTokens`: the tokens the wish screen offers. The pairs it accepts are `WISH_PAIRS` in `screens/Wish.tsx`; other pairs show as unsupported.

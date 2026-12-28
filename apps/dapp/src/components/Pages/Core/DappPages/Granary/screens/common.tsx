@@ -131,8 +131,8 @@ export const whenText = (a: Auction, now: Date) => {
   return p === 'Scheduled'
     ? `opens in ${fmtLeft(now, a.depositStart)}`
     : p === 'Deposit'
-    ? `closes in ${fmtLeft(now, a.depositEnd)}`
-    : `ends in ${fmtLeft(now, a.fulfillmentEnd)}`;
+      ? `closes in ${fmtLeft(now, a.depositEnd)}`
+      : `ends in ${fmtLeft(now, a.fulfillmentEnd)}`;
 };
 
 export const stateText = (a: Auction, now: Date) => {
@@ -159,16 +159,16 @@ const OneClaimStrip = ({ a }: { a: Auction }) => {
               a.bidToken
             }.`
           : !isPositive(data.fill)
-          ? `${auctionName(a)} settled, nothing filled. Claim back ${fmt(
-              data.refund
-            )} ${a.bidToken}.`
-          : isPositive(data.refund)
-          ? `${auctionName(a)} settled, ${fillPct(a)}% filled. Claim ${fmt(
-              data.fill
-            )} ${a.fillToken} and ${fmt(data.refund)} ${a.bidToken}.`
-          : `${auctionName(a)} settled, ${fillPct(a)}% filled. Claim ${fmt(
-              data.fill
-            )} ${a.fillToken}.`}
+            ? `${auctionName(a)} settled, nothing filled. Claim back ${fmt(
+                data.refund
+              )} ${a.bidToken}.`
+            : isPositive(data.refund)
+              ? `${auctionName(a)} settled, ${fillPct(a)}% filled. Claim ${fmt(
+                  data.fill
+                )} ${a.fillToken} and ${fmt(data.refund)} ${a.bidToken}.`
+              : `${auctionName(a)} settled, ${fillPct(a)}% filled. Claim ${fmt(
+                  data.fill
+                )} ${a.fillToken}.`}
       </span>
       <Btn onClick={() => navigate(paths.auction(a))}>Claim</Btn>
     </ClaimStrip>

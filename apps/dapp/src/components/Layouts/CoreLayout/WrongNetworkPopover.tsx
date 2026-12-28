@@ -111,8 +111,8 @@ export const WrongNetworkPopover = () => {
               await setChain({
                 chainId: `0x${defaultChainForEnv.id.toString(16)}`,
               });
-            } catch (e: any) {
-              setError(e);
+            } catch (e) {
+              setError(e as Error);
             }
           }
         }}
@@ -149,7 +149,7 @@ export const WrongNetworkPopover = () => {
               disabled={loading}
               onClick={onDismiss}
             >
-              {!!currentChain?.name ? (
+              {currentChain?.name ? (
                 <>Continue with {currentChain.name}</>
               ) : (
                 <>Continue</>

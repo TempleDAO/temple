@@ -60,7 +60,7 @@ export interface GranaryDataSource {
   withdrawDeposit(
     account: string,
     auction: Auction,
-    amount: string | 'all'
+    amount: string
   ): Promise<TxReceipt>;
   // FixedPriceAuction.claim()
   claim(account: string, auction: Auction): Promise<TxReceipt>;
@@ -108,7 +108,10 @@ export type GranaryErrorCode =
   | 'UserRejected';
 
 export class GranaryError extends Error {
-  constructor(public code: GranaryErrorCode, message?: string) {
+  constructor(
+    public code: GranaryErrorCode,
+    message?: string
+  ) {
     super(message ?? code);
     this.name = 'GranaryError';
   }

@@ -5,7 +5,7 @@ import {
 } from 'utils/subgraph';
 import type { Transaction } from '../DataTables/TransactionsDataTable';
 import { useWallet } from 'providers/WalletProvider';
-import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/env/getSpiceBazaarEndpoints';
+import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
 
 type UseMyActivityTxnHistoryReturn = {
   data: Transaction[] | null;
@@ -44,7 +44,7 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
       );
 
       const parsedData = allPositions.flatMap((position) =>
-        (position.transactions || []).map((transaction: any) => {
+        (position.transactions || []).map((transaction) => {
           const isBid = 'bidAmount' in transaction;
           const isClaim = 'auctionAmount' in transaction;
 
@@ -67,7 +67,7 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
   }, [wallet]);
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, [wallet, fetchData]);
 
   return {
