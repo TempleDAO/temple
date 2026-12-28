@@ -3,7 +3,7 @@ import { useConfig } from 'wagmi';
 import { useNotification } from 'providers/NotificationProvider';
 import { disconnectAll } from 'utils/wallet/keep-current-wallet';
 
-/** Disconnects every wallet, and tells the user if one stays connected. */
+/** Disconnects every wallet, and tells the user if one fails to. */
 export const useDisconnectWallets = () => {
   const config = useConfig();
   const { openNotification } = useNotification();
@@ -13,7 +13,8 @@ export const useDisconnectWallets = () => {
       await disconnectAll(config);
     } catch {
       openNotification({
-        title: 'Failed to disconnect. Check your connection and try again.',
+        title:
+          'Failed to disconnect fully. Your wallet may still show Temple as connected.',
         hash: `error-${Date.now()}`,
         isError: true,
       });

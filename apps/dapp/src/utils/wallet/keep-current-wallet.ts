@@ -35,7 +35,8 @@ export function keepCurrentWallet(config: Config) {
 /**
  * Disconnects every wallet. A page load connects each one that still allows
  * this site, so any left connected would become the current one on the next.
- * Throws if one fails to disconnect, once it has tried them all.
+ * Throws if one fails to disconnect, once it has tried them all. The dapp
+ * drops that one too, but the wallet may still allow this site.
  */
 export async function disconnectAll(config: Config) {
   // 'reconnecting', or 'connecting' when no wallet was connected before it
@@ -43,15 +44,20 @@ export async function disconnectAll(config: Config) {
 
   let failure: unknown;
   // Not getConnections, which is empty while a page load reconnects.
-  for (const { connector } of config.state.connections.values()) {
-    try {
-      await disconnectOne(config, connector);
-    } catch (error) {
-      // WalletConnect throws when it is offline. The others still disconnect.
-      console.error('Failed to disconnect a wallet:', error);
-      failure ??= error;
-    }
-  }
+  const connections = [...config.state.connections.values()];
+  // Together, so a slow one doesn't hold up the others. A page load meanwhile
+  // would connect them again.
+  await Promise.all(
+    connections.map(async ({ connector }) => {
+      try {
+        await disconnectOne(config, connector);
+      } catch (error) {
+        // WalletConnect throws when it is offline.
+        console.error('Failed to disconnect a wallet:', error);
+        failure ??= error;
+      }
+    })
+  );
   if (failure) throw failure;
 }
 
@@ -82,25 +88,24 @@ function disconnectLate(config: Config) {
 async function disconnectOne(config: Config, connector: Connector) {
   const { emitter } = connector;
   const { change, connect, disconnect } = config._internal.events;
-  // Off first: a wallet may say that it has no accounts as it disconnects, and
-  // wagmi would then make another one current.
+  // Off first: a wallet may still report an account change as it disconnects,
+  // and wagmi would then connect it again or make another one current.
   emitter.off('change', change);
+  emitter.off('connect', connect);
   emitter.off('disconnect', disconnect);
   try {
     await connector.disconnect();
-  } catch (error) {
-    emitter.on('change', change);
-    emitter.on('disconnect', disconnect);
-    throw error;
+  } finally {
+    // As wagmi's does, so the wallet can still connect from its own menu.
+    emitter.on('connect', connect);
+    // Also when it failed: WalletConnect no longer reports account and network
+    // changes by then, so the dapp would go on showing the old ones.
+    config.setState((x) => {
+      const connections = new Map(x.connections);
+      connections.delete(connector.uid);
+      return x.current === connector.uid
+        ? { ...x, connections, current: null, status: 'disconnected' }
+        : { ...x, connections };
+    });
   }
-  // As wagmi's does, so the wallet can still connect from its own menu.
-  emitter.off('connect', connect);
-  emitter.on('connect', connect);
-  config.setState((x) => {
-    const connections = new Map(x.connections);
-    connections.delete(connector.uid);
-    return x.current === connector.uid
-      ? { ...x, connections, current: null, status: 'disconnected' }
-      : { ...x, connections };
-  });
 }
