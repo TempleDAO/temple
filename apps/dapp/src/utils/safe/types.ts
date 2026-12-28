@@ -98,7 +98,8 @@ export type SafeApiError =
   | { kind: 'wrongSafe'; answeredFor: LCAddress };
 
 // The address holds code, but Safe's service did not say whether it is one
-// of its multisigs. Not an answer: never cache it.
+// of its multisigs, and the chain could not rule it out. Not an answer: never
+// cache it.
 export type SafeUnidentifiedContract = {
   kind: 'unidentifiedContract';
   cause: unknown;
