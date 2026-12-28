@@ -60,7 +60,7 @@ export interface GranaryDataSource {
   withdrawDeposit(
     account: string,
     auction: Auction,
-    amount: string | 'all'
+    amount: string
   ): Promise<TxReceipt>;
   // FixedPriceAuction.claim()
   claim(account: string, auction: Auction): Promise<TxReceipt>;

@@ -55,7 +55,7 @@ export const BidHistory = () => {
       epoch,
       `Claimed rewards from epoch ${epoch}`
     );
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: ['spiceRedeemAmount'],
     });
     refetch();

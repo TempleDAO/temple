@@ -118,7 +118,7 @@ export const SpiceBazaarTOS = ({
     const timestamp = wallet && getPendingTosTimestamp(wallet);
     if (!wallet || !timestamp) return;
     let live = true;
-    (async () => {
+    void (async () => {
       const threshold = await getSafeThreshold(wallet, safeProvider);
       if (!live || threshold === undefined) return;
       const progress = await checkSafeTosSignature(
@@ -396,7 +396,7 @@ export const SpiceBazaarTOS = ({
       ) : (
         <SignButton
           onClick={() => {
-            connect();
+            void connect();
           }}
         >
           CONNECT WALLET

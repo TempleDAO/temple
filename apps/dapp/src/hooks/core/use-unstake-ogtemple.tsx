@@ -9,9 +9,7 @@ import { getAppConfig } from 'constants/config';
 
 const { templeStaking } = getAppConfig().contracts;
 
-type Callback = () => void | (() => Promise<void>);
-
-export const useUnstakeOGTemple = (onSuccess?: Callback) => {
+export const useUnstakeOGTemple = (onSuccess?: () => void) => {
   const { wallet, signer, ensureAllowance } = useWallet();
   const { unstake } = useStaking();
 
@@ -40,9 +38,7 @@ export const useUnstakeOGTemple = (onSuccess?: Callback) => {
 
     await unstake(bigAmount);
 
-    if (onSuccess) {
-      await onSuccess();
-    }
+    onSuccess?.();
   };
 
   return useRequestState(unstakeRequest);

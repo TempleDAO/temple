@@ -48,7 +48,7 @@ const DashboardChart = ({ dashboardData, isShutdown }: DashboardChartProps) => {
 
   const selectMetric = (value: string) => {
     if (isV2SnapshotMetric(value)) {
-      setSearchParams({ ...searchParams, [CHART_SELECTOR_QUERY_PARAM]: value });
+      setSearchParams({ [CHART_SELECTOR_QUERY_PARAM]: value });
     }
   };
 

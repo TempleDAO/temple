@@ -38,8 +38,8 @@ export const useClaimPastAuction = () => {
       );
       openNotification({ title: successTitle, hash: receipt.transactionHash });
 
-      queryClient.invalidateQueries({ queryKey: [UNCLAIMED_KEY] });
-      updateBalance();
+      void queryClient.invalidateQueries({ queryKey: [UNCLAIMED_KEY] });
+      void updateBalance();
     } catch (err) {
       console.error('Error while claiming rewards', err);
       openNotification({ title: 'Error claiming rewards', hash: '' });

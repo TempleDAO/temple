@@ -200,7 +200,7 @@ export const BorrowPage = () => {
       setAccountPosition(position);
     };
 
-    getAccountPosition();
+    void getAccountPosition();
 
     try {
       const response = await subgraphQuery(
@@ -226,7 +226,7 @@ export const BorrowPage = () => {
       await getTlcInfo();
       await getPrices();
     };
-    onMount();
+    void onMount();
   }, [getTlcInfo, updateBalance, getPrices]);
 
   // Update token balances
@@ -303,8 +303,8 @@ export const BorrowPage = () => {
         title: `Supplied ${state.supplyValue} TEMPLE`,
         hash: receipt.transactionHash,
       });
-      updateBalance();
-      getTlcInfo();
+      void updateBalance();
+      void getTlcInfo();
       setModal('closed');
     } catch (e) {
       console.log(e);
@@ -342,8 +342,8 @@ export const BorrowPage = () => {
         title: `Withdrew ${state.withdrawValue} TEMPLE`,
         hash: receipt.transactionHash,
       });
-      updateBalance();
-      getTlcInfo();
+      void updateBalance();
+      void getTlcInfo();
       setModal('closed');
     } catch (e) {
       console.log(e);
@@ -383,8 +383,8 @@ export const BorrowPage = () => {
         title: `Borrowed ${state.borrowValue} DAI`,
         hash: receipt.transactionHash,
       });
-      updateBalance();
-      getTlcInfo();
+      void updateBalance();
+      void getTlcInfo();
       setModal('closed');
     } catch (e) {
       console.log(e);
@@ -434,8 +434,8 @@ export const BorrowPage = () => {
         title: `Repaid ${state.repayValue} DAI`,
         hash: receipt.transactionHash,
       });
-      updateBalance();
-      getTlcInfo();
+      void updateBalance();
+      void getTlcInfo();
       setModal('closed');
     } catch (e) {
       console.log(e);
@@ -483,8 +483,8 @@ export const BorrowPage = () => {
         } DAI`,
         hash: receipt.transactionHash,
       });
-      updateBalance();
-      getTlcInfo();
+      void updateBalance();
+      void getTlcInfo();
       setModal('closed');
     } catch (e) {
       console.log(e);
@@ -584,7 +584,7 @@ export const BorrowPage = () => {
                 ) : (
                   <TradeButton
                     onClick={() => {
-                      connect();
+                      void connect();
                     }}
                     style={{ whiteSpace: 'nowrap' }}
                   >
@@ -689,7 +689,7 @@ export const BorrowPage = () => {
                 ) : (
                   <TradeButton
                     onClick={() => {
-                      connect();
+                      void connect();
                     }}
                     style={{ whiteSpace: 'nowrap' }}
                   >

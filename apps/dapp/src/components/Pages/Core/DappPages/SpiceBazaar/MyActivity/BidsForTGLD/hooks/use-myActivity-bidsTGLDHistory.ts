@@ -90,7 +90,7 @@ export const useMyActivityBidsTGLDHistory =
 
     // refresh when wallet changes
     useEffect(() => {
-      fetchData();
+      void fetchData();
     }, [wallet, fetchData]);
 
     return {

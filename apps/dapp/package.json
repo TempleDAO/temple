@@ -6,7 +6,7 @@
   },
   "scripts": {
     "typechain": "typechain --target=ethers-v5 --out-dir src/types/typechain --glob abi/**/*.json",
-    "lint": "oxlint --deny-warnings --report-unused-disable-directives .",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives .",
     "lint:fix": "pnpm lint --fix",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
@@ -72,6 +72,7 @@
     "lint-staged": ">=10",
     "oxfmt": "0.59.0",
     "oxlint": "1.74.0",
+    "oxlint-tsgolint": "0.25.0",
     "standard-version": "^9.3.2",
     "typechain": "^8.1.1",
     "typescript": "7.0.2",

@@ -77,7 +77,7 @@ export const ClaimFromVaults = () => {
   }, [signer, walletAddress]);
 
   useEffect(() => {
-    fetchVaultBalances();
+    void fetchVaultBalances();
   }, [fetchVaultBalances]);
 
   const { withdrawEarly: earlyWithdrawRequest } = useWithdrawFromVault(
@@ -105,7 +105,7 @@ export const ClaimFromVaults = () => {
   }, [signer, walletAddress, claimState.claimSubvaultAddress]);
 
   useEffect(() => {
-    fetchAllowance();
+    void fetchAllowance();
   }, [fetchAllowance]);
 
   // Approve Early Withdraw to spend Subvault tokens
@@ -124,7 +124,7 @@ export const ClaimFromVaults = () => {
         title: `Approved Withdraw`,
         hash: receipt.transactionHash,
       });
-      fetchAllowance();
+      void fetchAllowance();
     } catch (e) {
       console.log(e);
       openNotification({
@@ -191,7 +191,7 @@ export const ClaimFromVaults = () => {
           <TradeButton
             label={`Connect`}
             onClick={() => {
-              connect();
+              void connect();
             }}
           />
         ) : Number(claimState.claimAmount) === 0 ? (

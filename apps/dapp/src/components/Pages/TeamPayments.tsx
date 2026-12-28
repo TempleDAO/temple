@@ -219,7 +219,7 @@ function useTempleTeamPayments(): TeamPaymentsState {
     setAllocationFixed(0);
     setRemainingAllocationFixed(0);
     setClaimableFixed(0);
-    getAllocationAndClaimableAmounts();
+    void getAllocationAndClaimableAmounts();
 
     return () => {
       stale = true;

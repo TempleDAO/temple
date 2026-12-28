@@ -62,10 +62,8 @@ export type GranaryActions = {
     amount: string,
     flow: DepositFlow
   ) => Promise<boolean>;
-  withdrawDeposit: (
-    auction: Auction,
-    amount: string | 'all'
-  ) => Promise<boolean>;
+  // 'all' withdraws the exact deposit
+  withdrawDeposit: (auction: Auction, amount: string) => Promise<boolean>;
   claim: (auction: Auction) => Promise<boolean>;
   withdrawExcluded: (auction: Auction) => Promise<boolean>;
   setWish: (req: SetWishRequest) => Promise<boolean>;
@@ -205,7 +203,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
   const [, connectWallet] = useConnectWallet();
   const queryClient = useQueryClient();
   const connect = useCallback(() => {
-    connectWallet();
+    void connectWallet();
   }, [connectWallet]);
 
   /* ---------- reads ---------- */

@@ -38,7 +38,7 @@ export const Account = () => {
         role="button"
         label="Disconnect"
         onClick={() => {
-          disconnect(wallet);
+          void disconnect(wallet);
         }}
       />
     );
@@ -79,8 +79,8 @@ export const Account = () => {
       role="button"
       disabled={connecting}
       onClick={() => {
-        if (wallet) disconnect(wallet);
-        else connect();
+        if (wallet) void disconnect(wallet);
+        else void connect();
       }}
     />
   );
