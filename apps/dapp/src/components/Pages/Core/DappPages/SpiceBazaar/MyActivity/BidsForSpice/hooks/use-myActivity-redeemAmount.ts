@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { cachedSubgraphQuery, user } from 'utils/subgraph';
 import { Auction } from '../../BidsForTGLD/hooks/use-myActivity-bidsTGLDHistory';
 import { formatNumberWithCommasAndDecimals } from 'utils/formatter';
-import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/env/getSpiceBazaarEndpoints';
+import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
 
 export const useMyActivityRedeemAmountSpice = () => {
   const { wallet } = useWallet();

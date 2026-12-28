@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
 import { fromAtto } from 'utils/bigNumber';
 import { lastEndedEpoch } from './last-ended-epoch';
 import { UNCLAIMED_KEY } from './use-claim-past-auction';
+
+const { spiceAuctions } = getAppConfig().spiceBazaar;
 
 /** What the wallet can still claim, summed over every past spice auction. */
 export const useSpiceAuctionsUnclaimed = () => {
@@ -17,7 +19,7 @@ export const useSpiceAuctionsUnclaimed = () => {
       if (!wallet) return 0;
 
       const totals = await Promise.all(
-        getAppConfig().spiceBazaar.spiceAuctions.map(async (config) => {
+        spiceAuctions.map(async (config) => {
           const auction = await papi.getContract(config.contractConfig);
           const lastEpoch = await lastEndedEpoch(auction);
           const endedEpochs = Array.from(

@@ -7,7 +7,7 @@ import type { DecimalBigNumber } from 'utils/DecimalBigNumber';
 // derive.ts formats it for display.
 export type Amount = DecimalBigNumber;
 
-// A token's symbol, as configured in constants/newenv for its address.
+// A token's symbol, as configured in constants/config for its address.
 export type Token = string;
 
 // A token the wish screen offers, with the decimal places it accepts.

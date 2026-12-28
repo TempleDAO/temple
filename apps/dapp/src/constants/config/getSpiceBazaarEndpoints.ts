@@ -1,4 +1,4 @@
-import { getAppConfig } from 'constants/newenv';
+import { getAppConfig } from 'constants/config';
 
 export type SpiceBazaarEndpoint = {
   url: string;

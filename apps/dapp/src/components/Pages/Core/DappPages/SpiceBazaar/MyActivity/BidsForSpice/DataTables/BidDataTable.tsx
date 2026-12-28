@@ -4,7 +4,7 @@ import { Button } from 'components/Button/Button';
 import * as breakpoints from 'styles/breakpoints';
 import { formatNumberWithCommas } from 'utils/formatter';
 import { ScrollBar } from 'components/Pages/Core/DappPages/SpiceBazaar/components/CustomScrollBar';
-import { SpiceAuctionConfig } from 'constants/newenv/types';
+import { SpiceAuctionConfig } from 'constants/config/types';
 
 export type Transaction = {
   id: string;

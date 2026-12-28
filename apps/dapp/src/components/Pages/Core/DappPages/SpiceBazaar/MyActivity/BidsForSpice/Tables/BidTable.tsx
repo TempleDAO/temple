@@ -6,7 +6,7 @@ import { DataTable } from '../DataTables/BidDataTable';
 import { useMyActivityBidsSpiceHistory } from '../hooks/use-myActivity-bidsSpiceHistory';
 import { useQueryClient } from '@tanstack/react-query';
 import { useClaimPastAuction } from '../../hooks/use-claim-past-auction';
-import { SpiceAuctionConfig } from 'constants/newenv/types';
+import { SpiceAuctionConfig } from 'constants/config/types';
 
 enum TableHeaders {
   EpochId = 'EPOCH ID',
@@ -55,7 +55,7 @@ export const BidHistory = () => {
       epoch,
       `Claimed rewards from epoch ${epoch}`
     );
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: ['spiceRedeemAmount'],
     });
     refetch();

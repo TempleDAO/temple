@@ -88,8 +88,8 @@ export const PageLink = styled.button<PageLinkProps>`
     disabled
       ? theme.palette.brand50
       : selected
-      ? theme.palette.brandLight
-      : theme.palette.brand};
+        ? theme.palette.brandLight
+        : theme.palette.brand};
   border: none;
   padding: 0;
   cursor: ${({ disabled }) => (disabled ? 'not-allowed' : 'pointer')};

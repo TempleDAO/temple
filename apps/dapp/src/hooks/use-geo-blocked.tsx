@@ -21,7 +21,7 @@ export const useGeoBlocked = () => {
       setIsBlocked(blocked);
       setLoading(false);
     };
-    checkBlocked();
+    void checkBlocked();
   }, []);
 
   return {
