@@ -1,11 +1,10 @@
-import { HTMLProps, MouseEvent, useState } from 'react';
+import { ButtonHTMLAttributes, MouseEvent, useState } from 'react';
 import styled, { css } from 'styled-components';
 
 import Loader from '../Loader/Loader';
 
 export interface ButtonProps
-  extends ButtonStyledProps, HTMLProps<HTMLButtonElement> {
-  type?: 'submit' | 'reset' | 'button' | undefined;
+  extends ButtonStyledProps, ButtonHTMLAttributes<HTMLButtonElement> {
   label?: string;
 
   onClick?(e?: MouseEvent): Promise<void> | void;
@@ -55,7 +54,6 @@ export const Button = ({
 
   const buttonContent = label || children;
   return (
-    // @ts-ignore expected multiple children
     <ButtonStyled
       type={type}
       onClick={onClickHandler}

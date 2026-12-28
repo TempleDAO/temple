@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ZERO, fromAtto } from 'utils/bigNumber';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { useWallet } from 'providers/WalletProvider';
-import { ERC20__factory } from 'types/typechain';
 import { ITlcDataTypes } from 'types/typechain/contracts/interfaces/v2/templeLineOfCredit/ITempleLineOfCredit';
 import {
   queryTlcMinBorrowAmount,
@@ -70,7 +69,6 @@ export const BorrowPage = () => {
     wallet,
     updateBalance,
     signer,
-    ensureAllowance,
     ensureAllowanceWithSigner,
     getConnectedSigner,
     switchNetwork,
@@ -257,6 +255,17 @@ export const BorrowPage = () => {
     );
   };
 
+  // Asks the wallet to switch to the TLC's network, and throws if it stays on
+  // another one, so that no transaction is sent there.
+  const getTlcSigner = async () => {
+    await switchNetwork(tlc.chainId);
+    const tlcSigner = getConnectedSigner();
+    // switchNetwork does not throw when the wallet refuses to switch
+    if ((await tlcSigner.getChainId()) !== tlc.chainId)
+      throw new Error(`Wallet is not on chain ${tlc.chainId}`);
+    return tlcSigner;
+  };
+
   const supply = async () => {
     if (!signer || !wallet) {
       console.debug('Missing wallet or signer when trying to use Tlc.');
@@ -268,12 +277,8 @@ export const BorrowPage = () => {
       getTokenInfo(state.inputToken).decimals
     );
 
-    // TODO: Possibly move to signer API
-    // E.g. wrap the entire block below in a signer api call
-    await switchNetwork(tlc.chainId);
-
     try {
-      const connectedSigner = await getConnectedSigner();
+      const connectedSigner = await getTlcSigner();
 
       await ensureAllowanceWithSigner(
         TICKER_SYMBOL.TEMPLE_TOKEN,
@@ -321,10 +326,8 @@ export const BorrowPage = () => {
       getTokenInfo(state.inputToken).decimals
     );
 
-    await switchNetwork(tlc.chainId);
-
     try {
-      const connectedSigner = await getConnectedSigner();
+      const connectedSigner = await getTlcSigner();
 
       const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
 
@@ -357,14 +360,13 @@ export const BorrowPage = () => {
       return;
     }
 
-    await switchNetwork(tlc.chainId);
     const amount = getBigNumberFromString(
       state.borrowValue,
       getTokenInfo(state.outputToken).decimals
     );
 
     try {
-      const connectedSigner = await getConnectedSigner();
+      const connectedSigner = await getTlcSigner();
 
       const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
 
@@ -399,14 +401,12 @@ export const BorrowPage = () => {
       return;
     }
 
-    await switchNetwork(tlc.chainId);
-
     const amount = getBigNumberFromString(
       state.repayValue,
       getTokenInfo(state.outputToken).decimals
     );
     try {
-      const connectedSigner = await getConnectedSigner();
+      const connectedSigner = await getTlcSigner();
 
       // Ensure allowance for TLC to spend DAI
       await ensureAllowanceWithSigner(
@@ -448,25 +448,32 @@ export const BorrowPage = () => {
 
   const repayAll = async () => {
     if (!signer || !wallet) return;
-    const tlcContract = tlc.contractFactory.connect(tlc.address, signer);
     const amount = getBigNumberFromString(
       state.repayValue,
       getTokenInfo(state.outputToken).decimals
     );
     try {
+      const connectedSigner = await getTlcSigner();
+
       // Ensure allowance for TLC to spend DAI
-      const daiContract = new ERC20__factory(signer).attach(daiToken.address);
-      await ensureAllowance(
+      await ensureAllowanceWithSigner(
         TICKER_SYMBOL.DAI,
-        daiContract,
+        daiToken.address,
         tlc.address,
-        amount
+        amount,
+        false, // the debt accrues interest, so approve more than the amount
+        connectedSigner
       );
+
+      const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
 
       // Note RepayAll vs Repay
       const populatedTransaction =
         await tlcContract.populateTransaction.repayAll(wallet);
-      const receipt = await estimateAndMine(signer, populatedTransaction);
+      const receipt = await estimateAndMine(
+        connectedSigner,
+        populatedTransaction
+      );
 
       openNotification({
         title: `Repaid ${
