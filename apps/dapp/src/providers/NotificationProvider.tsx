@@ -1,4 +1,10 @@
-import { createContext, PropsWithChildren, useContext, useState } from 'react';
+import {
+  createContext,
+  PropsWithChildren,
+  useCallback,
+  useContext,
+  useState,
+} from 'react';
 import { NotificationProps } from 'components/Notification/Notification';
 import { noop } from 'utils/helpers';
 
@@ -22,8 +28,7 @@ export const NotificationContext =
 /**
  * NotificationProvider controls the active notifications on the app
  */
-// eslint-disable-next-line @typescript-eslint/ban-types
-export const NotificationProvider = (props: PropsWithChildren<{}>) => {
+export const NotificationProvider = (props: PropsWithChildren) => {
   const [notifications, setNotifications] = useState<Array<NotificationProps>>(
     INITIAL_STATE.notifications
   );
@@ -32,11 +37,11 @@ export const NotificationProvider = (props: PropsWithChildren<{}>) => {
   /**
    * removes the notification with `hash`
    */
-  const closeNotification = (notificationHash: string) => {
+  const closeNotification = useCallback((notificationHash: string) => {
     setNotifications((notifications) => {
       return notifications.filter(({ hash }) => hash !== notificationHash);
     });
-  };
+  }, []);
 
   /**
    * Adds a notification

@@ -15,13 +15,13 @@ import { useConnectWallet } from '@web3-onboard/react';
 import { TradeButton } from '../../NewUI/Home';
 
 export const UnstakeOGT = () => {
-  const [{}, connect] = useConnectWallet();
+  const [, connect] = useConnectWallet();
   const { wallet, signer, balance, updateBalance } = useWallet();
   const refreshWallet = useRefreshWalletState();
   const [unstakeAmount, setUnstakeAmount] = useState<string>('');
   const { lockedEntries, updateLockedEntries, claimOgTemple } = useStaking();
   const [unstake, { isLoading: unstakeLoading }] = useUnstakeOGTemple(() => {
-    refreshWallet();
+    void refreshWallet();
     setUnstakeAmount('');
   });
 
@@ -38,7 +38,9 @@ export const UnstakeOGT = () => {
         await Promise.all([updateLockedEntries(), updateBalance()]);
       }
     };
-    onMount();
+    void onMount();
+    // updateLockedEntries changes on every render, which would refetch in a loop
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [wallet, signer]);
 
   const bigAmount = getBigNumberFromString(unstakeAmount || '0');
@@ -49,14 +51,16 @@ export const UnstakeOGT = () => {
     bigAmount.gt(balance.OGTEMPLE);
 
   const handleUnlockOGT = async () => {
-    try {
+    await Promise.all(
       lockedEntries.map(async (entry) => {
-        if (Date.now() > entry.lockedUntilTimestamp) await claimOgTemple(0);
-        await Promise.all([updateLockedEntries(), updateBalance()]);
-      });
-    } catch (e) {
-      console.log(e);
-    }
+        try {
+          if (Date.now() > entry.lockedUntilTimestamp) await claimOgTemple(0);
+          await Promise.all([updateLockedEntries(), updateBalance()]);
+        } catch (e) {
+          console.log(e);
+        }
+      })
+    );
   };
 
   return (
@@ -72,7 +76,7 @@ export const UnstakeOGT = () => {
             <TradeButton
               label={`Connect`}
               onClick={() => {
-                connect();
+                void connect();
               }}
             />
           ) : (
@@ -116,7 +120,7 @@ export const UnstakeOGT = () => {
               <TradeButton
                 label={`Connect`}
                 onClick={() => {
-                  connect();
+                  void connect();
                 }}
               />
             ) : (

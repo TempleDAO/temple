@@ -1,14 +1,14 @@
-import { useEffect, MutableRefObject } from 'react';
+import { useEffect, RefObject } from 'react';
 
 // Detected when a click is made outside some element
 // used to close popups
 export function useOutsideClick(
-  ref: MutableRefObject<any>,
+  ref: RefObject<HTMLElement>,
   handler: () => void
 ) {
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (ref.current && !ref.current.contains(event.target)) {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
         handler();
       }
     }

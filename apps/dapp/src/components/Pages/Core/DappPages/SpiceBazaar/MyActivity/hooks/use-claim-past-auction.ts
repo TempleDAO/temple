@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ContractConfig } from 'constants/newenv/types';
+import { ContractConfig } from 'constants/config/types';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useNotification } from 'providers/NotificationProvider';
 import { useWallet } from 'providers/WalletProvider';
@@ -38,8 +38,8 @@ export const useClaimPastAuction = () => {
       );
       openNotification({ title: successTitle, hash: receipt.transactionHash });
 
-      queryClient.invalidateQueries({ queryKey: [UNCLAIMED_KEY] });
-      updateBalance();
+      void queryClient.invalidateQueries({ queryKey: [UNCLAIMED_KEY] });
+      void updateBalance();
     } catch (err) {
       console.error('Error while claiming rewards', err);
       openNotification({ title: 'Error claiming rewards', hash: '' });

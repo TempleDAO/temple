@@ -24,7 +24,7 @@ const DashboardMetrics = ({ dashboardData }: DashboardMetricsProps) => {
     <>
       <MobileMetricsContainer>
         {sourceData.metrics.map((row, idx) => (
-          // eslint-disable-next-line react/no-array-index-key
+          // oxlint-disable-next-line react/no-array-index-key
           <Fragment key={idx}>
             {row.map((metric) => (
               <MobileMetricRow key={metric.title}>
@@ -38,7 +38,7 @@ const DashboardMetrics = ({ dashboardData }: DashboardMetricsProps) => {
       <MobileMetricsContainer small>
         {sourceData.smallMetrics.map((row, idx) => (
           // TODO: The MobileMetricsContainer for small should be .. smaller
-          // eslint-disable-next-line react/no-array-index-key
+          // oxlint-disable-next-line react/no-array-index-key
           <Fragment key={idx}>
             {row.map((metric) => (
               <MobileMetricRow key={metric.title}>

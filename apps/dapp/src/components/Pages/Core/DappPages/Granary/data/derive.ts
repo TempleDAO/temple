@@ -30,10 +30,10 @@ export const phaseAtCancel = (a: Auction): Phase => {
   return t >= a.fulfillmentEnd
     ? 'Settlement'
     : t >= a.depositEnd
-    ? 'Fulfillment'
-    : t >= a.depositStart
-    ? 'Deposit'
-    : 'Scheduled';
+      ? 'Fulfillment'
+      : t >= a.depositStart
+        ? 'Deposit'
+        : 'Scheduled';
 };
 
 // When the auction ends: cancelled, settled early, or at fulfillment's end.
@@ -45,8 +45,8 @@ export const deadlineOf = (a: Auction, p: Phase) =>
   p === 'Scheduled'
     ? a.depositStart
     : p === 'Deposit'
-    ? a.depositEnd
-    : endedAt(a);
+      ? a.depositEnd
+      : endedAt(a);
 
 /* ---------- amounts ---------- */
 

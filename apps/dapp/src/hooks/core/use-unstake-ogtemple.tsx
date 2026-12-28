@@ -1,15 +1,15 @@
-import { OGTemple__factory, TempleStaking__factory } from 'types/typechain';
+import { OGTemple__factory } from 'types/typechain';
 
 import useRequestState from 'hooks/use-request-state';
 import { useWallet } from 'providers/WalletProvider';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { useStaking } from 'providers/StakingProvider';
 import { getBigNumberFromString } from 'components/Vault/utils';
-import env from 'constants/env';
+import { getAppConfig } from 'constants/config';
 
-type Callback = () => void | (() => Promise<void>);
+const { templeStaking } = getAppConfig().contracts;
 
-export const useUnstakeOGTemple = (onSuccess?: Callback) => {
+export const useUnstakeOGTemple = (onSuccess?: () => void) => {
   const { wallet, signer, ensureAllowance } = useWallet();
   const { unstake } = useStaking();
 
@@ -21,25 +21,24 @@ export const useUnstakeOGTemple = (onSuccess?: Callback) => {
       return;
     }
 
-    const templeStaking = new TempleStaking__factory(signer).attach(
-      env.contracts.templeStaking
+    const stakingContract = templeStaking.contractFactory.connect(
+      templeStaking.address,
+      signer
     );
-    const ogTempleAddress = await templeStaking.OG_TEMPLE();
+    const ogTempleAddress = await stakingContract.OG_TEMPLE();
     const ogTempleToken = new OGTemple__factory(signer).attach(ogTempleAddress);
     const bigAmount = getBigNumberFromString(amount);
 
     await ensureAllowance(
       TICKER_SYMBOL.OG_TEMPLE_TOKEN,
       ogTempleToken,
-      env.contracts.templeStaking,
+      templeStaking.address,
       bigAmount
     );
 
     await unstake(bigAmount);
 
-    if (onSuccess) {
-      await onSuccess();
-    }
+    onSuccess?.();
   };
 
   return useRequestState(unstakeRequest);

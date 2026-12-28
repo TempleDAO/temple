@@ -94,8 +94,8 @@ const V2Layout = () => {
     }
   }, [loading, isBlocked, loc, navigate, menuNavItems]);
 
-  const onSelectMenuNavItems = async (selectedMenuItem: MenuNavItem) => {
-    await setMenuNavItems((prevSelectedMenuNavItems) => {
+  const onSelectMenuNavItems = (selectedMenuItem: MenuNavItem) => {
+    setMenuNavItems((prevSelectedMenuNavItems) => {
       const newSelectedMenuNavItems = prevSelectedMenuNavItems.map(
         (prevMenuItem) => {
           if (prevMenuItem == selectedMenuItem) {

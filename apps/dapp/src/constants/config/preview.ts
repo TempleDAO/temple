@@ -7,6 +7,8 @@ import {
   IFixedPriceAuctionFactory__factory,
   IWishingWell,
   IWishingWell__factory,
+  LockedOGTemple,
+  LockedOGTemple__factory,
   SpiceAuction,
   SpiceAuction__factory,
   TempleCircuitBreakerAllUsersPerPeriod,
@@ -17,23 +19,25 @@ import {
   TempleGoldStaking__factory,
   TempleLineOfCredit,
   TempleLineOfCredit__factory,
+  TempleStaking,
+  TempleStaking__factory,
   TreasuryReservesVault,
   TreasuryReservesVault__factory,
+  VaultEarlyWithdraw,
+  VaultEarlyWithdraw__factory,
 } from 'types/typechain';
 import { AppConfig, Chain, ContractConfig, TokenConfig } from './types';
-
-const ENV_VARS = import.meta.env;
-const RPC_KEY = ENV_VARS.VITE_RPC_KEY;
 
 const ETH_SEPOLIA_SPICE_BAZAAR_SUBGRAPH_URL =
   'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-sepolia/test/gn';
 
 const ETH_SEPOLIA: Chain = {
   id: 11155111,
-  rpcUrl: `https://ethereum-sepolia-rpc.publicnode.com/${RPC_KEY}`,
+  rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com',
   explorer: {
     contractUrl: (address: string) =>
       `https://sepolia.etherscan.io/address/${address}`,
+    transactionUrl: (hash: string) => `https://sepolia.etherscan.io/tx/${hash}`,
   },
 };
 
@@ -177,6 +181,24 @@ const SPICE_AUCTION_ON_ETH_SEPOLIA: ContractConfig<SpiceAuction> = {
   contractFactory: SpiceAuction__factory,
 };
 
+const LOCKED_OG_TEMPLE_ON_ETH_SEPOLIA: ContractConfig<LockedOGTemple> = {
+  chainId: ETH_SEPOLIA.id,
+  address: '',
+  contractFactory: LockedOGTemple__factory,
+};
+
+const TEMPLE_STAKING_ON_ETH_SEPOLIA: ContractConfig<TempleStaking> = {
+  chainId: ETH_SEPOLIA.id,
+  address: '',
+  contractFactory: TempleStaking__factory,
+};
+
+const VAULT_EARLY_EXIT_ON_ETH_SEPOLIA: ContractConfig<VaultEarlyWithdraw> = {
+  chainId: ETH_SEPOLIA.id,
+  address: '',
+  contractFactory: VaultEarlyWithdraw__factory,
+};
+
 // Temple Granary. Only the factory is configured: auctions are clones it
 // creates, found through the subgraph.
 const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_SEPOLIA: ContractConfig<IFixedPriceAuctionFactory> =
@@ -202,8 +224,9 @@ const COMPLIANCE_CHECK_ON_ETH_SEPOLIA: ContractConfig<IComplianceCheck> = {
 const GRANARY_SUBGRAPH_URL_ON_ETH_SEPOLIA =
   'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-sepolia/v0.6.1/gn';
 
-const testEnv: AppConfig = {
+const config: AppConfig = {
   chains: [ETH_SEPOLIA],
+  defaultChain: ETH_SEPOLIA,
   tokens: {
     templeToken: TEMPLE_TOKEN_ON_ETH_SEPOLIA,
     fraxToken: FRAX_TOKEN_ON_ETH_SEPOLIA,
@@ -224,7 +247,31 @@ const testEnv: AppConfig = {
     trv: TREASURY_RESERVES_VAULT_ON_ETH_SEPOLIA,
     daiCircuitBreaker: DAI_CIRCUIT_BREAKER_CONTRACT_ON_ETH_SEPOLIA,
     templeCircuitBreaker: TEMPLE_CIRCUIT_BREAKER_CONTRACT_ON_ETH_SEPOLIA,
+    lockedOgTemple: LOCKED_OG_TEMPLE_ON_ETH_SEPOLIA,
+    templeStaking: TEMPLE_STAKING_ON_ETH_SEPOLIA,
+    vaultEarlyExit: VAULT_EARLY_EXIT_ON_ETH_SEPOLIA,
   },
+  strategies: {
+    dsrBaseStrategy: '0x472C7cDb6E730ff499E118dE6260c6b44c61d7bf',
+    ramosStrategy: '0xB9507b59f91FF320631d30f774142631b30C537A',
+    templeStrategy: '0xECe4ff1bd589b488350557A5C36D823C7B47E82F',
+    tlcStrategy: '0x415A9B41700AC645d9C22F2499a6E853b625F792',
+    temploMayorGnosisStrategy: '',
+    fohmoGnosisStrategy: '',
+    daiSkyFarmBaseStrategy: '0x5d8e464fca8d327fad016ea8cf3424cb113c07a8',
+    cosechaSegundaStrategy: '0x0cB92fEfae1806ed3047E3EB8F36bC963AC48637',
+  },
+  subgraphs: {
+    protocolMetrics:
+      'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/temple-metrics/prod/gn',
+    templeV2:
+      'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/temple-v2-mainnet/prod/gn',
+    templeV2Balances:
+      'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/temple-v2-balances/prod/gn',
+    spiceBazaar: ETH_SEPOLIA_SPICE_BAZAAR_SUBGRAPH_URL,
+  },
+  tradeTokenListUrl:
+    'https://sf294otxgnbicood.public.blob.vercel-storage.com/testnet-tokens-BCYU6hCLdzUdj1TvvTOcw5ux8Wxmhj.json',
   spiceBazaar: {
     spiceAuctions: [
       {
@@ -247,8 +294,7 @@ const testEnv: AppConfig = {
     ],
     subgraphUrl: GRANARY_SUBGRAPH_URL_ON_ETH_SEPOLIA,
   },
+  posthog: undefined,
 };
 
-export function getTestAppConfig(): AppConfig {
-  return testEnv;
-}
+export default config;

@@ -24,8 +24,8 @@ const NavLinks = (props: NavLinksProps) => {
     onClickHandler,
   } = props;
 
-  const onMenuClick = async (mi: MenuNavItem) => {
-    await onSelectMenuNavItems(mi);
+  const onMenuClick = (mi: MenuNavItem) => {
+    onSelectMenuNavItems(mi);
     if (onClickHandler) onClickHandler();
   };
 
