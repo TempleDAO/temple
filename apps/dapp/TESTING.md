@@ -2,10 +2,10 @@
 
 `pnpm test` runs the unit tests. They cover amounts, the Granary calculations
 and loading states, terms signatures, the subgraph cache, the view-as wallet,
-and the Granary's deposit, stake and Safe wait against a scripted chain. Nothing
-automated covers a real wallet or Safe, so run the checklist below on
-https://stage.templedao.link before a release that touches wallets, approvals
-or transactions.
+which wallet a page load reconnects, and the Granary's deposit, stake and Safe
+wait against a scripted chain. Nothing automated covers a real wallet or Safe, so
+run the checklist below on https://stage.templedao.link before a release that
+touches wallets, approvals or transactions.
 
 Stage runs on Sepolia. Its addresses are in `src/constants/config/preview.ts`.
 
@@ -56,7 +56,11 @@ With the Safe, also:
 
 Connect once with each wallet in the picker as well: a browser wallet, Coinbase
 Wallet, WalletConnect by QR code, WalletConnect from a phone's browser, and the
-Safe app with the dapp opened inside it.
+Safe app with the dapp opened inside it. Reload after each: the same wallet is
+back.
+
+With two browser wallets that both allow the dapp, connect one, lock it and
+reload: the dapp shows no wallet.
 
 ## Checking an account without its keys
 

@@ -29,7 +29,7 @@ import { estimateAndMine } from 'utils/ethers';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
 import { isUserRejection } from 'utils/viem/errors';
-import { useDisconnectWallets } from 'hooks/use-disconnect-wallets';
+import { useDisconnectWallet } from 'hooks/use-disconnect-wallet';
 
 const { contracts, teamPayments, tokens } = getAppConfig();
 
@@ -69,10 +69,7 @@ const INITIAL_STATE: WalletState = {
  * so it is undefined for a moment after the wallet connects.
  */
 const useConnectorProvider = () => {
-  const { connector: current } = useAccount();
-  // Until a page load reconnects the wallet, this is a copy from storage
-  // without its methods.
-  const connector = current && 'getProvider' in current ? current : undefined;
+  const { connector } = useAccount();
   const [resolved, setResolved] = useState<{
     connector: Connector;
     provider: EIP1193Provider;
@@ -115,7 +112,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
 
   const connect = useCallback(() => openConnectModal?.(), [openConnectModal]);
 
-  const disconnect = useDisconnectWallets();
+  const disconnect = useDisconnectWallet();
 
   // The code still on ethers gets its provider and signer from here. "any"
   // lets the wallet change network; a new provider on each change makes the
@@ -349,7 +346,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       wallet: walletAddress,
       walletAddress,
       isConnected: !!walletAddress,
-      // wagmi goes on to try the other wallets once this one is back
+      // WalletConnect has two connectors, and wagmi goes on to try the second
       isReconnecting: isReconnecting && !walletAddress,
       chainId,
       connect,
