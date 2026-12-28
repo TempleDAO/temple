@@ -135,6 +135,8 @@ const ERROR_TEXT: Record<GranaryErrorCode, string> = {
   NotDeployed: 'Not deployed on this network yet',
   WrongNetwork: 'Switch your wallet to the Granary network',
   UserRejected: 'Transaction rejected',
+  SafeLostContact:
+    'Lost contact with your Safe. The transaction may still be there: check before you try again.',
 };
 
 const walletMessage = (err: unknown) => {
@@ -340,6 +342,9 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
           title: reason ? `${label.fail}: ${reason}` : label.fail,
           hash: `error-${Date.now()}`,
           isError: true,
+          // the user may need to check their Safe before trying again
+          persistent:
+            err instanceof GranaryError && err.code === 'SafeLostContact',
         });
         return false;
       } finally {

@@ -99,7 +99,7 @@ export type LiveSourceDeps = {
 type TokenMeta = { address: string; symbol: Token; decimals: number };
 
 // WalletConnect's own errors, not the Safe's answer: the Safe can still hold the
-// prompt or proposal, so the message about it stays
+// prompt or proposal
 const LOST_CONTACT = /request expired|failed to publish|user disconnected/i;
 
 // How long one _meta read pins every read that follows it.
@@ -501,14 +501,11 @@ export const createLiveSource = ({
         const safeTxOrTxHash = await signer
           .sendUncheckedTransaction({ ...tx, from: account, gasLimit: 0 })
           .catch((err) => {
-            if (LOST_CONTACT.test(err?.message))
-              throw new Error(
-                'Lost contact with your Safe. The transaction may still be there: check before you try again.'
-              );
-            closePrompt();
-            throw err;
-          });
-        closePrompt();
+            throw LOST_CONTACT.test(err?.message)
+              ? new GranaryError('SafeLostContact')
+              : err;
+          })
+          .finally(closePrompt);
         if (onSafeWait) onSafeWait();
         else wallet.onSafeWait(safeTxOrTxHash);
         receipt = await waitForSafeExecution(

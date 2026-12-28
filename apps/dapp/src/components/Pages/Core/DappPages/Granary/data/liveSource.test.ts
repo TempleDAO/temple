@@ -132,12 +132,14 @@ describe('a Safe', () => {
     'Request expired. Please try again.',
     'Failed to publish payload, please try again. id:1 tag:1108',
     'User disconnected.',
-  ])('keeps the prompt on "%s"', async (message) => {
+  ])('reports lost contact on "%s"', async (message) => {
     chain.onSend = () => {
       throw new Error(message);
     };
-    await expect(deposit(SAFE)).rejects.toThrow('Lost contact with your Safe');
-    expect(prompts).toBe(1);
+    await expect(deposit(SAFE)).rejects.toMatchObject({
+      code: 'SafeLostContact',
+    });
+    expect(prompts).toBe(0);
   });
 
   it('approves, then stakes, with a notification for each', async () => {
