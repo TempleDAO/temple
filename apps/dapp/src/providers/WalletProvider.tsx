@@ -11,7 +11,7 @@ import { BigNumber, ethers, Signer } from 'ethers';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { useQuery } from '@tanstack/react-query';
 import type { EIP1193Provider } from 'viem';
-import { type Connector, useAccount, useConfig, useSwitchChain } from 'wagmi';
+import { type Connector, useAccount, useSwitchChain } from 'wagmi';
 
 import { useNotification } from 'providers/NotificationProvider';
 import { NoWalletAddressError } from 'providers/errors';
@@ -29,7 +29,7 @@ import { estimateAndMine } from 'utils/ethers';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
 import { isUserRejection } from 'utils/viem/errors';
-import { disconnectAll } from 'utils/wallet/keep-current-wallet';
+import { useDisconnectWallets } from 'hooks/use-disconnect-wallets';
 
 const { contracts, teamPayments, tokens } = getAppConfig();
 
@@ -106,7 +106,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
   const provider = useConnectorProvider();
   const { address, chainId: accountChainId, isReconnecting } = useAccount();
   const { openConnectModal } = useConnectModal();
-  const config = useConfig();
   const { switchChainAsync } = useSwitchChain();
   const { papi } = useApiManager();
 
@@ -116,7 +115,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
 
   const connect = useCallback(() => openConnectModal?.(), [openConnectModal]);
 
-  const disconnect = useCallback(() => disconnectAll(config), [config]);
+  const disconnect = useDisconnectWallets();
 
   // The code still on ethers gets its provider and signer from here. "any"
   // lets the wallet change network; a new provider on each change makes the

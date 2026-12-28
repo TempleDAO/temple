@@ -5,7 +5,7 @@ import {
   custom,
   injected,
 } from 'wagmi';
-import { getAccount, getConnections, reconnect } from 'wagmi/actions';
+import { connect, getAccount, getConnections, reconnect } from 'wagmi/actions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Address } from 'viem';
 import { mainnet } from 'viem/chains';
@@ -14,6 +14,7 @@ import { disconnectAll, keepCurrentWallet } from './keep-current-wallet';
 const RABBY = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
 const METAMASK = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
 const OTHER_ACCOUNT = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
+const SLOW = '0x1111111111111111111111111111111111111111';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 
@@ -25,19 +26,26 @@ function scriptedWallet(id: string, address: Address) {
   let accounts: Address[] = [address];
   const wallet = {
     isOffline: false,
+    // holds back its answers until it settles
+    answers: Promise.resolve(),
     setAccounts(next: Address[]) {
       accounts = next;
-      [...(listeners.get('accountsChanged') ?? [])].forEach((f) => f(next));
+      emit(next);
     },
   };
+  const emit = (accounts: Address[]) =>
+    [...(listeners.get('accountsChanged') ?? [])].forEach((f) => f(accounts));
   const provider = {
     on: (event: string, f: Listener) =>
       void listeners.set(event, (listeners.get(event) ?? new Set()).add(f)),
     removeListener: (event: string, f: Listener) =>
       void listeners.get(event)?.delete(f),
     request: async ({ method }: { method: string }) => {
+      await wallet.answers;
       if (method === 'eth_chainId') return '0x1';
-      return method === 'eth_accounts' ? accounts : null;
+      // only some wallets say so
+      if (method === 'wallet_revokePermissions' && id === 'metamask') emit([]);
+      return /^eth_(requestA|a)ccounts$/.test(method) ? accounts : null;
     },
   };
   // A new one for each page load, since it keeps its listeners.
@@ -56,7 +64,9 @@ function browser() {
   const stored = new Map<string, string>();
   const rabby = scriptedWallet('rabby', RABBY);
   const metamask = scriptedWallet('metamask', METAMASK);
-  const open = async (slowWallet?: Promise<void>) => {
+  const slow = scriptedWallet('slow', SLOW);
+  slow.setAccounts([]);
+  const open = async () => {
     const config = createConfig({
       chains: [mainnet],
       multiInjectedProviderDiscovery: false,
@@ -67,22 +77,7 @@ function browser() {
           removeItem: (k) => void stored.delete(k),
         },
       }),
-      connectors: [
-        rabby.connector(),
-        metamask.connector(),
-        injected({
-          target: {
-            id: 'slow',
-            name: 'slow',
-            provider: {
-              request: async () => {
-                await slowWallet;
-                return [];
-              },
-            } as never,
-          },
-        }),
-      ],
+      connectors: [rabby.connector(), metamask.connector(), slow.connector()],
       transports: { [mainnet.id]: custom({ request: async () => null }) },
     });
     keepCurrentWallet(config);
@@ -95,7 +90,7 @@ function browser() {
     await reconnected;
     return config;
   };
-  return { rabby, metamask, open, load };
+  return { rabby, metamask, slow, open, load };
 }
 
 describe('keepCurrentWallet', () => {
@@ -131,19 +126,28 @@ describe('keepCurrentWallet', () => {
 
   describe('while a page load is still reconnecting', () => {
     // rabby and metamask are back, and a third wallet hasn't answered yet
-    const loading = async () => {
+    const loading = async ({
+      slowAccounts = [] as Address[],
+      isFirstLoad = false,
+      isOffline = false,
+    } = {}) => {
       const page = browser();
-      await page.load();
+      page.metamask.isOffline = isOffline;
+      if (!isFirstLoad) await page.load();
+      page.slow.setAccounts(slowAccounts);
       let answer = () => {};
-      const waiting = new Promise<void>((resolve) => (answer = resolve));
-      const { config, reconnected } = await page.open(waiting);
+      page.slow.answers = new Promise((resolve) => (answer = resolve));
+      const { config, reconnected } = await page.open();
       await settle();
-      expect(getAccount(config).status).toBe('reconnecting');
+      expect(getAccount(config).status).toBe(
+        isFirstLoad ? 'connecting' : 'reconnecting'
+      );
       expect(getAccount(config).address).toBe(RABBY);
       expect(config.state.connections.size).toBe(2);
       const finish = async () => {
         answer();
         await reconnected;
+        await settle();
       };
       return { ...page, config, finish };
     };
@@ -156,20 +160,146 @@ describe('keepCurrentWallet', () => {
       expect(getAccount(config).status).toBe('disconnected');
     });
 
-    it('disconnects every wallet connected so far', async () => {
-      const { config, load, finish } = await loading();
+    it('disconnects every wallet, and one that answers later', async () => {
+      const { config, load, finish } = await loading({ slowAccounts: [SLOW] });
       await disconnectAll(config);
       await finish();
+      expect(config.state.connections.size).toBe(0);
       expect(getAccount(config).status).toBe('disconnected');
       expect(getAccount(await load()).status).toBe('disconnected');
     });
+
+    it('disconnects a late wallet when none was connected before', async () => {
+      const { config, load, finish } = await loading({
+        slowAccounts: [SLOW],
+        isFirstLoad: true,
+      });
+      await disconnectAll(config);
+      await finish();
+      expect(config.state.connections.size).toBe(0);
+      expect(getAccount(await load()).status).toBe('disconnected');
+    });
+
+    it('disconnects a wallet that answers during the disconnect', async () => {
+      const { rabby, config, load, finish } = await loading({
+        slowAccounts: [SLOW],
+      });
+      let revoke = () => {};
+      rabby.answers = new Promise((resolve) => (revoke = resolve));
+      const disconnected = disconnectAll(config);
+      await finish();
+      revoke();
+      await disconnected;
+      await settle();
+      expect(config.state.connections.size).toBe(0);
+      expect(getAccount(await load()).status).toBe('disconnected');
+    });
+
+    it('disconnects a late wallet when another fails to', async () => {
+      const { config, finish } = await loading({
+        slowAccounts: [SLOW],
+        isOffline: true,
+      });
+      await expect(disconnectAll(config)).rejects.toThrow('offline');
+      await finish();
+      const slow = config.connectors.find(({ id }) => id === 'slow')!;
+      expect(config.state.connections.has(slow.uid)).toBe(false);
+      expect(await slow.isAuthorized()).toBe(false);
+
+      // the one that failed doesn't take the place of the user's choice
+      expect(getAccount(config).status).toBe('disconnected');
+      await connect(config, {
+        connector: config.connectors.find(({ id }) => id === 'rabby')!,
+      });
+      await settle();
+      expect(getAccount(config).address).toBe(RABBY);
+    });
+
+    it('disconnects a late wallet while the user rejects another', async () => {
+      const { metamask, config, load, finish } = await loading({
+        slowAccounts: [SLOW],
+      });
+      await disconnectAll(config);
+      let reject = () => {};
+      metamask.answers = new Promise((_, no) => (reject = () => no('no')));
+      const connected = connect(config, {
+        connector: config.connectors.find(({ id }) => id === 'metamask')!,
+      });
+      await finish();
+      reject();
+      await expect(connected).rejects.toBe('no');
+      metamask.answers = Promise.resolve();
+      await settle();
+      expect(config.state.connections.size).toBe(0);
+      expect(getAccount(await load()).status).toBe('disconnected');
+    });
+
+    it('keeps a wallet the user connects after disconnecting', async () => {
+      const { metamask, config, finish } = await loading({
+        slowAccounts: [SLOW],
+      });
+      await disconnectAll(config);
+      await connect(config, {
+        connector: config.connectors.find(({ id }) => id === 'metamask')!,
+      });
+      await finish();
+      expect(getAccount(config).address).toBe(METAMASK);
+      metamask.setAccounts([OTHER_ACCOUNT]);
+      await settle();
+      expect(getAccount(config).address).toBe(OTHER_ACCOUNT);
+    });
+  });
+
+  it('keeps a wallet the user connects during the disconnect', async () => {
+    const { metamask, slow, load } = browser();
+    const config = await load();
+    let revoke = () => {};
+    metamask.answers = new Promise((resolve) => (revoke = resolve));
+    const disconnected = disconnectAll(config);
+    await settle();
+    slow.setAccounts([SLOW]);
+    await connect(config, {
+      connector: config.connectors.find(({ id }) => id === 'slow')!,
+    });
+    revoke();
+    await disconnected;
+    expect(getAccount(config).address).toBe(SLOW);
+    expect(getAccount(await load()).address).toBe(SLOW);
+  });
+
+  it('keeps the wallet the user connects after two disconnect', async () => {
+    const { slow, load } = browser();
+    slow.setAccounts([SLOW]);
+    slow.isOffline = true;
+    const config = await load();
+    expect(getConnections(config)).toHaveLength(3);
+    await expect(disconnectAll(config)).rejects.toThrow('offline');
+    expect(getAccount(config).status).toBe('disconnected');
+    await connect(config, {
+      connector: config.connectors.find(({ id }) => id === 'rabby')!,
+    });
+    expect(getAccount(config).address).toBe(RABBY);
+  });
+
+  it('hears each wallet connect by itself after disconnectAll', async () => {
+    for (const id of ['rabby', 'metamask'] as const) {
+      const page = browser();
+      const config = await page.load();
+      await disconnectAll(config);
+      const address = id === 'rabby' ? RABBY : METAMASK;
+      page[id].setAccounts([address]);
+      await settle();
+      expect(getAccount(config).address).toBe(address);
+      expect(getConnections(config)).toHaveLength(1);
+    }
   });
 
   it('disconnects the others when one wallet fails to', async () => {
     const { rabby, load } = browser();
     rabby.isOffline = true;
     const config = await load();
-    await disconnectAll(config);
+    await expect(disconnectAll(config)).rejects.toThrow('offline');
+    expect(getAccount(config).address).toBe(RABBY);
     rabby.setAccounts([]);
     expect(getAccount(await load()).status).toBe('disconnected');
   });
