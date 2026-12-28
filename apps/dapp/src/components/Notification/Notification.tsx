@@ -19,6 +19,8 @@ export type NotificationProps = {
   // Indicating if the notification is open or not
   isOpen?: boolean;
   isError?: boolean;
+  // stays until closed, instead of hiding after a few seconds
+  persistent?: boolean;
 };
 
 const Notification = ({ hash, title, isOpen, isError }: NotificationProps) => {
