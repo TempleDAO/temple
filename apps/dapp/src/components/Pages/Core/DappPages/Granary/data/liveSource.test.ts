@@ -15,6 +15,7 @@ import { wishingWellAbi } from 'constants/abis/WishingWell';
 import type { ConnectSigner } from 'services/SignerApi';
 import { fromDecimal, plain } from 'utils/amount';
 import { newToken } from 'utils/token';
+import { fmt } from './derive';
 import { createLiveSource } from './liveSource';
 import type { RawAuction, RawPosition } from './indexer';
 import {
@@ -689,7 +690,7 @@ describe('amounts from the indexer', () => {
     expect(plain(shown.totalDeposits)).toBe('3');
     expect(plain(shown.funding)).toBe('1');
     const [wish] = await live.getWishes(OWNER);
-    expect(wish.counted && plain(wish.counted)).toBe('9.333333333333333333');
+    expect(wish.counted && plain(wish.counted)).toBe('9.333333');
   });
 
   it.each([
@@ -729,7 +730,7 @@ describe('amounts from the indexer', () => {
           }
         )
       )
-    ).toBe('8.666666666666666667');
+    ).toBe('8.666666666666666666');
   });
 
   it("works out an unsettled auction's filled share from its funding", async () => {
@@ -741,4 +742,31 @@ describe('amounts from the indexer', () => {
       await counted(rawPosition({}, { funding: '9000000000000000000' }))
     ).toBe('8');
   });
+
+  it.each([18, 6])(
+    'still shows a wish after many part-filled auctions, with %i decimals',
+    async (decimals) => {
+      const from = newToken({ ...bid, decimals });
+      const unit = 10n ** BigInt(decimals);
+      // 1 of about 3 deposited in each, of which the funding fills about 1
+      const positions = Array.from({ length: 100 }, (_, i) =>
+        rawPosition(
+          { totalBidAmount: '1' },
+          {
+            bidToken: rawToken(from),
+            fixedPrice: '1000000000000000000',
+            totalDeposits: String(3n * unit + BigInt(i)),
+          }
+        )
+      );
+      const [wish] = await indexed(
+        {
+          MyWishes: [{ ...rawWish, fromAmount: String(100n * unit) }],
+          MyPositions: positions,
+        },
+        [from, fill]
+      ).getWishes(OWNER);
+      expect(wish.counted && fmt(wish.counted)).toBe('66.67');
+    }
+  );
 });
