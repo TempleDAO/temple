@@ -115,11 +115,10 @@ export async function createSafeApi(
   if (found.isErr()) {
     // A deployment that has never heard of the address is how it says the
     // wallet is not one of its multisigs.
-    return err(
-      found.error.kind === 'notFound'
-        ? { kind: 'notASafe' }
-        : { kind: 'unidentifiedContract', cause: found.error.cause }
-    );
+    if (found.error.kind === 'notFound') return err({ kind: 'notASafe' });
+    // The service didn't answer, but the chain can still rule a Safe out.
+    if (await lacksThreshold(client, wallet)) return err({ kind: 'notASafe' });
+    return err({ kind: 'unidentifiedContract', cause: found.error.cause });
   }
   const required = found.value.threshold;
 
@@ -260,6 +259,34 @@ export async function createSafeApi(
     queueUrl: `${service.appUrl}/transactions/queue?safe=${service.shortName}:${checksummed}`,
   };
   return ok(safe);
+}
+
+const SAFE_THRESHOLD = [
+  {
+    name: 'getThreshold',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256' }],
+  },
+] as const;
+
+// Every Safe answers getThreshold, so a contract that reverts or returns
+// nothing isn't one. A failed read or any other answer rules nothing out.
+async function lacksThreshold(
+  client: PublicClient,
+  address: Address
+): Promise<boolean> {
+  try {
+    await client.readContract({
+      address,
+      abi: SAFE_THRESHOLD,
+      functionName: 'getThreshold',
+    });
+    return false;
+  } catch (cause: unknown) {
+    return isRevert(cause);
+  }
 }
 
 const safeUrl = (api: string, checksummed: string) =>
