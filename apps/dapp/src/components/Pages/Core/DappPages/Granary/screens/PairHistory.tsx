@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import styled, { css } from 'styled-components';
 import { phone } from 'styles/breakpoints';
 import type { Auction } from '../data/types';
+import { isPositive } from 'utils/amount';
 import {
   endedAt,
   fillPct,
@@ -10,7 +11,6 @@ import {
   fmtM,
   fmtPrice,
   fmtRange,
-  isPositive,
   pairName,
   phaseOf,
 } from '../data/derive';

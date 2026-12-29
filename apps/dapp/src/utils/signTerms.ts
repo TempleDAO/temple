@@ -50,9 +50,9 @@ const termsText = (account: Address, timestamp: string): SafeSignable => ({
  * picks up where they got to. Throws what the wallet threw.
  */
 export async function signTerms(
-  p: TermsContext & { signMessage: (message: string) => Promise<Hex> }
+  p: TermsContext & { sign: (timestamp: string) => Promise<Hex> }
 ): Promise<TermsOutcome> {
-  const { service, publicClient, account, signMessage, signal } = p;
+  const { service, publicClient, account, sign, signal } = p;
   const wallet = await readWalletKind(service, publicClient, account);
   if (signal.aborted) return { kind: 'stopped' };
   if (wallet.isErr()) {
@@ -81,12 +81,12 @@ export async function signTerms(
         );
       }
     }
-    return waitForOwners(p, wallet.value.safe, timestamp, signMessage);
+    return waitForOwners(p, wallet.value.safe, timestamp, sign);
   }
 
   const timestamp = new Date().toISOString();
   const message = buildSpiceBazaarTosMessage(account, timestamp);
-  const signature = await signMessage(message);
+  const signature = await sign(timestamp);
   // Checked and kept even if the terms closed meanwhile, so the wallet isn't
   // asked twice. A contract wallet's signature can only be checked on chain.
   const isPlain = isSpiceBazaarTosSignatureValid(account, timestamp, signature);
@@ -149,14 +149,13 @@ async function waitForOwners(
   { account, onWaiting, signal }: TermsContext,
   safe: SafeApi,
   timestamp: string,
-  signMessage?: (message: string) => Promise<Hex>
+  sign?: (timestamp: string) => Promise<Hex>
 ): Promise<TermsOutcome> {
-  const message = buildSpiceBazaarTosMessage(account, timestamp);
   const signature = await safeSignature(
     {
       wallet: { kind: 'safe', safe },
-      request: signMessage
-        ? { kind: 'send', request: () => signMessage(message) }
+      request: sign
+        ? { kind: 'send', request: () => sign(timestamp) }
         : { kind: 'none' },
       signable: termsText(account, timestamp),
       onWaiting,

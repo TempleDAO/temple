@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { granaryKeys, useGranary } from 'providers/GranaryProvider';
-import { isPositive, pairIdOf, ZERO } from './derive';
+import { useGranary } from 'providers/GranaryProvider';
+import { granaryKeys } from 'utils/react-query-helpers';
+import { isPositive, ZERO } from 'utils/amount';
+import { pairIdOf } from './derive';
 import type { Auction, Token } from './types';
 
 // Every screen reads Granary data through these hooks. Each returns

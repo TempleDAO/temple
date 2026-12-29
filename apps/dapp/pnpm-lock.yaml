@@ -180,6 +180,9 @@ importers:
       '@cowprotocol/widget-react':
         specifier: ^0.12.0
         version: 0.12.0
+      '@mountainpath9/big-rational':
+        specifier: ^0.6.4
+        version: 0.6.4
       '@rainbow-me/rainbowkit':
         specifier: ^2.2.11
         version: 2.2.11(@tanstack/react-query@5.108.8(@types/react@18.3.12)(react@18.3.1))(@types/react@18.3.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@7.0.2)(viem@2.58.14(bufferutil@4.2.0)(typescript@7.0.2)(utf-8-validate@5.0.10)(zod@3.24.4))(wagmi@2.19.5(@tanstack/query-core@5.108.8)(@tanstack/react-query@5.108.8(@types/react@18.3.12)(react@18.3.1))(@types/react@18.3.12)(@vercel/blob@2.8.0)(bufferutil@4.2.0)(debug@4.4.3(supports-color@7.2.0))(react@18.3.1)(supports-color@7.2.0)(typescript@7.0.2)(utf-8-validate@5.0.10)(viem@2.58.14(bufferutil@4.2.0)(typescript@7.0.2)(utf-8-validate@5.0.10)(zod@3.24.4))(zod@3.24.4))
@@ -1036,6 +1039,9 @@ packages:
   '@metamask/utils@9.3.0':
     resolution: {integrity: sha512-w8CVbdkDrVXFJbfBSlDfafDR6BAkpDmv1bC1UJVCoVny5tW2RKAdn9i68Xf7asYT4TnUhl/hN4zfUiKQq9II4g==}
     engines: {node: '>=16.0.0'}
+
+  '@mountainpath9/big-rational@0.6.4':
+    resolution: {integrity: sha512-O3dB0dYqf9DIsL+oCq31/vaFIu4QCMAAv49WRcuzg5nqCUSZwFrBifZf9bfAOv5fPqLr+uD5bwVrdJ8N1xJrBA==}
 
   '@napi-rs/keyring-darwin-arm64@1.2.0':
     resolution: {integrity: sha512-CA83rDeyONDADO25JLZsh3eHY8yTEtm/RS6ecPsY+1v+dSawzT9GywBMu2r6uOp1IEhQs/xAfxgybGAFr17lSA==}
@@ -7645,6 +7651,8 @@ snapshots:
       uuid: 9.0.1
     transitivePeerDependencies:
       - supports-color
+
+  '@mountainpath9/big-rational@0.6.4': {}
 
   '@napi-rs/keyring-darwin-arm64@1.2.0':
     optional: true

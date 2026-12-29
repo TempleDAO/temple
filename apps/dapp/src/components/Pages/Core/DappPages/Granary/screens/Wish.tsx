@@ -9,19 +9,18 @@ import {
 import styled, { css, keyframes } from 'styled-components';
 import { phone } from 'styles/breakpoints';
 import type { Token } from '../data/types';
+import { isPositive, plain, ZERO } from 'utils/amount';
 import {
   addDays,
   auctionName,
+  badAmountText,
   fmt,
   fmtAmount,
   fmtDayTime,
   fmtDayYear,
-  isPositive,
   pairIdOf,
   pairName,
   parseTyped,
-  plain,
-  ZERO,
 } from '../data/derive';
 import {
   useGranaryWallet,
@@ -127,12 +126,13 @@ export const Wish = () => {
       );
   }
 
-  return give && get ? (
+  const decimals = wishTokens.find((t) => t.symbol === give)?.decimals;
+  return give && get && decimals !== undefined ? (
     <WishPairScreen
       give={give}
       get={get}
       tokens={tokens}
-      decimals={wishTokens.find((t) => t.symbol === give)?.decimals ?? 18}
+      decimals={decimals}
       setGive={setGive}
       setGet={setGet}
       linkAmount={params.get('amount') ?? undefined}
@@ -281,7 +281,6 @@ const WishPanel = ({
   const [days, setDays] = useState(DURATIONS[0]);
   const [stage, setStage] = useState<'form' | 'well' | 'done'>('form');
   const [made, setMade] = useState({ n: ZERO, until: wall });
-  const clean = amount.replace(/,/g, '').trim();
   const typed = parseTyped(amount, decimals);
   const over = !!account && !!typed && typed.gt(balance);
   const until = addDays(wall, days);
@@ -310,18 +309,18 @@ const WishPanel = ({
   };
 
   const cast = async () => {
-    if (busy) return;
+    if (busy || !typed) return;
     setBusy(true);
     try {
       const ok = await setWish({
         give,
         get,
-        amount: clean,
+        amount: typed,
         durationDays: days,
       });
       if (!ok) return;
       setConfirm(null);
-      setMade({ n: typed ?? ZERO, until });
+      setMade({ n: typed, until });
       setStage('well');
       // the coin lands ~1.06s into the toss; show the result just after
       setTimeout(() => setStage('done'), 1400);
@@ -409,7 +408,7 @@ const WishPanel = ({
           </InputBox>
           <Note $bad={over || !typed}>
             {!typed
-              ? `Enter a number with at most ${decimals} decimal places`
+              ? badAmountText(decimals)
               : `${over ? 'More than the ' : ''}${fmt(
                   balance
                 )} ${give} you hold`}

@@ -4,7 +4,7 @@ import { useWallet } from 'providers/WalletProvider';
 import type { Transaction } from '../DataTables/BidDataTable';
 import { Auction } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForTGLD/hooks/use-myActivity-bidsTGLDHistory';
 import { useApiManager } from 'hooks/use-api-manager';
-import { fromAtto } from 'utils/bigNumber';
+import { type Amount, fromDecimal, isPositive } from 'utils/amount';
 import { getAppConfig } from 'constants/config';
 import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
 
@@ -54,10 +54,10 @@ export const useMyActivityBidsSpiceHistory = (): {
         allPositions.map(async (p) => {
           const canClaim =
             Number(p.auctionInstance.endTime) * 1000 <= Date.now() &&
-            parseFloat(p.totalBidAmount) > 0 &&
+            isPositive(fromDecimal(p.totalBidAmount)) &&
             !p.hasClaimed;
 
-          let claimableTokens: number | undefined = undefined;
+          let claimableTokens: Amount | undefined = undefined;
 
           const auctionId = p.auctionInstance.id;
           const auctionAddress = auctionId?.split('-')[0]?.toLowerCase();
@@ -77,7 +77,9 @@ export const useMyActivityBidsSpiceHistory = (): {
               const [claimable] = await auction.getClaimableForEpochs(wallet, [
                 p.auctionInstance.epoch,
               ]);
-              claimableTokens = fromAtto(claimable.amount);
+              claimableTokens = targetAuction.auctionToken.brFromBi(
+                claimable.amount.toBigInt()
+              );
             } catch (err) {
               console.error(
                 `Failed to fetch claimable tokens for epoch ${p.auctionInstance.epoch}`,
@@ -91,10 +93,12 @@ export const useMyActivityBidsSpiceHistory = (): {
             epoch: p.auctionInstance.epoch,
             auctionEndDateTime: p.auctionInstance.endTime,
             claimableTokens,
-            unitPrice: parseFloat(p.auctionInstance.priceRatio).toFixed(5),
-            bidTotal: parseFloat(p.totalBidAmount).toFixed(2),
+            unitPrice: fromDecimal(
+              p.auctionInstance.priceRatio
+            ).toDecimalString(5),
+            bidTotal: fromDecimal(p.totalBidAmount).toDecimalString(2),
             auctionStaticConfig: targetAuction,
-            token: targetAuction?.auctionTokenSymbol,
+            token: targetAuction?.auctionToken.symbol,
             name: p.auctionInstance.spiceAuction?.name || '-',
           };
         })

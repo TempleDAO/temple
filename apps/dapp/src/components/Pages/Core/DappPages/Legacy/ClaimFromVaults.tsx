@@ -1,12 +1,8 @@
 import styled from 'styled-components';
-import {
-  formatBigNumber,
-  formatTemple,
-  getBigNumberFromString,
-} from 'components/Vault/utils';
-import { ZERO } from 'utils/bigNumber';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BigNumber, ethers } from 'ethers';
+import { formatTemple } from 'components/Vault/utils';
+import { type Amount, isPositive, ZERO } from 'utils/amount';
+import { useCallback, useEffect, useState } from 'react';
+import { ethers } from 'ethers';
 import { useWithdrawFromVault } from 'hooks/core/use-withdraw-from-vault';
 import { getAppConfig } from 'constants/config';
 import { TradeButton } from '../../NewUI/Home';
@@ -15,11 +11,14 @@ import { useWallet } from 'providers/WalletProvider';
 import { useNotification } from 'providers/NotificationProvider';
 import { VaultButton } from '../../VaultPages/VaultContent';
 
-const { vaultEarlyExit } = getAppConfig().contracts;
+const { contracts, tokens } = getAppConfig();
+const { vaultEarlyExit } = contracts;
+// a vault counts its amounts in TEMPLE
+const { templeToken } = tokens;
 
 const EMPTY_CLAIM_STATE = {
   claimSubvaultAddress: '',
-  claimAmount: '',
+  claimAmount: ZERO,
 };
 
 const LEGACY_SUBVAULTS = [
@@ -32,7 +31,7 @@ const LEGACY_SUBVAULTS = [
 export const ClaimFromVaults = () => {
   const { wallet, walletAddress, signer, connect } = useWallet();
   const [claimState, setClaimState] = useState(EMPTY_CLAIM_STATE);
-  const [vaultBalances, setVaultBalances] = useState<Record<string, BigNumber>>(
+  const [vaultBalances, setVaultBalances] = useState<Record<string, Amount>>(
     {}
   );
 
@@ -47,12 +46,14 @@ export const ClaimFromVaults = () => {
       LEGACY_SUBVAULTS.map(async (vault) => {
         const vaultContract = Vault__factory.connect(vault.id, signer);
         const shares = await vaultContract.shareBalanceOf(walletAddress);
-        const balance = await vaultContract.toTokenAmount(shares);
+        const balance = templeToken.brFromBi(
+          (await vaultContract.toTokenAmount(shares)).toBigInt()
+        );
 
         return { vault, balance };
       })
     );
-    const balancesByVault = balances.reduce<Record<string, BigNumber>>(
+    const balancesByVault = balances.reduce<Record<string, Amount>>(
       (balances, { vault, balance }) => ({
         ...balances,
         [vault.id]: balance,
@@ -65,10 +66,10 @@ export const ClaimFromVaults = () => {
 
     setVaultBalances(balancesByVault);
     setClaimState(
-      selectedVault.balance.gt(ZERO)
+      isPositive(selectedVault.balance)
         ? {
             claimSubvaultAddress: selectedVault.vault.id,
-            claimAmount: formatBigNumber(selectedVault.balance),
+            claimAmount: selectedVault.balance,
           }
         : EMPTY_CLAIM_STATE
     );
@@ -99,7 +100,7 @@ export const ClaimFromVaults = () => {
       walletAddress,
       vaultEarlyExit.address
     );
-    setAllowance(allowance);
+    setAllowance(templeToken.brFromBi(allowance.toBigInt()));
   }, [signer, walletAddress, claimState.claimSubvaultAddress]);
 
   useEffect(() => {
@@ -132,10 +133,10 @@ export const ClaimFromVaults = () => {
     }
   };
 
-  const claimAmountHandler = (contract: string, value: BigNumber) => {
+  const claimAmountHandler = (contract: string, value: Amount) => {
     setClaimState({
       claimSubvaultAddress: contract,
-      claimAmount: formatBigNumber(value),
+      claimAmount: value,
     });
   };
 
@@ -166,10 +167,7 @@ export const ClaimFromVaults = () => {
     });
   };
 
-  const insufficientAllowance = useMemo(
-    () => allowance.lt(getBigNumberFromString(claimState.claimAmount)),
-    [allowance, claimState.claimAmount]
-  );
+  const insufficientAllowance = allowance.lt(claimState.claimAmount);
 
   return (
     <ClaimContainer>
@@ -192,7 +190,7 @@ export const ClaimFromVaults = () => {
               connect();
             }}
           />
-        ) : Number(claimState.claimAmount) === 0 ? (
+        ) : !isPositive(claimState.claimAmount) ? (
           <ClaimButton
             label={`Nothing to Claim`}
             disabled={true}
@@ -212,10 +210,8 @@ export const ClaimFromVaults = () => {
           />
         ) : (
           <ClaimButton
-            label={`Redeem ${formatTemple(
-              Number(claimState.claimAmount)
-            )} TEMPLE`}
-            disabled={earlyWithdrawIsLoading || !claimState.claimAmount}
+            label={`Redeem ${formatTemple(claimState.claimAmount)} TEMPLE`}
+            disabled={earlyWithdrawIsLoading}
             onClick={async () => {
               await earlyWithdraw(
                 claimState.claimSubvaultAddress,

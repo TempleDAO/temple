@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Address } from 'viem';
+import { getAddress } from 'viem';
 import { useConfig } from 'wagmi';
-import { getAccount, signMessage } from 'wagmi/actions';
+import { getAccount } from 'wagmi/actions';
 import { getAppConfig } from 'constants/config';
+import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
 import { safeMsigService, type SafeWaiting } from 'utils/safe';
 import { resumeTerms, signTerms, type TermsOutcome } from 'utils/signTerms';
@@ -30,6 +31,7 @@ const termsChain = () => {
  */
 export const useSignTerms = (onSigned: () => void) => {
   const config = useConfig();
+  const { connectSigner } = useApiManager();
   const { walletAddress, switchNetwork } = useWallet();
   const [isSigning, setIsSigning] = useState(false);
   const [waiting, setWaiting] = useState<SafeWaiting>();
@@ -80,7 +82,7 @@ export const useSignTerms = (onSigned: () => void) => {
     void run(signal, () =>
       resumeTerms({
         ...termsChain(),
-        account: walletAddress as Address,
+        account: getAddress(walletAddress),
         onWaiting: (w) => !signal.aborted && setWaiting(w),
         signal,
       })
@@ -101,22 +103,17 @@ export const useSignTerms = (onSigned: () => void) => {
       const { chainId } = granary;
       if (getAccount(config).chainId !== chainId) await switchNetwork(chainId);
       if (signal.aborted) return { kind: 'stopped' };
-      if (getAccount(config).chainId !== chainId) {
-        return {
-          kind: 'failed',
-          message: 'Switch your wallet to the Granary network',
-        };
-      }
+      const account = getAddress(walletAddress);
+      const sapi = await connectSigner({ account, chainId }, signal);
       return signTerms({
         ...termsChain(),
-        account: walletAddress as Address,
-        signMessage: (message) =>
-          signMessage(config, { account: walletAddress as Address, message }),
+        account,
+        sign: sapi.terms.sign,
         onWaiting: (w) => !signal.aborted && setWaiting(w),
         signal,
       });
     });
-  }, [config, run, switchNetwork, walletAddress]);
+  }, [config, connectSigner, run, switchNetwork, walletAddress]);
 
   return { sign, isSigning, waiting, error };
 };

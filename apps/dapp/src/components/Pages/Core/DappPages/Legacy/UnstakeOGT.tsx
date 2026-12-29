@@ -1,34 +1,19 @@
 import styled from 'styled-components';
 import { useWallet } from 'providers/WalletProvider';
 import { useRefreshWalletState } from 'hooks/use-refresh-wallet-state';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useUnstakeOGTemple } from 'hooks/core/use-unstake-ogtemple';
-import {
-  formatBigNumber,
-  formatTemple,
-  getBigNumberFromString,
-} from 'components/Vault/utils';
-import { ZERO } from 'utils/bigNumber';
+import { formatTemple } from 'components/Vault/utils';
+import { isPositive, sumBr } from 'utils/amount';
 import { useStaking } from 'providers/StakingProvider';
-import { BigNumber } from 'ethers';
 import { TradeButton } from '../../NewUI/Home';
 
 export const UnstakeOGT = () => {
   const { wallet, signer, balance, updateBalance, connect } = useWallet();
   const refreshWallet = useRefreshWalletState();
-  const [unstakeAmount, setUnstakeAmount] = useState<string>('');
   const { lockedEntries, updateLockedEntries, claimOgTemple } = useStaking();
-  const [unstake, { isLoading: unstakeLoading }] = useUnstakeOGTemple(() => {
-    void refreshWallet();
-    setUnstakeAmount('');
-  });
-
-  useEffect(() => {
-    const amount = balance.OGTEMPLE.eq(ZERO)
-      ? ''
-      : formatBigNumber(balance.OGTEMPLE);
-    setUnstakeAmount(amount);
-  }, [balance]);
+  const [unstake, { isLoading: unstakeLoading }] =
+    useUnstakeOGTemple(refreshWallet);
 
   useEffect(() => {
     const onMount = async () => {
@@ -41,12 +26,7 @@ export const UnstakeOGT = () => {
     // oxlint-disable-next-line react/exhaustive-deps
   }, [wallet, signer]);
 
-  const bigAmount = getBigNumberFromString(unstakeAmount || '0');
-  const buttonIsDisabled =
-    unstakeLoading ||
-    !unstakeAmount ||
-    balance.OGTEMPLE.lte(ZERO) ||
-    bigAmount.gt(balance.OGTEMPLE);
+  const buttonIsDisabled = unstakeLoading || !isPositive(balance.OGTEMPLE);
 
   const handleUnlockOGT = async () => {
     await Promise.all(
@@ -84,12 +64,7 @@ export const UnstakeOGT = () => {
               disabled={Date.now() < lockedEntries[0].lockedUntilTimestamp}
             >
               Claim{' '}
-              {formatTemple(
-                lockedEntries.reduce(
-                  (sum, cur) => sum.add(cur.balanceOGTemple),
-                  BigNumber.from('0')
-                )
-              )}{' '}
+              {formatTemple(sumBr(lockedEntries.map((e) => e.balanceOGTemple)))}{' '}
               OGTemple
             </TradeButton>
           )}
@@ -109,9 +84,8 @@ export const UnstakeOGT = () => {
       ) : (
         <>
           <Subtitle>
-            You have{' '}
-            {balance.OGTEMPLE ? formatTemple(balance.OGTEMPLE) : '0.00'} OGT you
-            can unstake and convert to TEMPLE.
+            You have {formatTemple(balance.OGTEMPLE)} OGT you can unstake and
+            convert to TEMPLE.
           </Subtitle>
           <ButtonContainer>
             {!wallet ? (
@@ -124,7 +98,7 @@ export const UnstakeOGT = () => {
             ) : (
               <TradeButton
                 disabled={buttonIsDisabled}
-                onClick={() => unstake(unstakeAmount)}
+                onClick={() => unstake(balance.OGTEMPLE)}
               >
                 Unstake
               </TradeButton>

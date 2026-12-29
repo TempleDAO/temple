@@ -43,7 +43,6 @@ export type RawAuction = {
   totalDeposits: string;
   funding: string;
   filledBids: string;
-  userRefund: string;
 };
 
 export type RawPair = {
@@ -101,7 +100,6 @@ const AUCTION = `
   totalDeposits
   funding
   filledBids
-  userRefund
 `;
 
 const POSITION = `

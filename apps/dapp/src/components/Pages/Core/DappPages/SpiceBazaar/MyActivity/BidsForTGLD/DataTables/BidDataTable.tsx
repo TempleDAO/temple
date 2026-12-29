@@ -2,14 +2,15 @@ import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
 import * as breakpoints from 'styles/breakpoints';
-import { formatNumberWithCommas } from 'utils/formatter';
+import { formatTokenWithCommas } from 'utils/formatter';
+import { type Amount, isPositive } from 'utils/amount';
 import { ScrollBar } from 'components/Pages/Core/DappPages/SpiceBazaar/components/CustomScrollBar';
 
 export type Transaction = {
   epochId: string;
   auctionEndDateTime: string;
   bidAmount: string;
-  claimableTokens: number | undefined;
+  claimableTokens: Amount | undefined;
   unit: string;
   unitPrice: string;
 };
@@ -96,15 +97,16 @@ export const DataTable: React.FC<TableProps> = ({
                     </DataCell>
                     <DataCell>{transaction.bidAmount} USDS</DataCell>
                     <DataCell>
-                      {transaction.claimableTokens
-                        ? formatNumberWithCommas(transaction.claimableTokens)
+                      {transaction.claimableTokens &&
+                      isPositive(transaction.claimableTokens)
+                        ? formatTokenWithCommas(transaction.claimableTokens)
                         : ' - '}
                     </DataCell>
                     <DataCell>{transaction.unit}</DataCell>
                     <DataCell>{transaction.unitPrice}</DataCell>
                     <DataCell>
                       <ButtonContainer>
-                        {Number(transaction.claimableTokens) > 0 && (
+                        {isPositive(transaction.claimableTokens) && (
                           <TradeButton
                             onClick={() => onClaim(Number(transaction.epochId))}
                             style={{ whiteSpace: 'nowrap', margin: 0 }}

@@ -1,15 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import styled, { css } from 'styled-components';
 import { phone } from 'styles/breakpoints';
-import {
-  auctionName,
-  fillPct,
-  fmt,
-  fmtLeft,
-  fmtPrice,
-  isPositive,
-  ZERO,
-} from '../data/derive';
+import { isPositive, ZERO } from 'utils/amount';
+import { auctionName, fillPct, fmt, fmtLeft, fmtPrice } from '../data/derive';
 import { useMyPositions, useNow, useWalletBalance } from '../data/hooks';
 import {
   Big,
