@@ -16,7 +16,7 @@ import {
 } from '@mountainpath9/overlord-viem';
 import { delayUntilNextCheckTime } from '@/utils/task-checks';
 import { Address, encodeFunctionData, getContract } from 'viem';
-import * as StableGoldAuction from '@/abi/IStableGoldAuction';
+import { iStableGoldAuctionAbi } from '@temple/contracts/abis/IStableGoldAuction';
 
 export const taskIdPrefix = 'tlgddaigoldauction-a-';
 
@@ -41,7 +41,7 @@ export async function startAuction(
     ...(await getMainnetSubmissionParams(ctx)),
   });
   const auction = getContract({
-    abi: StableGoldAuction.ABI,
+    abi: iStableGoldAuctionAbi,
     address: params.contracts.auction,
     client: pclient,
   });
@@ -93,7 +93,7 @@ export async function startAuction(
     }
   }
   const data = encodeFunctionData({
-    abi: StableGoldAuction.ABI,
+    abi: iStableGoldAuctionAbi,
     functionName: 'startAuction',
   });
   const tx = { data, to: params.contracts.auction };

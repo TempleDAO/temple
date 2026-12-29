@@ -1,0 +1,27 @@
+{
+  "name": "@temple/contracts",
+  "version": "0.0.1",
+  "description": "Temple contract ABIs and addresses, shared by the dapp and the automations",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    "./abis/*": "./src/abis/*.ts",
+    "./addresses/*": "./src/addresses/*.ts"
+  },
+  "scripts": {
+    "check": "tsc",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives .",
+    "lint:fix": "pnpm lint --fix",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "install-abis": "./scripts/install-abis.sh"
+  },
+  "devDependencies": {
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "viem": "catalog:"
+  },
+  "private": true
+}

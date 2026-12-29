@@ -21,6 +21,7 @@
     "@mountainpath9/big-rational": "catalog:",
     "@rainbow-me/rainbowkit": "^2.2.11",
     "@tanstack/react-query": "^5.108.8",
+    "@temple/contracts": "workspace:*",
     "@tippyjs/react": "^4.2.6",
     "buffer": "^6.0.3",
     "date-fns": "catalog:",

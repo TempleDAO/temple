@@ -1,4 +1,4 @@
-export const ABI = [
+export const iTempleGoldAbi = [
   {
     "type": "function",
     "name": "allowance",

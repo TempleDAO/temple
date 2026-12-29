@@ -15,7 +15,7 @@
           packages = [
             pkgs.nodejs_26 # matches packages/package.json engines.node major
             pkgs.yarn # protocol/
-            pkgs.jq # the automations' install-abis script
+            pkgs.jq # packages/contracts' install-abis script
             (import ./pnpm.nix { inherit pkgs; packageJson = ../packages/package.json; })
             (import ./foundry.nix { inherit pkgs; })
           ];

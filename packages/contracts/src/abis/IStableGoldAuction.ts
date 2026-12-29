@@ -1,4 +1,4 @@
-export const ABI = [
+export const iStableGoldAuctionAbi = [
   {
     "type": "function",
     "name": "auctionStarter",
