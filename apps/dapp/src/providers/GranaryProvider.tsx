@@ -8,7 +8,6 @@ import {
   useRef,
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useConnectWallet } from '@web3-onboard/react';
 import { useWallet } from 'providers/WalletProvider';
 import { useNotification } from 'providers/NotificationProvider';
 import { useApiManager } from 'hooks/use-api-manager';
@@ -152,6 +151,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     switchNetwork,
     getConnectedSigner,
     ensureAllowanceWithSigner,
+    connect,
   } = useWallet();
   const { papi } = useApiManager();
   const { openNotification, closeNotification } = useNotification();
@@ -211,11 +211,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     // oxlint-disable-next-line react/exhaustive-deps
     [papi]
   );
-  const [, connectWallet] = useConnectWallet();
   const queryClient = useQueryClient();
-  const connect = useCallback(() => {
-    void connectWallet();
-  }, [connectWallet]);
 
   /* ---------- reads ---------- */
 

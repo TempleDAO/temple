@@ -67,3 +67,11 @@ describe('cachedSubgraphQuery', () => {
     await expect(read('0x1')).resolves.toEqual({ user: null });
   });
 });
+
+it('asks for a user by lowercase address, as the subgraph stores them', () => {
+  const { request } = user(
+    '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+    'SpiceAuction'
+  );
+  expect(request).toContain('0xd8da6bf26964af9d7eed9e03e53415d37aa96045');
+});

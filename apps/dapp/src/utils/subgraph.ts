@@ -639,7 +639,7 @@ export function userTransactionsDAIGoldAuctions(
   const label = 'UserTransactionsDAIGoldAuctions';
   const request = `
   {
-     user(id: "${id}") {
+     user(id: "${id.toLowerCase()}") {
        positions(where: {auctionType: StableGoldAuction}) {
            transactions(orderDirection: desc, orderBy: timestamp) {
                id
@@ -697,7 +697,7 @@ export function user(id: string, auction: string): SubGraphQuery<UserResp> {
   const label = 'User';
   const request = `
   {
-    user(id: "${id}") {
+    user(id: "${id.toLowerCase()}") {
         positions(where: {auctionType: "${auction}"}) {
             auctionInstance {
                 id
@@ -767,7 +767,7 @@ export function userTransactionsSpiceAuctions(
   const label = 'UserTransactionsSpiceAuctionsResp';
   const request = `
   {
-     user(id: "${id}") {
+     user(id: "${id.toLowerCase()}") {
         positions(where: {auctionType: SpiceAuction}) {
            auctionInstance{
               ... on SpiceAuctionInstance {

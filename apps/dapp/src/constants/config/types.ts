@@ -1,4 +1,5 @@
 import { Contract, providers, Signer } from 'ethers';
+import type { Chain as ViemChain } from 'viem';
 import {
   DaiGoldAuction,
   LockedOGTemple,
@@ -17,7 +18,10 @@ export type ContractAddress = string;
 
 export type Chain = {
   id: number;
+  viemChain: ViemChain;
   rpcUrl: string;
+  // the chain's name in Safe's service and app links: eth:0x1234…
+  safeShortName: string;
   explorer: {
     contractUrl: (address: string) => string;
     transactionUrl: (hash: string) => string;
@@ -55,7 +59,7 @@ export type GranaryConfig = {
 
 export type AppConfig = {
   chains: Chain[];
-  // The chain for explorer links, the trade widget and wallet RPC URLs.
+  // The chain for explorer links and the trade widget.
   // Contracts and auctions name their own.
   defaultChain: Chain;
   // The Granary shows only auctions whose tokens are in here or in granary.wishTokens.
