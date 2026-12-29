@@ -2,10 +2,12 @@ import { getAppConfig } from 'constants/config';
 import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
 import {
+  debtAt,
   ltvOf,
-  maxDebt,
+  MAX_LTV,
   maxText,
-  minSupply,
+  minText,
+  missingCollateral,
   partAt,
   type Position,
   showLtv,
@@ -53,9 +55,11 @@ export const Supply: React.FC<IProps> = ({
   const debt = accountPosition?.currentDebt ?? ZERO;
   const collateral = accountPosition?.collateral ?? ZERO;
   const estimatedCollateral = collateral.add(supplyValue);
-  const canBorrow = maxDebt(estimatedCollateral, prices.tpi).sub(debt);
+  const canBorrow = debtAt(MAX_LTV, estimatedCollateral, prices.tpi).sub(debt);
   // still to supply before the minimum loan can be borrowed
-  const missing = minSupply(minBorrow ?? ZERO).sub(collateral.sub(debt));
+  const missing =
+    minBorrow &&
+    missingCollateral({ collateral, currentDebt: debt }, minBorrow, prices.tpi);
 
   return (
     <>
@@ -80,14 +84,14 @@ export const Supply: React.FC<IProps> = ({
         hint={`Balance: ${maxText(balance)}`}
         width="100%"
       />
-      {missing.gt(supplyValue) && (
+      {missing?.gt(supplyValue) && (
         <Warning>
           <InfoCircle>
             <p>i</p>
           </InfoCircle>
           <p>
-            You should supply at least {missing.toDecimalString(2)} TEMPLE in
-            order to meet the minimum borrow requirement.
+            You should supply at least {minText(missing)} TEMPLE in order to
+            meet the minimum borrow requirement.
           </p>
         </Warning>
       )}

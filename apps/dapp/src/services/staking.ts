@@ -9,6 +9,7 @@ import { templeGoldAbi } from 'constants/abis/TempleGold';
 import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
 import type { AppConfig, ChainId } from 'constants/config/types';
 import type { Amount } from 'utils/amount';
+import { baseUnits } from 'utils/token';
 import {
   type OnSafeWait,
   type Send,
@@ -150,7 +151,7 @@ export const createStakingSignerApi = (
         {
           ...staking,
           functionName: 'stake',
-          args: [tokens.templeToken.biFromBr(amount)],
+          args: [baseUnits(tokens.templeToken, amount)],
         },
         onSafeWait
       ),
@@ -160,7 +161,7 @@ export const createStakingSignerApi = (
         {
           ...staking,
           functionName: 'withdraw',
-          args: [tokens.templeToken.biFromBr(amount), claimRewards],
+          args: [baseUnits(tokens.templeToken, amount), claimRewards],
         },
         onSafeWait
       ),

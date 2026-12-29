@@ -5,7 +5,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getAppConfig } from 'constants/config';
 import { granaryKeys } from 'utils/react-query-helpers';
 import { isPositive, plain, toNumber, ZERO } from 'utils/amount';
-import { fmt, fmtDayTime, fmtLeft, parseTyped } from '../data/derive';
+import {
+  badAmountText,
+  fmt,
+  fmtDayTime,
+  fmtLeft,
+  parseTyped,
+} from '../data/derive';
 import {
   useGranaryWallet,
   useStaking,
@@ -221,10 +227,14 @@ const StakeForm = ({ s }: { s: StakingSummary }) => {
         text={text}
         setText={setText}
         max={s.available}
-        bad={over}
-        hint={`${over ? 'More than the ' : ''}${fmt(
-          s.available
-        )} TEMPLE in your wallet`}
+        bad={over || !typed}
+        hint={
+          typed
+            ? `${over ? 'More than the ' : ''}${fmt(
+                s.available
+              )} TEMPLE in your wallet`
+            : badAmountText(templeToken.decimals)
+        }
       />
       <Check checked={bridged} onChange={setBridged}>
         TGLD can&apos;t be sent to another address, only bridged to the same
@@ -279,9 +289,13 @@ const UnstakeForm = ({ s }: { s: StakingSummary }) => {
         text={text}
         setText={setText}
         max={s.staked}
-        bad={over}
+        bad={over || !typed}
         disabled={!!lockedUntil}
-        hint={`${over ? 'More than the ' : ''}${fmt(s.staked)} TEMPLE staked`}
+        hint={
+          typed
+            ? `${over ? 'More than the ' : ''}${fmt(s.staked)} TEMPLE staked`
+            : badAmountText(templeToken.decimals)
+        }
       />
       <Check checked={claim} onChange={setClaim} disabled={!!lockedUntil}>
         Also claim my {fmt(s.rewards)} TGLD
