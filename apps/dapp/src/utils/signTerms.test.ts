@@ -91,7 +91,7 @@ function scriptedSafe({ signed = 0, id = '' } = {}) {
       return reply({
         safe: SAFE,
         safeTxHash: SIGN_TX,
-        nonce: 4,
+        nonce: '4',
         isExecuted: false,
         transactionHash: null,
         isSuccessful: null,

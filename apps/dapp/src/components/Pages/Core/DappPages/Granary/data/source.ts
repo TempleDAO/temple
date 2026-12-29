@@ -104,7 +104,6 @@ export type GranaryErrorCode =
   | 'StakingPaused'
   | 'UnstakeLocked'
   | 'NotDeployed'
-  | 'WrongNetwork'
   | 'SafeLostContact'
   | 'UserRejected';
 

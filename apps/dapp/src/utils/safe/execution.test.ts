@@ -1,20 +1,21 @@
-import { utils } from 'ethers';
+import type { Hex } from 'viem';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSafeThreshold, waitForSafeExecution } from './safeTx';
+import { isSafe, waitForSafeExecution } from './execution';
 import {
   executionFailure,
+  hashOf,
   OWNER,
   PROPOSAL,
   SAFE,
   ScriptedChain,
   TX_HASH,
-} from './testChain';
+} from 'utils/viem/testChain';
 
 const API = 'https://api.safe.global/tx-service/sep/api/v2';
 const PROPOSAL_URL = `${API}/multisig-transactions/${PROPOSAL}/`;
-const AT_NONCE_URL = `${API}/safes/${SAFE}/multisig-transactions/?nonce=7&executed=true`;
-const OTHER = utils.id('another proposal');
-const SPED_UP = utils.id('sped up');
+const AT_NONCE_URL = `${API}/safes/${SAFE}/multisig-transactions/?nonce=7&executed=true&limit=1`;
+const OTHER = hashOf('another proposal');
+const SPED_UP = hashOf('sped up');
 const SECOND = 1_000;
 const HOUR = 3_600 * SECOND;
 
@@ -25,11 +26,12 @@ const waiting = {
   isExecuted: false,
   isSuccessful: null,
   transactionHash: null,
+  confirmations: [],
 };
 const executed = {
   ...waiting,
   isExecuted: true,
-  isSuccessful: true,
+  isSuccessful: true as boolean | null,
   transactionHash: TX_HASH,
 };
 
@@ -50,7 +52,6 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  chain.removeAllListeners();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -58,17 +59,21 @@ afterEach(() => {
 // starts the wait; `result` is what it came to, or 'waiting'
 const start = (hash = PROPOSAL) => {
   const controller = new AbortController();
-  const wait = { result: 'waiting', controller };
-  waitForSafeExecution(SAFE, hash, 11155111, chain, controller.signal).then(
+  const wait: { result: string; controller: AbortController } = {
+    result: 'waiting',
+    controller,
+  };
+  waitForSafeExecution(chain.client, SAFE, hash, controller.signal).then(
     (r) => (wait.result = r.transactionHash),
-    (err) => (wait.result = err.reason ?? err.message)
+    (err) => (wait.result = err.message)
   );
   return wait;
 };
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
-const execute = (body: object = executed) => {
+const execute = (tx = executed) => {
   chain.safeNonce = 8;
-  service[AT_NONCE_URL] = { body: { results: [body] } };
+  service[AT_NONCE_URL] = { body: { results: [tx] } };
+  if (tx.safeTxHash === PROPOSAL) service[PROPOSAL_URL] = { body: tx };
   chain.mine(TX_HASH);
 };
 
@@ -117,6 +122,14 @@ describe('a proposal the owners execute later', () => {
       () => execute({ ...executed, safeTxHash: OTHER }),
       REPLACED,
     ],
+    [
+      'replaced, and deleted',
+      () => {
+        execute({ ...executed, safeTxHash: OTHER });
+        delete service[PROPOSAL_URL];
+      },
+      REPLACED,
+    ],
   ])('%s', async (_, act, result) => {
     const wait = start();
     await pass(30 * SECOND);
@@ -137,6 +150,41 @@ describe('a proposal the owners execute later', () => {
     execute();
     await pass(10 * SECOND);
     expect(wait.result).toBe(TX_HASH);
+  });
+
+  it('keeps waiting while its own record lags', async () => {
+    const wait = start();
+    await pass(SECOND);
+    execute();
+    service[PROPOSAL_URL] = { body: waiting };
+    await pass(30 * SECOND);
+    expect(wait.result).toBe('waiting');
+    execute();
+    await pass(10 * SECOND);
+    expect(wait.result).toBe(TX_HASH);
+  });
+
+  it('reports a replacement after a record with no hash is deleted', async () => {
+    service[PROPOSAL_URL] = { body: { ...executed, transactionHash: null } };
+    const wait = start();
+    await pass(SECOND);
+    execute({ ...executed, safeTxHash: OTHER });
+    delete service[PROPOSAL_URL];
+    await pass(10 * SECOND);
+    expect(wait.result).toBe(REPLACED);
+  });
+
+  it('waits a minute after a 429 on what took its nonce', async () => {
+    const wait = start();
+    await pass(SECOND);
+    execute({ ...executed, safeTxHash: OTHER });
+    service[AT_NONCE_URL] = { status: 429 };
+    await pass(10 * SECOND);
+    execute({ ...executed, safeTxHash: OTHER });
+    await pass(55 * SECOND);
+    expect(wait.result).toBe('waiting');
+    await pass(5 * SECOND);
+    expect(wait.result).toBe(REPLACED);
   });
 
   it('finds a proposal the service does not have yet', async () => {
@@ -160,12 +208,31 @@ describe('a proposal the owners execute later', () => {
     await pass(2 * SECOND);
     expect(requests).toHaveLength(2);
     execute();
-    service[AT_NONCE_URL] = { status: 429 };
+    service[PROPOSAL_URL] = { status: 429 };
     await pass(10 * SECOND);
     execute();
     await pass(55 * SECOND);
     expect(wait.result).toBe('waiting');
     await pass(5 * SECOND);
+    expect(wait.result).toBe(TX_HASH);
+  });
+
+  it("outlasts answers it can't use from the service", async () => {
+    const wait = start();
+    await pass(SECOND);
+    execute();
+    for (const answer of [
+      { status: 500 },
+      { body: { ...executed, safe: OWNER } },
+      { body: { ...executed, safeTxHash: OTHER } },
+      { body: {} },
+    ]) {
+      service[PROPOSAL_URL] = answer;
+      await pass(20 * SECOND);
+      expect(wait.result).toBe('waiting');
+    }
+    execute();
+    await pass(15 * SECOND);
     expect(wait.result).toBe(TX_HASH);
   });
 
@@ -190,6 +257,26 @@ describe('a proposal the owners execute later', () => {
   it('stops at once on the signal', async () => {
     const wait = start();
     await pass(30 * SECOND);
+    wait.controller.abort(new Error('stopped'));
+    await pass(0);
+    expect(wait.result).toBe('stopped');
+  });
+
+  it('needs one request once the owners execute it', async () => {
+    const wait = start();
+    await pass(SECOND);
+    execute();
+    service[AT_NONCE_URL] = { status: 429 };
+    await pass(10 * SECOND);
+    expect(wait.result).toBe(TX_HASH);
+    expect(requests).toEqual([PROPOSAL_URL, PROPOSAL_URL]);
+  });
+
+  it('asks a failing service once a poll, and stops at once', async () => {
+    service[PROPOSAL_URL] = { status: 500 };
+    const wait = start();
+    await pass(SECOND);
+    expect(requests).toHaveLength(1);
     wait.controller.abort(new Error('stopped'));
     await pass(0);
     expect(wait.result).toBe('stopped');
@@ -222,7 +309,7 @@ describe('a proposal the owners execute later', () => {
 describe('a Safe that executed at once', () => {
   const pending = { hash: TX_HASH, blockNumber: null };
   // mines `data` from the owner in the pending transaction's place
-  const replaceWith = (data: string) => {
+  const replaceWith = (data: Hex) => {
     chain.block = 102;
     chain.ownerNonce = 4;
     chain.transactions = [{ hash: SPED_UP, blockNumber: 101, data }];
@@ -246,7 +333,7 @@ describe('a Safe that executed at once', () => {
         replaceWith('0x1234');
         chain.mine(SPED_UP);
       },
-      'repriced',
+      SPED_UP,
     ],
     [
       'sped up, and failed inside the Safe',
@@ -293,7 +380,7 @@ describe('a Safe that executed at once', () => {
     replaceWith('0x1234');
     chain.mine(SPED_UP);
     await pass(120 * SECOND);
-    expect(wait.result).toBe('repriced');
+    expect(wait.result).toBe(SPED_UP);
   });
 
   it('stops at once on the signal', async () => {
@@ -305,25 +392,27 @@ describe('a Safe that executed at once', () => {
   });
 });
 
-describe('getSafeThreshold', () => {
-  it('reads a Safe, and is undefined for an ordinary wallet', async () => {
-    expect(await getSafeThreshold(SAFE, chain)).toBe(2);
-    expect(await getSafeThreshold(OWNER, chain)).toBeUndefined();
+describe('isSafe', () => {
+  const failCallsWith = (message: string, code: number) => {
+    const send = chain.send.bind(chain);
+    chain.send = async (method, params) => {
+      if (method === 'eth_call')
+        throw Object.assign(new Error(message), { code });
+      return send(method, params);
+    };
+  };
+
+  it('tells a Safe from an ordinary wallet', async () => {
+    expect(await isSafe(chain.client, SAFE)).toBe(true);
+    expect(await isSafe(chain.client, OWNER)).toBe(false);
   });
 
-  it('is undefined for another contract, and throws when a read fails', async () => {
-    const failWith = (message: string) =>
-      vi.spyOn(chain, 'call').mockRejectedValue(
-        Object.assign(new Error(message), {
-          code: 'CALL_EXCEPTION',
-          error: { message },
-        })
-      );
-    failWith('execution reverted');
-    expect(await getSafeThreshold(SAFE, chain)).toBeUndefined();
-    failWith('timeout');
-    await expect(getSafeThreshold(SAFE, chain)).rejects.toThrow('timeout');
-    vi.spyOn(chain, 'getCode').mockRejectedValue(new Error('offline'));
-    await expect(getSafeThreshold(SAFE, chain)).rejects.toThrow('offline');
+  it('is false for another contract, and throws when a read fails', async () => {
+    failCallsWith('execution reverted', 3);
+    expect(await isSafe(chain.client, SAFE)).toBe(false);
+    failCallsWith('timeout', -32603);
+    await expect(isSafe(chain.client, SAFE)).rejects.toThrow('timeout');
+    chain.down = true;
+    await expect(isSafe(chain.client, SAFE)).rejects.toThrow('RPC is down');
   });
 });

@@ -136,12 +136,12 @@ function scriptedSafeService(ticks: Tick[]) {
             preparedSignature: t.message.signature,
           });
     }
-    if (path === `/tx-service/eth/api/v1/multisig-transactions/${SIGN_TX}/`) {
+    if (path === `/tx-service/eth/api/v2/multisig-transactions/${SIGN_TX}/`) {
       if (t.byHash === undefined) throw new Error('unscripted proposal read');
       return json({
         safe: SAFE,
         safeTxHash: SIGN_TX,
-        nonce: t.byHash === 'replaced' ? 4 : 5,
+        nonce: t.byHash === 'replaced' ? '4' : '5',
         isExecuted: false,
         transactionHash: null,
         isSuccessful: null,

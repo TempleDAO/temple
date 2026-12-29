@@ -20,6 +20,28 @@ export class WalletChangedError extends BaseError {
   }
 }
 
+/**
+ * WalletConnect lost the Safe before it answered. The Safe can still hold the
+ * prompt or proposal.
+ */
+export class SafeLostContactError extends BaseError {
+  override name = 'SafeLostContactError';
+  constructor(cause: Error) {
+    super(
+      'Lost contact with your Safe. The transaction may still be there: check before you try again.',
+      { cause }
+    );
+  }
+}
+
+/** Whether a request to a Safe failed with WalletConnect's own error. */
+export function isLostContact(e: unknown): e is Error {
+  return (
+    e instanceof Error &&
+    /request expired|failed to publish|user disconnected/i.test(e.message)
+  );
+}
+
 /** The wallet refused, or was never asked. */
 export function endedUnsigned(e: unknown): boolean {
   return isUserRejection(e) || e instanceof WalletChangedError;

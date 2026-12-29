@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWallet } from 'providers/WalletProvider';
 import type { Amount } from 'utils/amount';
 import { useNotification } from 'providers/NotificationProvider';
+import { txErrorMessage } from 'utils/viem/errors';
 import { useApiManager } from 'hooks/use-api-manager';
 import { granaryKeys } from 'utils/react-query-helpers';
 import { getAppConfig } from 'constants/config';
@@ -57,7 +58,7 @@ export type GranaryActions = {
   // Each resolves true once the transaction is mined, false if it failed or
   // needed a wallet first. Failures are shown as a notification. A deposit
   // whose wait was stopped, or a stake that a newer one took over from,
-  // resolves false without one.
+  // resolves false without one, unless contact with the Safe was lost.
   deposit: (
     auction: Auction,
     amount: Amount,
@@ -114,30 +115,21 @@ const ERROR_TEXT: Record<GranaryErrorCode, string> = {
   StakingPaused: 'Staking is paused',
   UnstakeLocked: 'Your stake is still locked',
   NotDeployed: 'Not deployed on this network yet',
-  WrongNetwork: 'Switch your wallet to the Granary network',
   UserRejected: 'Transaction rejected',
   SafeLostContact:
     'Lost contact with your Safe. The transaction may still be there: check before you try again.',
 };
 
 const walletMessage = (err: unknown) => {
-  const e = err as { message?: unknown; error?: { message?: unknown } };
-  const m = e?.error?.message ?? e?.message;
-  if (typeof m !== 'string' || !m) return undefined;
+  const m = txErrorMessage(err);
   return m.length > 120 ? `${m.slice(0, 117)}…` : m;
 };
 
 const EMPTY: never[] = [];
 
 export const GranaryProvider = ({ children }: PropsWithChildren) => {
-  const {
-    wallet: account,
-    switchNetwork,
-    getConnectedSigner,
-    ensureAllowanceWithSigner,
-    connect,
-  } = useWallet();
-  const { papi } = useApiManager();
+  const { wallet: account, switchNetwork, chainId, connect } = useWallet();
+  const { papi, connectSigner } = useApiManager();
   const { openNotification, closeNotification } = useNotification();
 
   // The source asks for the wallet when it sends; keep the latest callbacks.
@@ -146,27 +138,26 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
   // written after commit, so a discarded render can't leave stale callbacks
   useLayoutEffect(() => {
     wallet.current = {
-      getSigner: async () => {
-        if (
-          (await getConnectedSigner().getChainId()) !== config.granary.chainId
-        )
-          await switchNetwork(config.granary.chainId);
-        const signer = getConnectedSigner();
-        if ((await signer.getChainId()) !== config.granary.chainId)
-          throw new GranaryError('WrongNetwork');
-        return signer;
+      connectSigner: async (as, signal) => {
+        const { chainId: granaryChain } = config.granary;
+        // the wallet's own answer decides, in connectSigner
+        if (chainId !== granaryChain) await switchNetwork(granaryChain);
+        return connectSigner(
+          { account: as, chainId: granaryChain },
+          signal,
+          () => {
+            const hash = `safe-prompt-${crypto.randomUUID()}`;
+            openNotification({
+              title: 'Confirm in your Safe and keep its tab open.',
+              hash,
+              persistent: true,
+            });
+            return () => closeNotification(hash);
+          }
+        );
       },
-      ensureAllowance: (symbol, token, spender, amount, signer) =>
-        ensureAllowanceWithSigner(symbol, token, spender, amount, true, signer),
-      showSafePrompt: () => {
-        const hash = `safe-prompt-${crypto.randomUUID()}`;
-        openNotification({
-          title: 'Confirm in your Safe and keep its tab open.',
-          hash,
-          persistent: true,
-        });
-        return () => closeNotification(hash);
-      },
+      onApproved: (symbol, hash) =>
+        openNotification({ title: `${symbol} allowance approved`, hash }),
       onSafeWait: (safeTxOrTxHash) =>
         openNotification({
           title: 'Sent to your Safe. Waiting for it to execute.',
@@ -310,13 +301,13 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
         if (err instanceof DOMException && err.name === 'AbortError')
           return false;
         console.error(label.fail, err);
-        // a contract error we can explain, else the wallet's own message
+        // a contract error we can explain, else viem's short text
         const reason =
           err instanceof GranaryError
             ? ERROR_TEXT[err.code]
             : walletMessage(err);
         openNotification({
-          title: reason ? `${label.fail}: ${reason}` : label.fail,
+          title: `${label.fail}: ${reason}`,
           hash: `error-${Date.now()}`,
           isError: true,
           // the user may need to check their Safe before trying again

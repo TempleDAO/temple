@@ -112,12 +112,12 @@ const TOOK_NONCE = (safeTxHash?: `0x${string}`) => ({
 
 const isNonceQuery = (url: string) => url.includes('multisig-transactions/?');
 
-const TX = (over: Record<string, unknown>) => ({
+const TX = ({ nonce = 5, ...over }: Record<string, unknown>) => ({
   status: 200,
   body: {
     safe: ADDRESS,
     safeTxHash: SAFE_TX_HASH,
-    nonce: 5,
+    nonce: `${nonce as number}`,
     isExecuted: false,
     transactionHash: null,
     isSuccessful: null,
@@ -148,7 +148,7 @@ describe('asking a Safe deployment about one wallet', () => {
     expect(found._unsafeUnwrapErr().kind).toBe('unidentifiedContract');
   });
 
-  it("retries a 429, which is Safe's per-second limit", async () => {
+  it("retries a 429, which may be Safe's per-second limit", async () => {
     let reads = 0;
     const { fetch } = answering(() =>
       ++reads === 1
@@ -273,27 +273,6 @@ describe('asking a Safe deployment about one wallet', () => {
 
       expect(found._unsafeUnwrapErr().kind).toBe('unidentifiedContract');
     }
-  });
-
-  it('reads each nonce the way its own endpoint sends it', async () => {
-    // /safes/ writes the nonce as a decimal string and /multisig-transactions/
-    // as a number. Reading either as the other turns every live multisig into
-    // a service that cannot answer, and so into an ordinary wallet.
-    const { fetch } = answering((url) =>
-      url.endsWith(`/safes/${ADDRESS}/`)
-        ? { status: 200, body: { threshold: 2, nonce: '8' } }
-        : TX({ nonce: 8 })
-    );
-    const found = await SafeApi.create(
-      SERVICE,
-      wallet('0x6080'),
-      ADDRESS,
-      fetch
-    );
-
-    expect(
-      (await found._unsafeUnwrap().getTxFromHash(SAFE_TX_HASH))._unsafeUnwrap()
-    ).toMatchObject({ status: 'pending' });
   });
 
   it('reads a transaction the owners are still signing', async () => {

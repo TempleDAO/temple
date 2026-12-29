@@ -17,8 +17,12 @@ export const fromUnits = (
   );
 
 // Base units, for a contract call. Cuts off anything finer than a unit.
+export const toBaseUnits = (d: Amount, decimals = 18): bigint =>
+  d.toBigIntWithDecimals(BigInt(decimals));
+
+// The same for a call that still uses ethers
 export const toUnits = (d: Amount, decimals = 18) =>
-  BigNumber.from(d.toBigIntWithDecimals(BigInt(decimals)));
+  BigNumber.from(toBaseUnits(d, decimals));
 
 // A subgraph's decimal string ("12.5"; also "1.5E-7").
 export const fromDecimal = (text: string): Amount => {

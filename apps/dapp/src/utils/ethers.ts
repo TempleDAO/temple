@@ -26,17 +26,4 @@ async function estimateAndSubmit(
   return signer.sendTransaction(populatedTransaction);
 }
 
-// ethers reports any failed call as CALL_EXCEPTION, timeouts and server
-// errors too, so check the node's own message for a revert
-const isRevert = (err: unknown) => {
-  const e = err as {
-    code?: string;
-    error?: { message?: string; error?: { message?: string } };
-  };
-  const inner = e.error
-    ? `${e.error.message ?? ''} ${e.error.error?.message ?? ''}`
-    : 'revert';
-  return e.code === 'CALL_EXCEPTION' && /revert/i.test(inner);
-};
-
-export { estimateAndMine, isRevert };
+export { estimateAndMine };

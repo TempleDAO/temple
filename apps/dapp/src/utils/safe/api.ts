@@ -86,6 +86,82 @@ export interface SafeApi {
   queueUrl: string;
 }
 
+/** One transaction as Safe reports it, before the nonce decides its status. */
+export interface RawTx {
+  safeTxHash: Hash;
+  received: number;
+  nonce: number;
+  executed: boolean;
+  transactionHash: Hash | undefined;
+  succeeded: boolean | undefined;
+}
+
+/** Safe's record of one multisig's transactions. */
+interface SafeTxs {
+  getTx(safeTxHash: string): Promise<Result<RawTx, SafeApiError>>;
+
+  /**
+   * Which transaction spent a nonce, or undefined while Safe's indexer has yet
+   * to record one.
+   */
+  getExecutedAtNonce(
+    nonce: number
+  ): Promise<Result<Hash | undefined, SafeApiError>>;
+}
+
+// Safe marks the v1 reads of transactions as deprecated, but not those of a
+// Safe or its messages.
+const txsUrl = (service: SafeService) => `${service.txServiceUrl}/api/v2`;
+
+/**
+ * Reads transactions without first looking the multisig up, for a wallet
+ * already known to be one. Turn retries off for a caller that polls: they
+ * hold up its cancellation and use up Safe's monthly limit.
+ */
+export function createSafeTxs(
+  service: SafeService,
+  wallet: Address,
+  retries: boolean,
+  fetchFn?: FetchFn
+): SafeTxs {
+  const api = txsUrl(service);
+  const get = withTimeout(fetchFn ?? globalFetch);
+  const address = lcAddress(wallet);
+
+  return {
+    getTx: async (safeTxHash) => {
+      const held = await ask(
+        () =>
+          getTx(get, `${api}/multisig-transactions/${safeTxHash}/`, address),
+        retries
+      );
+      if (held.isErr()) return err(held.error);
+      const raw = held.value;
+      // Check it is the proposal asked about. A different one is a wrong
+      // answer, so report unavailable and let the caller ask again.
+      if (raw.safeTxHash.toLowerCase() !== safeTxHash.toLowerCase()) {
+        return err({
+          kind: 'unavailable',
+          cause: new Error(
+            `safe answered for proposal ${raw.safeTxHash}, not ${safeTxHash}`
+          ),
+        });
+      }
+      return ok(raw);
+    },
+
+    getExecutedAtNonce: (nonce) =>
+      ask(
+        () =>
+          getExecutedAtNonce(
+            get,
+            `${api}/safes/${getAddress(wallet)}/multisig-transactions/?nonce=${nonce}&executed=true&limit=1`
+          ),
+        retries
+      ),
+  };
+}
+
 export const SafeApi = {
   create: createSafeApi,
 };
@@ -98,6 +174,7 @@ export async function createSafeApi(
 ): Promise<Result<SafeApi, CreateSafeApiError>> {
   const api = `${service.txServiceUrl}/api/v1`;
   const get = withTimeout(fetchFn ?? globalFetch);
+  const txs = createSafeTxs(service, wallet, true, fetchFn);
 
   const code = await isContract(client, wallet);
   if (code.isErr()) return err(code.error);
@@ -134,23 +211,9 @@ export async function createSafeApi(
     getTxFromHash: async (safeTxHash) => {
       const info = await infoNow();
       if (info.isErr()) return err(info.error);
-      const held = await ask(() =>
-        getTx(get, `${api}/multisig-transactions/${safeTxHash}/`, address)
-      );
+      const held = await txs.getTx(safeTxHash);
       if (held.isErr()) return err(held.error);
       const raw = held.value;
-      // This record decides whether the owners rejected the proposal, so check
-      // it is the one that was asked about. A different one means
-      // the service answered the wrong question; ask again rather than trust
-      // it, which is what unavailable does.
-      if (raw.safeTxHash.toLowerCase() !== safeTxHash.toLowerCase()) {
-        return err({
-          kind: 'unavailable',
-          cause: new Error(
-            `safe answered for proposal ${raw.safeTxHash}, not ${safeTxHash}`
-          ),
-        });
-      }
       const confirmations = {
         received: raw.received,
         required: info.value.threshold,
@@ -176,12 +239,7 @@ export async function createSafeApi(
       // transaction that has just executed reads exactly like a replaced one.
       // Only naming the transaction that took the nonce tells them apart.
       if (!raw.executed && raw.nonce < info.value.nonce) {
-        const took = await ask(() =>
-          getExecutedAtNonce(
-            get,
-            `${api}/safes/${checksummed}/multisig-transactions/?nonce=${raw.nonce}&executed=true&limit=1`
-          )
-        );
+        const took = await txs.getExecutedAtNonce(raw.nonce);
         if (took.isErr()) return err(took.error);
         // Nothing executed on record yet, so the indexer is behind on whatever
         // did. Wait: the next read names it, and it may well be this one.
@@ -216,7 +274,7 @@ export async function createSafeApi(
       const held = await ask(() =>
         getSignMessageTx(
           get,
-          `${api}/safes/${checksummed}/multisig-transactions/?executed=false&nonce__gte=${info.value.nonce}&limit=100`,
+          `${txsUrl(service)}/safes/${checksummed}/multisig-transactions/?executed=false&nonce__gte=${info.value.nonce}&limit=100`,
           signMessageCalldata(signedHash(signable))
         )
       );
@@ -289,26 +347,17 @@ async function lacksThreshold(
 const safeUrl = (api: string, checksummed: string) =>
   `${api}/safes/${checksummed}/`;
 
-/** One transaction as Safe reports it, before the nonce decides its status. */
-interface RawTx {
-  safeTxHash: Hash;
-  received: number;
-  nonce: number;
-  executed: boolean;
-  transactionHash: Hash | undefined;
-  succeeded: boolean | undefined;
-}
-
 /**
- * Runs one read, retrying a server fault. A failure that outlasts the retries
- * is reported as unavailable, never as notFound, which means Safe holds no
- * record.
+ * Runs one read, retrying a server fault unless retries is off. A failure that
+ * outlasts them is reported as unavailable, never as notFound, which means Safe
+ * holds no record.
  *
- * A 429 is Safe's per-second limit, so a retry spread past that second clears
- * it. A polling caller still gets its next tick if the retries run out.
+ * A 429 may be Safe's per-second limit, which a short retry clears, or its
+ * monthly one, which it doesn't.
  */
 async function ask<T, E extends SafeApiError>(
-  read: () => Promise<Result<T, E>>
+  read: () => Promise<Result<T, E>>,
+  retries = true
 ): Promise<Result<T, E | SafeUnavailable>> {
   try {
     return await backOff(
@@ -329,19 +378,19 @@ async function ask<T, E extends SafeApiError>(
               if (!(e instanceof FetchError)) return false;
               const status = e.httpStatus;
               if (status >= 500 && status < 600) {
-                console.warn(`safe answered ${status}, retry ${attempt} ...`);
+                console.warn(`safe answered ${status}, attempt ${attempt}`);
                 return true;
               }
               return false;
             },
-            numOfAttempts: 5,
+            numOfAttempts: retries ? 5 : 1,
           }
         ),
       {
         retry: (e: unknown) => e instanceof FetchError && e.httpStatus === 429,
         startingDelay: 500,
         jitter: 'full',
-        numOfAttempts: 3,
+        numOfAttempts: retries ? 3 : 1,
       }
     );
   } catch (cause: unknown) {
@@ -389,14 +438,16 @@ const zLcAddress = z
   )
   .transform(lcAddress);
 
+// The service writes a nonce as a decimal string. Number() alone would take ''
+// and '0x10' as well.
+const zNonce = z
+  .string()
+  .regex(/^[0-9]+$/, 'expected a nonce')
+  .transform(Number);
+
 const zSafeInfo = z.object({
   threshold: z.number(),
-  // The service writes this nonce as a decimal string, and the one on a
-  // transaction as a number. Number() alone would take '' and '0x10' as well.
-  nonce: z
-    .string()
-    .regex(/^[0-9]+$/, 'expected a nonce')
-    .transform(Number),
+  nonce: zNonce,
 });
 
 interface SafeInfo {
@@ -428,7 +479,7 @@ type Get = (url: string) => Promise<Response>;
 const zTx = z.object({
   safe: zLcAddress,
   safeTxHash: zHash,
-  nonce: z.number(),
+  nonce: zNonce,
   isExecuted: z.boolean(),
   transactionHash: zHash.nullable(), // observations show nulls, even though the schema says non-nullable
   isSuccessful: z.boolean().nullable(),

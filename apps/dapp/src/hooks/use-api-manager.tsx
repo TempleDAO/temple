@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 
 import { ProviderApi } from 'services/ProviderApi';
 import type { ConnectSigner } from 'services/SignerApi';
+import { getPublicClient } from 'utils/viem/clients';
 import { createConnectSigner } from 'utils/wallet/connect-signer';
 import { wagmiConfig } from 'utils/wallet/wagmi-config';
 
@@ -14,7 +15,7 @@ interface ApiManager {
   connectSigner: ConnectSigner;
 }
 
-const connectSigner = createConnectSigner(wagmiConfig);
+const connectSigner = createConnectSigner(wagmiConfig, getPublicClient);
 
 export const ApiManagerContext = React.createContext<ApiManager | undefined>(
   undefined

@@ -1,5 +1,6 @@
 import {
   type Address,
+  createPublicClient,
   custom,
   type EIP1193Parameters,
   type Hex,
@@ -62,6 +63,7 @@ async function scriptedWallet() {
     ],
     transports: { [mainnet.id]: noChain, [sepolia.id]: noChain },
   });
+  const client = createPublicClient({ chain: mainnet, transport: noChain });
   const [connector] = config.connectors;
   await connect(config, { connector });
   const controller = new AbortController();
@@ -70,7 +72,8 @@ async function scriptedWallet() {
     connector,
     signed,
     controller,
-    makeSigner: () => createConnectSigner(config)(as, controller.signal),
+    makeSigner: () =>
+      createConnectSigner(config, () => client)(as, controller.signal),
   };
 }
 
