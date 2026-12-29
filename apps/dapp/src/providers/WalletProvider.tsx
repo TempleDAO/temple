@@ -11,7 +11,7 @@ import { BigNumber, ethers, Signer } from 'ethers';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { useQuery } from '@tanstack/react-query';
 import type { EIP1193Provider } from 'viem';
-import { type Connector, useAccount, useConfig, useSwitchChain } from 'wagmi';
+import { type Connector, useAccount, useSwitchChain } from 'wagmi';
 
 import { useNotification } from 'providers/NotificationProvider';
 import { NoWalletAddressError } from 'providers/errors';
@@ -31,7 +31,7 @@ import type { TokenConfig } from 'constants/config/types';
 import type { ProviderApi } from 'services/ProviderApi';
 import { getQueryKey } from 'utils/react-query-helpers';
 import { isUserRejection } from 'utils/viem/errors';
-import { disconnectAll } from 'utils/wallet/keep-current-wallet';
+import { useDisconnectWallet } from 'hooks/use-disconnect-wallet';
 
 const { teamPayments, tokens } = getAppConfig();
 
@@ -71,10 +71,7 @@ const INITIAL_STATE: WalletState = {
  * so it is undefined for a moment after the wallet connects.
  */
 const useConnectorProvider = () => {
-  const { connector: current } = useAccount();
-  // Until a page load reconnects the wallet, this is a copy from storage
-  // without its methods.
-  const connector = current && 'getProvider' in current ? current : undefined;
+  const { connector } = useAccount();
   const [resolved, setResolved] = useState<{
     connector: Connector;
     provider: EIP1193Provider;
@@ -124,7 +121,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
   const provider = useConnectorProvider();
   const { address, chainId: accountChainId, isReconnecting } = useAccount();
   const { openConnectModal } = useConnectModal();
-  const config = useConfig();
   const { switchChainAsync } = useSwitchChain();
   const { papi } = useApiManager();
 
@@ -134,7 +130,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
 
   const connect = useCallback(() => openConnectModal?.(), [openConnectModal]);
 
-  const disconnect = useCallback(() => disconnectAll(config), [config]);
+  const disconnect = useDisconnectWallet();
 
   // The code still on ethers gets its provider and signer from here. "any"
   // lets the wallet change network; a new provider on each change makes the
@@ -320,7 +316,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       wallet: walletAddress,
       walletAddress,
       isConnected: !!walletAddress,
-      // wagmi goes on to try the other wallets once this one is back
+      // WalletConnect has two connectors, and wagmi goes on to try the second
       isReconnecting: isReconnecting && !walletAddress,
       chainId,
       connect,
