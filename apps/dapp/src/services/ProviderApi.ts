@@ -11,6 +11,7 @@ import type { PublicClient } from 'utils/viem/types';
 import { Contract, providers, Signer } from 'ethers';
 import { type BorrowProviderApi, createBorrowProviderApi } from './borrow';
 import { createGranaryProviderApi, type GranaryProviderApi } from './granary';
+import { createLegacyProviderApi, type LegacyProviderApi } from './legacy';
 import { createStakingProviderApi, type StakingProviderApi } from './staking';
 import { createTokensProviderApi, type TokensProviderApi } from './tokens';
 import { logged } from './utils';
@@ -21,6 +22,7 @@ export type ProviderApi = {
   tokens: TokensProviderApi;
   borrow: BorrowProviderApi;
   granary: GranaryProviderApi;
+  legacy: LegacyProviderApi;
   staking: StakingProviderApi;
   contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
   getProvider: (chainId: ChainId) => providers.JsonRpcProvider;
@@ -37,6 +39,7 @@ class ProviderApiImpl implements ProviderApi {
   tokens: TokensProviderApi;
   borrow: BorrowProviderApi;
   granary: GranaryProviderApi;
+  legacy: LegacyProviderApi;
   staking: StakingProviderApi;
   contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
 
@@ -58,6 +61,7 @@ class ProviderApiImpl implements ProviderApi {
 
     this.borrow = createBorrowProviderApi(config, getClient);
     this.granary = createGranaryProviderApi(config, getClient);
+    this.legacy = createLegacyProviderApi(config, getClient);
     this.staking = createStakingProviderApi(config, getClient);
 
     this.contracts = createMemoizedAsyncMap(

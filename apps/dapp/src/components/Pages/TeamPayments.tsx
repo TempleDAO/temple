@@ -7,16 +7,10 @@ import React, {
 } from 'react';
 import styled from 'styled-components';
 
-import { TempleTeamPayments__factory } from 'types/typechain';
-import {
-  type Amount,
-  fromUnits,
-  isPositive,
-  plain,
-  toNumber,
-  ZERO,
-} from 'utils/amount';
+import { type Amount, isPositive, plain, toNumber, ZERO } from 'utils/amount';
 import { useWallet } from 'providers/WalletProvider';
+import { useApiManager } from 'hooks/use-api-manager';
+import { useTransaction } from 'hooks/use-transaction';
 
 import Image from 'components/Image/Image';
 import { Button } from 'components/Button/Button';
@@ -25,7 +19,7 @@ import eyeImage from 'assets/images/no-pupil-eye.png';
 import { getAppConfig } from 'constants/config';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 
-const { teamPayments } = getAppConfig();
+const { defaultChain, teamPayments } = getAppConfig();
 
 type ReducerState = {
   collectingFixed: boolean;
@@ -148,7 +142,9 @@ const TeamPayments = () => {
 };
 
 function useTempleTeamPayments(): TeamPaymentsState {
-  const { wallet, signer, collectTempleTeamPayment } = useWallet();
+  const { wallet } = useWallet();
+  const { papi } = useApiManager();
+  const sendTransaction = useTransaction();
 
   const [state, dispatch] = useReducer(reducer, { ...reducerInitialState });
 
@@ -198,33 +194,16 @@ function useTempleTeamPayments(): TeamPaymentsState {
     let stale = false;
 
     const getAllocationAndClaimableAmounts = async () => {
-      if (wallet && signer && teamPayments) {
-        // Retrieve fixed allocation & claimable amounts
-        const fixedTeamPayments = new TempleTeamPayments__factory(
-          signer
-        ).attach(teamPayments[selectedEpoch].address);
-
-        const fixedAllocation = await fixedTeamPayments.allocation(wallet);
-        const fixedClaimedAmount = await fixedTeamPayments.claimed(wallet);
-        if (stale) return;
-        const convertedFixedAlloc = fromUnits(fixedAllocation);
-        setRemainingAllocationFixed(
-          fromUnits(fixedAllocation.sub(fixedClaimedAmount))
-        );
-
-        setAllocationFixed(convertedFixedAlloc);
-
-        if (isPositive(convertedFixedAlloc)) {
-          const fixedClaimable =
-            await fixedTeamPayments.calculateClaimable(wallet);
-          if (stale) return;
-          const convertedFixedClaimable = fromUnits(fixedClaimable);
-
-          if (isPositive(convertedFixedClaimable))
-            dispatch({ type: 'default-fixed' });
-          setClaimableFixed(convertedFixedClaimable);
-        }
-      }
+      if (!wallet || !teamPayments) return;
+      const payment = await papi.legacy.fetchTeamPayment(
+        teamPayments[selectedEpoch].address,
+        wallet
+      );
+      if (stale) return;
+      setAllocationFixed(payment.allocation);
+      setRemainingAllocationFixed(payment.remaining);
+      setClaimableFixed(payment.claimable);
+      if (isPositive(payment.claimable)) dispatch({ type: 'default-fixed' });
     };
 
     // clear the last epoch's or wallet's amounts while these load
@@ -236,19 +215,30 @@ function useTempleTeamPayments(): TeamPaymentsState {
     return () => {
       stale = true;
     };
-  }, [wallet, signer, claimed, selectedEpoch]);
+  }, [papi, wallet, claimed, selectedEpoch]);
 
   async function onCollectTeamFixedPayment() {
+    if (!wallet || !teamPayments) return;
     dispatch({ type: 'collect-fixed' });
 
-    const tx = await collectTempleTeamPayment(selectedEpoch);
+    const payments = teamPayments[selectedEpoch].address;
+    // the first 15 epochs were paid in TEMPLE
+    const token =
+      selectedEpoch <= 14 ? TICKER_SYMBOL.TEMPLE_TOKEN : PAYMENT_TOKEN;
+    const isMined = await sendTransaction({
+      chainId: defaultChain.id,
+      account: wallet,
+      write: (sapi, onSafeWait) =>
+        sapi.legacy.claimTeamPayment({ payments }, onSafeWait),
+      ok: `${token} claimed`,
+      fail: `Error claiming ${token}`,
+    });
 
-    if (tx) {
+    if (isMined) {
       setClaimed(!claimed);
       dispatch({ type: 'success-fixed' });
     } else {
       dispatch({ type: 'failure-fixed' });
-      console.error('Could not claim');
     }
   }
 

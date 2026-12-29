@@ -20,10 +20,6 @@ export const fromUnits = (
 export const toBaseUnits = (d: Amount, decimals = 18): bigint =>
   d.toBigIntWithDecimals(BigInt(decimals));
 
-// The same for a call that still uses ethers
-export const toUnits = (d: Amount, decimals = 18) =>
-  BigNumber.from(toBaseUnits(d, decimals));
-
 // A subgraph's decimal string ("12.5"; also "1.5E-7").
 export const fromDecimal = (text: string): Amount => {
   const [mantissa, exp = '0'] = text.trim().toLowerCase().split('e');

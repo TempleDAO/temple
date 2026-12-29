@@ -1,22 +1,17 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import styled from 'styled-components';
 import { formatTemple } from 'components/Vault/utils';
-import { type Amount, fromUnits, isPositive, ZERO } from 'utils/amount';
-import { useCallback, useEffect, useState } from 'react';
-import { ethers } from 'ethers';
-import { useWithdrawFromVault } from 'hooks/core/use-withdraw-from-vault';
 import { getAppConfig } from 'constants/config';
-import { TradeButton } from '../../NewUI/Home';
-import { ERC20__factory, Vault__factory } from 'types/typechain';
+import { useApiManager } from 'hooks/use-api-manager';
+import { useTransaction } from 'hooks/use-transaction';
 import { useWallet } from 'providers/WalletProvider';
-import { useNotification } from 'providers/NotificationProvider';
+import { type Amount, isPositive, ZERO } from 'utils/amount';
+import { getQueryKey } from 'utils/react-query-helpers';
+import { TradeButton } from '../../NewUI/Home';
 import { VaultButton } from '../../VaultPages/VaultContent';
 
 const { vaultEarlyExit } = getAppConfig().contracts;
-
-const EMPTY_CLAIM_STATE = {
-  claimSubvaultAddress: '',
-  claimAmount: ZERO,
-};
 
 const LEGACY_SUBVAULTS = [
   { id: '0x402832eC42305cf7123BC9903f693E944484b9c1', label: 'A' },
@@ -26,156 +21,80 @@ const LEGACY_SUBVAULTS = [
 ] as const;
 
 export const ClaimFromVaults = () => {
-  const { wallet, walletAddress, signer, connect } = useWallet();
-  const [claimState, setClaimState] = useState(EMPTY_CLAIM_STATE);
-  const [vaultBalances, setVaultBalances] = useState<Record<string, Amount>>(
-    {}
-  );
+  const { wallet, updateBalance, connect } = useWallet();
+  const { papi } = useApiManager();
+  const sendTransaction = useTransaction();
+  const [picked, setPicked] = useState<string>();
+  useEffect(() => setPicked(undefined), [wallet]);
+  const [isSending, setIsSending] = useState(false);
 
-  const fetchVaultBalances = useCallback(async () => {
-    if (!signer || !walletAddress) {
-      setVaultBalances({});
-      setClaimState(EMPTY_CLAIM_STATE);
-      return;
-    }
+  const { data: balances, refetch } = useQuery({
+    queryKey: getQueryKey.vaultBalances(wallet),
+    queryFn: () =>
+      Promise.all(
+        LEGACY_SUBVAULTS.map(async ({ id }) =>
+          wallet ? papi.legacy.fetchVaultBalance(id, wallet) : ZERO
+        )
+      ),
+    enabled: !!wallet,
+  });
+  const vaults = LEGACY_SUBVAULTS.map((vault, i) => ({
+    ...vault,
+    balance: balances?.[i] ?? ZERO,
+  }));
 
-    const balances = await Promise.all(
-      LEGACY_SUBVAULTS.map(async (vault) => {
-        const vaultContract = Vault__factory.connect(vault.id, signer);
-        const shares = await vaultContract.shareBalanceOf(walletAddress);
-        const balance = fromUnits(await vaultContract.toTokenAmount(shares));
+  // the fullest one, until the user picks
+  const selected =
+    vaults.find((v) => v.id === picked) ??
+    vaults.reduce((most, v) => (v.balance.gt(most.balance) ? v : most));
 
-        return { vault, balance };
-      })
-    );
-    const balancesByVault = balances.reduce<Record<string, Amount>>(
-      (balances, { vault, balance }) => ({
-        ...balances,
-        [vault.id]: balance,
-      }),
-      {}
-    );
-    const selectedVault = balances.reduce((selected, candidate) =>
-      candidate.balance.gt(selected.balance) ? candidate : selected
-    );
-
-    setVaultBalances(balancesByVault);
-    setClaimState(
-      isPositive(selectedVault.balance)
-        ? {
-            claimSubvaultAddress: selectedVault.vault.id,
-            claimAmount: selectedVault.balance,
-          }
-        : EMPTY_CLAIM_STATE
-    );
-  }, [signer, walletAddress]);
-
-  useEffect(() => {
-    void fetchVaultBalances();
-  }, [fetchVaultBalances]);
-
-  const { withdrawEarly: earlyWithdrawRequest } = useWithdrawFromVault(
-    async () => {
-      await fetchVaultBalances();
-    }
-  );
-  const [
-    earlyWithdraw,
-    { isLoading: earlyWithdrawIsLoading, error: earlyWithdrawError },
-  ] = earlyWithdrawRequest;
-  const [allowance, setAllowance] = useState(ZERO);
-  const { openNotification } = useNotification();
-
-  const fetchAllowance = useCallback(async () => {
-    if (!signer || !walletAddress || !claimState.claimSubvaultAddress) return;
-    const subvaultContract = new ERC20__factory(signer).attach(
-      claimState.claimSubvaultAddress
-    );
-    const allowance = await subvaultContract.allowance(
-      walletAddress,
-      vaultEarlyExit.address
-    );
-    setAllowance(fromUnits(allowance));
-  }, [signer, walletAddress, claimState.claimSubvaultAddress]);
-
-  useEffect(() => {
-    void fetchAllowance();
-  }, [fetchAllowance]);
-
-  // Approve Early Withdraw to spend Subvault tokens
-  const approve = async () => {
-    if (!signer || !wallet) return;
-    const subvaultContract = new ERC20__factory(signer).attach(
-      claimState.claimSubvaultAddress
-    );
+  const redeem = async (account: string, vault: string, amount: Amount) => {
+    const { address: spender, chainId } = vaultEarlyExit;
+    // a vault is itself a token, whose amounts are in TEMPLE
+    const token = {
+      chainId,
+      name: 'Temple vault',
+      symbol: 'Vault',
+      address: vault,
+      decimals: 18,
+    };
+    setIsSending(true);
     try {
-      const tx = await subvaultContract.approve(
-        vaultEarlyExit.address,
-        ethers.constants.MaxUint256
-      );
-      const receipt = await tx.wait();
-      openNotification({
-        title: `Approved Withdraw`,
-        hash: receipt.transactionHash,
+      const isMined = await sendTransaction({
+        chainId,
+        account,
+        spend: { token, spender, amount },
+        write: (sapi, onSafeWait) =>
+          sapi.legacy.exitVault({ vault, amount }, onSafeWait),
+        ok: 'Early withdraw success',
+        fail: 'Error withdrawing from the vault',
       });
-      void fetchAllowance();
-    } catch (e) {
-      console.log(e);
-      openNotification({
-        title: `Failed to increase Withdraw allowance`,
-        hash: '',
-      });
+      if (!isMined) return;
+      // the button stays disabled until the new balances are in
+      await Promise.all([refetch(), updateBalance()]);
+      setPicked(undefined);
+    } finally {
+      setIsSending(false);
     }
   };
-
-  const claimAmountHandler = (contract: string, value: Amount) => {
-    setClaimState({
-      claimSubvaultAddress: contract,
-      claimAmount: value,
-    });
-  };
-
-  const formatErrorMessage = (errorMessage: string) => {
-    const boundary = errorMessage.indexOf('(');
-    if (boundary > 0) return errorMessage.substring(0, boundary - 1);
-    return errorMessage.substring(0, 20).concat('...');
-  };
-
-  // Return component for all subvault balances
-  const getVaultBalances = () => {
-    return LEGACY_SUBVAULTS.map((vault) => {
-      const vaultBalance = vaultBalances[vault.id] || ZERO;
-
-      return (
-        <div key={vault.id}>
-          <div>
-            Subvault {vault.label}:{' '}
-            <ClaimAmount
-              isActive={vault.id == claimState.claimSubvaultAddress}
-              onClick={() => claimAmountHandler(vault.id, vaultBalance)}
-            >
-              {formatTemple(vaultBalance)} TEMPLE
-            </ClaimAmount>
-          </div>
-        </div>
-      );
-    });
-  };
-
-  const insufficientAllowance = allowance.lt(claimState.claimAmount);
 
   return (
     <ClaimContainer>
       <ClaimTitle>Claim from Vaults</ClaimTitle>
       <ClaimSubtitle>Select Vault for Withdrawal</ClaimSubtitle>
-      <SubvaultContainer>{getVaultBalances()}</SubvaultContainer>
-
-      {!!earlyWithdrawError && (
-        <ErrorLabel>
-          {formatErrorMessage(earlyWithdrawError.message) ||
-            'Something went wrong'}
-        </ErrorLabel>
-      )}
+      <SubvaultContainer>
+        {vaults.map(({ id, label, balance }) => (
+          <div key={id}>
+            Subvault {label}:{' '}
+            <ClaimAmount
+              isActive={id === selected.id && isPositive(selected.balance)}
+              onClick={() => setPicked(id)}
+            >
+              {formatTemple(balance)} TEMPLE
+            </ClaimAmount>
+          </div>
+        ))}
+      </SubvaultContainer>
 
       <ButtonContainer>
         {!wallet ? (
@@ -185,34 +104,13 @@ export const ClaimFromVaults = () => {
               connect();
             }}
           />
-        ) : !isPositive(claimState.claimAmount) ? (
-          <ClaimButton
-            label={`Nothing to Claim`}
-            disabled={true}
-            onClick={async () => {
-              await earlyWithdraw(
-                claimState.claimSubvaultAddress,
-                claimState.claimAmount
-              );
-            }}
-          />
-        ) : insufficientAllowance ? (
-          <ClaimButton
-            label={'Approve Withdraw'}
-            onClick={async () => {
-              await approve();
-            }}
-          />
+        ) : !isPositive(selected.balance) ? (
+          <ClaimButton label={`Nothing to Claim`} disabled={true} />
         ) : (
           <ClaimButton
-            label={`Redeem ${formatTemple(claimState.claimAmount)} TEMPLE`}
-            disabled={earlyWithdrawIsLoading}
-            onClick={async () => {
-              await earlyWithdraw(
-                claimState.claimSubvaultAddress,
-                claimState.claimAmount
-              );
-            }}
+            label={`Redeem ${formatTemple(selected.balance)} TEMPLE`}
+            disabled={isSending}
+            onClick={() => redeem(wallet, selected.id, selected.balance)}
           />
         )}
       </ButtonContainer>
@@ -224,12 +122,6 @@ const ButtonContainer = styled.div`
   display: flex;
   width: 100%;
   justify-content: center;
-`;
-
-const ErrorLabel = styled.span`
-  color: ${({ theme }) => theme.palette.enclave.chaos};
-  display: block;
-  margin: 1rem 0;
 `;
 
 const ClaimAmount = styled.span<{ isActive: boolean }>`

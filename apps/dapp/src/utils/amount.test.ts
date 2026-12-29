@@ -1,6 +1,12 @@
 import { BigNumber } from 'ethers';
 import { describe, expect, it } from 'vitest';
-import { fromDecimal, fromUnits, plain, roundDown, toUnits } from './amount';
+import {
+  fromDecimal,
+  fromUnits,
+  plain,
+  roundDown,
+  toBaseUnits,
+} from './amount';
 
 describe('base units', () => {
   it.each([
@@ -13,12 +19,12 @@ describe('base units', () => {
     (units, decimals, text) => {
       const amount = fromUnits(BigNumber.from(units), decimals);
       expect(plain(amount)).toBe(text);
-      expect(toUnits(amount, decimals).toString()).toBe(units);
+      expect(toBaseUnits(amount, decimals).toString()).toBe(units);
     }
   );
 
   it('cuts off digits finer than a unit instead of rounding up', () => {
-    expect(toUnits(fromDecimal('0.9999999999999999999')).toString()).toBe(
+    expect(toBaseUnits(fromDecimal('0.9999999999999999999')).toString()).toBe(
       '999999999999999999'
     );
     expect(plain(roundDown(fromDecimal('1.9999999'), 6))).toBe('1.999999');
