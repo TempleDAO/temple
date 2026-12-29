@@ -190,9 +190,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
       createLiveSource({
         papi,
         config: config.granary,
-        tokens: Object.values(config.tokens).filter(
-          (t): t is NonNullable<typeof t> => !!t
-        ),
+        tokens: config.tokens,
         staking: config.contracts.templeGoldStaking,
         templeGold: config.contracts.templeGold,
         getWallet: () => {

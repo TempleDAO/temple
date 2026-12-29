@@ -7,7 +7,7 @@ import {
   useState,
   useMemo,
 } from 'react';
-import { BigNumber, ethers, Signer } from 'ethers';
+import { ethers, Signer } from 'ethers';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { useQuery } from '@tanstack/react-query';
 import type { EIP1193Provider } from 'viem';
@@ -239,7 +239,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       tokenName: string,
       token: ERC20,
       spender: string,
-      minAllowance: BigNumber
+      minAllowance: bigint
     ) => {
       // pre-condition
       if (!walletAddress || !signer) {
@@ -276,7 +276,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       tokenName: string,
       tokenAddress: string,
       spenderAddress: string,
-      minAllowance: BigNumber,
+      minAllowance: bigint,
       shouldUseMinAllowance = false,
       signer: Signer
     ) => {

@@ -8,14 +8,7 @@ import React, {
 import styled from 'styled-components';
 
 import { TempleTeamPayments__factory } from 'types/typechain';
-import {
-  type Amount,
-  fromUnits,
-  isPositive,
-  plain,
-  toNumber,
-  ZERO,
-} from 'utils/amount';
+import { type Amount, isPositive, plain, toNumber, ZERO } from 'utils/amount';
 import { useWallet } from 'providers/WalletProvider';
 
 import Image from 'components/Image/Image';
@@ -23,9 +16,8 @@ import { Button } from 'components/Button/Button';
 import { InputSelect } from 'components/InputSelect/InputSelect';
 import eyeImage from 'assets/images/no-pupil-eye.png';
 import { getAppConfig } from 'constants/config';
-import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 
-const { teamPayments } = getAppConfig();
+const { teamPayments, tokens } = getAppConfig();
 
 type ReducerState = {
   collectingFixed: boolean;
@@ -46,7 +38,8 @@ type Action =
   | { type: 'success-fixed' }
   | { type: 'failure-fixed' };
 
-const PAYMENT_TOKEN = TICKER_SYMBOL.DAI;
+const { daiToken } = tokens;
+const PAYMENT_TOKEN = daiToken.symbol;
 
 const reducerInitialState: ReducerState = {
   collectingFixed: false,
@@ -207,9 +200,11 @@ function useTempleTeamPayments(): TeamPaymentsState {
         const fixedAllocation = await fixedTeamPayments.allocation(wallet);
         const fixedClaimedAmount = await fixedTeamPayments.claimed(wallet);
         if (stale) return;
-        const convertedFixedAlloc = fromUnits(fixedAllocation);
+        const convertedFixedAlloc = daiToken.brFromBi(
+          fixedAllocation.toBigInt()
+        );
         setRemainingAllocationFixed(
-          fromUnits(fixedAllocation.sub(fixedClaimedAmount))
+          daiToken.brFromBi(fixedAllocation.sub(fixedClaimedAmount).toBigInt())
         );
 
         setAllocationFixed(convertedFixedAlloc);
@@ -218,7 +213,9 @@ function useTempleTeamPayments(): TeamPaymentsState {
           const fixedClaimable =
             await fixedTeamPayments.calculateClaimable(wallet);
           if (stale) return;
-          const convertedFixedClaimable = fromUnits(fixedClaimable);
+          const convertedFixedClaimable = daiToken.brFromBi(
+            fixedClaimable.toBigInt()
+          );
 
           if (isPositive(convertedFixedClaimable))
             dispatch({ type: 'default-fixed' });
