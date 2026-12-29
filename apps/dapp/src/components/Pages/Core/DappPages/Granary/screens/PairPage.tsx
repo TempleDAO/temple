@@ -418,8 +418,8 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
       </Note>
       <TxBtn
         disabled={!ok}
-        onClick={() =>
-          isTOSSigned(account)
+        onClick={async () =>
+          (await isTOSSigned(account))
             ? send()
             : new Promise<void>((resolve) => {
                 finish.current = resolve;

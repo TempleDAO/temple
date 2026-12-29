@@ -1,17 +1,4 @@
-import { Contract, providers, Signer } from 'ethers';
 import type { Chain as ViemChain } from 'viem';
-import {
-  DaiGoldAuction,
-  LockedOGTemple,
-  SpiceAuction,
-  TempleCircuitBreakerAllUsersPerPeriod,
-  TempleGold,
-  TempleGoldStaking,
-  TempleLineOfCredit,
-  TempleStaking,
-  TreasuryReservesVault,
-  VaultEarlyWithdraw,
-} from 'types/typechain';
 
 export type ChainId = number;
 export type ContractAddress = string;
@@ -39,7 +26,7 @@ export type TokenConfig = {
 export type SpiceAuctionConfig = {
   chainId: ChainId;
   auctionTokenSymbol: string;
-  contractConfig: ContractConfig<SpiceAuction>;
+  contractConfig: ContractConfig;
   subgraphUrl: string;
 };
 
@@ -47,9 +34,9 @@ export type SpiceAuctionConfig = {
 // WishingWell. A zero address means not deployed on this chain yet.
 export type GranaryConfig = {
   chainId: ChainId;
-  factory: ContractConfig<Contract>;
-  wishingWell: ContractConfig<Contract>;
-  complianceCheck: ContractConfig<Contract>;
+  factory: ContractConfig;
+  wishingWell: ContractConfig;
+  complianceCheck: ContractConfig;
   // Tokens the wish screen offers. Which give → get pairs it accepts is the
   // WISH_PAIRS list in Granary/screens/Wish.tsx.
   wishTokens: TokenConfig[];
@@ -77,16 +64,16 @@ export type AppConfig = {
   };
   // An empty address means not deployed on this chain.
   contracts: {
-    templeGoldStaking: ContractConfig<TempleGoldStaking>;
-    daiGoldAuction: ContractConfig<DaiGoldAuction>;
-    templeGold: ContractConfig<TempleGold>;
-    tlc: ContractConfig<TempleLineOfCredit>;
-    trv: ContractConfig<TreasuryReservesVault>;
-    daiCircuitBreaker: ContractConfig<TempleCircuitBreakerAllUsersPerPeriod>;
-    templeCircuitBreaker: ContractConfig<TempleCircuitBreakerAllUsersPerPeriod>;
-    lockedOgTemple: ContractConfig<LockedOGTemple>;
-    templeStaking: ContractConfig<TempleStaking>;
-    vaultEarlyExit: ContractConfig<VaultEarlyWithdraw>;
+    templeGoldStaking: ContractConfig;
+    daiGoldAuction: ContractConfig;
+    templeGold: ContractConfig;
+    tlc: ContractConfig;
+    trv: ContractConfig;
+    daiCircuitBreaker: ContractConfig;
+    templeCircuitBreaker: ContractConfig;
+    lockedOgTemple: ContractConfig;
+    templeStaking: ContractConfig;
+    vaultEarlyExit: ContractConfig;
   };
   // Treasury strategies, by address only: the dapp never calls them.
   strategies: {
@@ -119,12 +106,7 @@ export type AppConfig = {
   posthog: { token: string; api_host: string } | undefined;
 };
 
-type contractFactory<T extends Contract> = {
-  connect(address: string, signerOrProvider: Signer | providers.Provider): T;
-};
-
-export type ContractConfig<T extends Contract> = {
-  address: string;
-  contractFactory: contractFactory<T>;
+export type ContractConfig = {
+  address: ContractAddress;
   chainId: ChainId;
 };

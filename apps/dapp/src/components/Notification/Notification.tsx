@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import styled, { css } from 'styled-components';
-import { utils } from 'ethers';
+import { isHash } from 'viem';
 
 import Image from 'components/Image/Image';
 import { useNotification } from 'providers/NotificationProvider';
@@ -46,7 +46,7 @@ const Notification = ({ hash, title, isOpen, isError }: NotificationProps) => {
         />
       </CloseIcon>
       <h5 title={title}>{title}</h5>
-      {!isError && utils.isHexString(hash, 32) && (
+      {!isError && isHash(hash) && (
         <a
           href={explorer.transactionUrl(hash)}
           target={'_blank'}

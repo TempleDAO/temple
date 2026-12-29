@@ -1,32 +1,4 @@
 import { sepolia } from 'viem/chains';
-import {
-  DaiGoldAuction,
-  DaiGoldAuction__factory,
-  IComplianceCheck,
-  IComplianceCheck__factory,
-  IFixedPriceAuctionFactory,
-  IFixedPriceAuctionFactory__factory,
-  IWishingWell,
-  IWishingWell__factory,
-  LockedOGTemple,
-  LockedOGTemple__factory,
-  SpiceAuction,
-  SpiceAuction__factory,
-  TempleCircuitBreakerAllUsersPerPeriod,
-  TempleCircuitBreakerAllUsersPerPeriod__factory,
-  TempleGold,
-  TempleGold__factory,
-  TempleGoldStaking,
-  TempleGoldStaking__factory,
-  TempleLineOfCredit,
-  TempleLineOfCredit__factory,
-  TempleStaking,
-  TempleStaking__factory,
-  TreasuryReservesVault,
-  TreasuryReservesVault__factory,
-  VaultEarlyWithdraw,
-  VaultEarlyWithdraw__factory,
-} from 'types/typechain';
 import { AppConfig, Chain, ContractConfig, TokenConfig } from './types';
 
 const ETH_SEPOLIA_SPICE_BAZAAR_SUBGRAPH_URL =
@@ -132,95 +104,76 @@ const OHM_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
 // CONTRACTS
 ////////////////////////////////////////////////////////////
 
-const DAI_GOLD_AUCTION_ON_ETH_SEPOLIA: ContractConfig<DaiGoldAuction> = {
+const DAI_GOLD_AUCTION_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
   address: '0x8d3671d794d511Bb0E3D28e260F8E2233C0653aB',
-  contractFactory: DaiGoldAuction__factory,
 };
 
-const TEMPLE_GOLD_STAKING_ON_ETH_SEPOLIA: ContractConfig<TempleGoldStaking> = {
+const TEMPLE_GOLD_STAKING_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
   address: '0x36061ce3Ac2F5d69667F0c7B98Ec6021ef33b8cB',
-  contractFactory: TempleGoldStaking__factory,
 };
 
-const TEMPLE_GOLD_ON_ETH_SEPOLIA: ContractConfig<TempleGold> = {
+const TEMPLE_GOLD_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
   address: '0x2ae6318e34bb97ae3755afce75559452aa223a5d',
-  contractFactory: TempleGold__factory,
 };
 
-const TEMPLE_LINE_OF_CREDIT_ON_ETH_SEPOLIA: ContractConfig<TempleLineOfCredit> =
-  {
-    chainId: ETH_SEPOLIA.id,
-    address: '0xAe0A4a7690F5f308C6615E3738243Ab629DaEAEA',
-    contractFactory: TempleLineOfCredit__factory,
-  };
+const TEMPLE_LINE_OF_CREDIT_ON_ETH_SEPOLIA: ContractConfig = {
+  chainId: ETH_SEPOLIA.id,
+  address: '0xAe0A4a7690F5f308C6615E3738243Ab629DaEAEA',
+};
 
-const TREASURY_RESERVES_VAULT_ON_ETH_SEPOLIA: ContractConfig<TreasuryReservesVault> =
-  {
-    chainId: ETH_SEPOLIA.id,
-    address: '0x7f19419488274bcC363d93F70809cDd53C788aF7',
-    contractFactory: TreasuryReservesVault__factory,
-  };
+const TREASURY_RESERVES_VAULT_ON_ETH_SEPOLIA: ContractConfig = {
+  chainId: ETH_SEPOLIA.id,
+  address: '0x7f19419488274bcC363d93F70809cDd53C788aF7',
+};
 
-const DAI_CIRCUIT_BREAKER_CONTRACT_ON_ETH_SEPOLIA: ContractConfig<TempleCircuitBreakerAllUsersPerPeriod> =
-  {
-    chainId: ETH_SEPOLIA.id,
-    address: '0x30AC664062f58b6E4DF187713a2352385633B739',
-    contractFactory: TempleCircuitBreakerAllUsersPerPeriod__factory,
-  };
+const DAI_CIRCUIT_BREAKER_CONTRACT_ON_ETH_SEPOLIA: ContractConfig = {
+  chainId: ETH_SEPOLIA.id,
+  address: '0x30AC664062f58b6E4DF187713a2352385633B739',
+};
 
-const TEMPLE_CIRCUIT_BREAKER_CONTRACT_ON_ETH_SEPOLIA: ContractConfig<TempleCircuitBreakerAllUsersPerPeriod> =
-  {
-    chainId: ETH_SEPOLIA.id,
-    address: '0x8f783c4A3d90712A794d5660b632AC67611852aF',
-    contractFactory: TempleCircuitBreakerAllUsersPerPeriod__factory,
-  };
+const TEMPLE_CIRCUIT_BREAKER_CONTRACT_ON_ETH_SEPOLIA: ContractConfig = {
+  chainId: ETH_SEPOLIA.id,
+  address: '0x8f783c4A3d90712A794d5660b632AC67611852aF',
+};
 
-const SPICE_AUCTION_ON_ETH_SEPOLIA: ContractConfig<SpiceAuction> = {
+const SPICE_AUCTION_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
   address: '0x5354a7d29ee96fd32D0a4Efb459ee57193165b21',
-  contractFactory: SpiceAuction__factory,
 };
 
-const LOCKED_OG_TEMPLE_ON_ETH_SEPOLIA: ContractConfig<LockedOGTemple> = {
+const LOCKED_OG_TEMPLE_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
   address: '',
-  contractFactory: LockedOGTemple__factory,
 };
 
-const TEMPLE_STAKING_ON_ETH_SEPOLIA: ContractConfig<TempleStaking> = {
+const TEMPLE_STAKING_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
   address: '',
-  contractFactory: TempleStaking__factory,
 };
 
-const VAULT_EARLY_EXIT_ON_ETH_SEPOLIA: ContractConfig<VaultEarlyWithdraw> = {
+const VAULT_EARLY_EXIT_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
   address: '',
-  contractFactory: VaultEarlyWithdraw__factory,
 };
 
 // Temple Granary. Only the factory is configured: auctions are clones it
 // creates, found through the subgraph.
-const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_SEPOLIA: ContractConfig<IFixedPriceAuctionFactory> =
-  {
-    chainId: ETH_SEPOLIA.id,
-    address: '0x3DF8314F17bfC2B1141210f3D18e2524a958A745',
-    contractFactory: IFixedPriceAuctionFactory__factory,
-  };
-
-const WISHING_WELL_ON_ETH_SEPOLIA: ContractConfig<IWishingWell> = {
+const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
-  address: '0x3136A2Dd08dB68aB4Ce425A44a7F63084eB9668e',
-  contractFactory: IWishingWell__factory,
+  address: '0x3DF8314F17bfC2B1141210f3D18e2524a958A745',
 };
 
-const COMPLIANCE_CHECK_ON_ETH_SEPOLIA: ContractConfig<IComplianceCheck> = {
+const WISHING_WELL_ON_ETH_SEPOLIA: ContractConfig = {
+  chainId: ETH_SEPOLIA.id,
+  address: '0x3136A2Dd08dB68aB4Ce425A44a7F63084eB9668e',
+};
+
+const COMPLIANCE_CHECK_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
   address: '0x3248B388A5BB67f1D56b2557427b38B415805B13',
-  contractFactory: IComplianceCheck__factory,
 };
 
 // The Granary indexer: the Spice Bazaar subgraph from v0.6.1.

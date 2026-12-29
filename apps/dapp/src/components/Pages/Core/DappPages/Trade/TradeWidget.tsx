@@ -8,15 +8,12 @@ import { CowSwapWidgetParams } from '@cowprotocol/widget-react';
 import { getAppConfig } from 'constants/config';
 import { useWallet } from 'providers/WalletProvider';
 import styled from 'styled-components';
-import { useEffect, useState } from 'react';
-import { useApiManager } from 'hooks/use-api-manager';
+import { useEffect } from 'react';
 
 const { defaultChain, tradeTokenListUrl } = getAppConfig();
 
 export const TradeWidget = () => {
-  const { wallet, switchNetwork, ethersProvider } = useWallet();
-
-  const { papi } = useApiManager();
+  const { wallet, chainId, switchNetwork, provider } = useWallet();
 
   const params: CowSwapWidgetParams = {
     appCode: 'Temple Dapp',
@@ -64,31 +61,19 @@ export const TradeWidget = () => {
     },
   };
 
-  const [provider, setProvider] = useState<EthereumProvider | undefined>(
-    undefined
-  );
-
   useEffect(() => {
-    const _switchNetwork = async () => {
-      await switchNetwork(defaultChain.id);
-    };
-    if (wallet) {
-      void _switchNetwork();
-      console.debug('TRADE WIDGET: Using wallet provider');
-      setProvider(ethersProvider?.provider as unknown as EthereumProvider);
-    } else {
-      console.debug('TRADE WIDGET: Using papi provider');
-      const provider = papi.getProvider(
-        defaultChain.id
-      ) as unknown as EthereumProvider;
-      setProvider(provider);
+    if (wallet && chainId !== defaultChain.id) {
+      void switchNetwork(defaultChain.id);
     }
-  }, [wallet, papi, ethersProvider, switchNetwork]);
+  }, [wallet, chainId, switchNetwork]);
 
   return (
     <>
       <WidgetContainer>
-        <CowSwapWidget params={params} provider={provider} />
+        <CowSwapWidget
+          params={params}
+          provider={provider as EthereumProvider | undefined}
+        />
       </WidgetContainer>
     </>
   );
