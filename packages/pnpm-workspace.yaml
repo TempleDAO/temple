@@ -3,12 +3,17 @@ packages:
   - dapp
 
 catalog:
+  '@mountainpath9/big-rational': ^0.6.4
   '@types/node': ^26.0.0
+  date-fns: ^2.30.0
+  exponential-backoff: ^3.1.1
   oxfmt: 0.59.0
   oxlint: 1.74.0
   oxlint-tsgolint: 0.25.0
   typescript: 7.0.2
+  viem: ^2.58.14
   vitest: 4.1.10
+  zod: ^4.4.3
 
 minimumReleaseAge: 10080 # 7 days, in minutes
 blockExoticSubdeps: true

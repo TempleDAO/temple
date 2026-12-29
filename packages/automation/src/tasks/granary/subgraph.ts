@@ -92,7 +92,7 @@ export async function paginate<T extends { id: string }>(
  * on a failed request or any GraphQL error, and parses the data with `schema`.
  */
 export function granaryQuery(endpoint: string) {
-  return async function query<S extends z.ZodTypeAny>(
+  return async function query<S extends z.ZodType>(
     document: string,
     variables: object,
     schema: S
@@ -110,7 +110,10 @@ export function granaryQuery(endpoint: string) {
     }
 
     const envelope = z
-      .object({ data: z.unknown(), errors: z.array(z.unknown()).optional() })
+      .object({
+        data: z.unknown().optional(),
+        errors: z.array(z.unknown()).optional(),
+      })
       .parse(response.data);
 
     if (envelope.errors?.length)
