@@ -3,11 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   type Amount,
   fromDecimal,
-  fromUnits,
+  brFromWei,
   isPositive,
   plain,
   toNumber,
-  toUnits,
   ZERO,
 } from 'utils/amount';
 import { BigRational } from '@mountainpath9/big-rational';
@@ -27,7 +26,6 @@ import Repay from './TLC/Repay';
 import Borrow from './TLC/Borrow';
 import Withdraw from './TLC/Withdraw';
 import Supply from './TLC/Supply';
-import { getTokenInfo } from 'components/Vault/utils';
 import {
   liquidationAt,
   ltvOf,
@@ -138,11 +136,11 @@ export const BorrowPage = () => {
     const templeCircuitBreakerUtilisation =
       await templeCircuitBreakerContract.currentUtilisation();
 
-    const daiCircuitBreakerRemaining = fromUnits(
-      daiCircuitBreakerCap.sub(daiCircuitBreakerUtilisation)
+    const daiCircuitBreakerRemaining = daiToken.brFromBi(
+      daiCircuitBreakerCap.sub(daiCircuitBreakerUtilisation).toBigInt()
     );
-    const templeCircuitBreakerRemaining = fromUnits(
-      templeCircuitBreakerCap.sub(templeCircuitBreakerUtilisation)
+    const templeCircuitBreakerRemaining = templeToken.brFromBi(
+      templeCircuitBreakerCap.sub(templeCircuitBreakerUtilisation).toBigInt()
     );
 
     return {
@@ -181,18 +179,20 @@ export const BorrowPage = () => {
     //   - The circuit breaker availability
     const trvAvailable = BigRational.min(
       BigRational.min(
-        fromUnits(trvAvailableCash),
-        fromUnits(tlcAvailalableToBorrow)
+        daiToken.brFromBi(trvAvailableCash.toBigInt()),
+        daiToken.brFromBi(tlcAvailalableToBorrow.toBigInt())
       ),
       circuitBreakers.daiCircuitBreakerRemaining
     );
 
     return {
-      debtCeiling: fromUnits(debtCeiling),
+      debtCeiling: daiToken.brFromBi(debtCeiling.toBigInt()),
       availableToBorrow: trvAvailable,
-      borrowRate: aprToApy(toNumber(fromUnits(debtTokenData.interestRate))),
-      liquidationLtv: fromUnits(debtTokenConfig.maxLtvRatio),
-      outstandingUserDebt: fromUnits(debtPosition.totalDebt),
+      borrowRate: aprToApy(
+        toNumber(brFromWei(debtTokenData.interestRate.toBigInt()))
+      ),
+      liquidationLtv: brFromWei(debtTokenConfig.maxLtvRatio.toBigInt()),
+      outstandingUserDebt: daiToken.brFromBi(debtPosition.totalDebt.toBigInt()),
       templeCircuitBreakerRemaining:
         circuitBreakers.templeCircuitBreakerRemaining,
     };
@@ -209,10 +209,10 @@ export const BorrowPage = () => {
 
       const position = await tlcContract.accountPosition(wallet);
       setAccountPosition({
-        collateral: fromUnits(position.collateral),
-        currentDebt: fromUnits(position.currentDebt),
-        maxBorrow: fromUnits(position.maxBorrow),
-        loanToValueRatio: fromUnits(position.loanToValueRatio),
+        collateral: templeToken.brFromBi(position.collateral.toBigInt()),
+        currentDebt: daiToken.brFromBi(position.currentDebt.toBigInt()),
+        maxBorrow: daiToken.brFromBi(position.maxBorrow.toBigInt()),
+        loanToValueRatio: brFromWei(position.loanToValueRatio.toBigInt()),
       });
     };
 
@@ -292,10 +292,7 @@ export const BorrowPage = () => {
       return;
     }
 
-    const amount = toUnits(
-      typed(state.supplyValue),
-      getTokenInfo(state.inputToken).decimals
-    );
+    const amount = templeToken.biFromBr(typed(state.supplyValue, templeToken));
 
     try {
       const connectedSigner = await getTlcSigner();
@@ -341,9 +338,8 @@ export const BorrowPage = () => {
       return;
     }
 
-    const amount = toUnits(
-      typed(state.withdrawValue),
-      getTokenInfo(state.inputToken).decimals
+    const amount = templeToken.biFromBr(
+      typed(state.withdrawValue, templeToken)
     );
 
     try {
@@ -380,10 +376,7 @@ export const BorrowPage = () => {
       return;
     }
 
-    const amount = toUnits(
-      typed(state.borrowValue),
-      getTokenInfo(state.outputToken).decimals
-    );
+    const amount = daiToken.biFromBr(typed(state.borrowValue, daiToken));
 
     try {
       const connectedSigner = await getTlcSigner();
@@ -421,10 +414,7 @@ export const BorrowPage = () => {
       return;
     }
 
-    const amount = toUnits(
-      typed(state.repayValue),
-      getTokenInfo(state.outputToken).decimals
-    );
+    const amount = daiToken.biFromBr(typed(state.repayValue, daiToken));
     try {
       const connectedSigner = await getTlcSigner();
 
@@ -468,10 +458,7 @@ export const BorrowPage = () => {
 
   const repayAll = async () => {
     if (!signer || !wallet) return;
-    const amount = toUnits(
-      typed(state.repayValue),
-      getTokenInfo(state.outputToken).decimals
-    );
+    const amount = daiToken.biFromBr(typed(state.repayValue, daiToken));
     try {
       const connectedSigner = await getTlcSigner();
 

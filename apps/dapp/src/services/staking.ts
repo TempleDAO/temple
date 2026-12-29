@@ -2,7 +2,7 @@ import { type Address, erc20Abi, zeroAddress } from 'viem';
 import { templeGoldAbi } from 'constants/abis/TempleGold';
 import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
 import type { AppConfig, ChainId } from 'constants/config/types';
-import { type Amount, fromUnits } from 'utils/amount';
+import type { Amount } from 'utils/amount';
 import type { PublicClient } from 'utils/viem/types';
 
 export interface StakingProviderApi {
@@ -29,10 +29,11 @@ export interface StakingProviderApi {
 }
 
 export const createStakingProviderApi = (
-  { contracts }: AppConfig,
+  { contracts, tokens }: AppConfig,
   getClient: (chainId: ChainId) => PublicClient
 ): StakingProviderApi => {
   const { templeGoldStaking, templeGold } = contracts;
+  const { templeToken, templeGoldToken } = tokens;
   const { chainId } = templeGoldStaking;
   const staking = {
     address: templeGoldStaking.address as Address,
@@ -72,9 +73,9 @@ export const createStakingProviderApi = (
         ]
       );
       return {
-        totalStaked: fromUnits(total),
-        circulatingTgld: fromUnits(circulating),
-        rewardPerSecond: fromUnits(rewards.rewardRate),
+        totalStaked: templeToken.brFromBi(total),
+        circulatingTgld: templeGoldToken.brFromBi(circulating),
+        rewardPerSecond: templeGoldToken.brFromBi(rewards.rewardRate),
         periodFinish: rewards.periodFinish,
         cooldown: Number(cooldown),
         paused,
@@ -103,9 +104,9 @@ export const createStakingProviderApi = (
           client.readContract({ ...staking, functionName: 'delegates', args }),
         ]);
       return {
-        staked: fromUnits(staked),
-        available: fromUnits(available),
-        rewards: fromUnits(earned),
+        staked: templeToken.brFromBi(staked),
+        available: templeToken.brFromBi(available),
+        rewards: templeGoldToken.brFromBi(earned),
         unstakeAt: unstakeAt === 0n ? undefined : Number(unstakeAt),
         delegate: delegate === zeroAddress ? undefined : delegate,
       };

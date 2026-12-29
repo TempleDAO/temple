@@ -125,12 +125,13 @@ export const Wish = () => {
       );
   }
 
-  return give && get ? (
+  const decimals = wishTokens.find((t) => t.symbol === give)?.decimals;
+  return give && get && decimals !== undefined ? (
     <WishPairScreen
       give={give}
       get={get}
       tokens={tokens}
-      decimals={wishTokens.find((t) => t.symbol === give)?.decimals ?? 18}
+      decimals={decimals}
       setGive={setGive}
       setGet={setGet}
       linkAmount={params.get('amount') ?? undefined}

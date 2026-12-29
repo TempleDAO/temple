@@ -1,5 +1,11 @@
 import { BigRational } from '@mountainpath9/big-rational';
-import { isPositive, roundDown, toNumber, ZERO } from 'utils/amount';
+import {
+  isPositive,
+  parsedAmount,
+  roundDown,
+  toNumber,
+  ZERO,
+} from 'utils/amount';
 import type { Amount, Auction, Phase, Token } from './types';
 
 // Client-side derivations over auction fields. Pass the indexer's block time
@@ -56,11 +62,10 @@ export const whole = (n: number) => BigRational.from(BigInt(n), 1n);
 // A typed amount, or null if it isn't a valid number with at most `decimals`
 // decimal places. Commas only group thousands: "1,5" is rejected, not read
 // as 15.
-export const parseTyped = (text: string, decimals = 18): Amount | null => {
+export const parseTyped = (text: string, decimals: number): Amount | null => {
   const t = text.trim();
   if (t.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(t)) return null;
-  const v = BigRational.parseDecimalString(t.replace(/,/g, '') || '0');
-  return v?.eq(roundDown(v, decimals)) ? v : null;
+  return parsedAmount(t.replace(/,/g, '') || '0', decimals) ?? null;
 };
 
 /* ---------- auction outcome ---------- */

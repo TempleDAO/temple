@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { getAppConfig } from 'constants/config';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
-import { fromUnits, ZERO } from 'utils/amount';
+import { ZERO } from 'utils/amount';
 import { pastAuctionKeys } from 'utils/react-query-helpers';
 import { lastEndedEpoch } from './last-ended-epoch';
 
-const { daiGoldAuction } = getAppConfig().contracts;
+const { contracts, tokens } = getAppConfig();
+const { daiGoldAuction } = contracts;
 
 /** The last TGLD auction to end, and what the wallet can still claim from it. */
 export const useGoldAuctionUnclaimed = () => {
@@ -24,8 +25,8 @@ export const useGoldAuctionUnclaimed = () => {
 
       return {
         epoch,
-        unclaimedTgld: fromUnits(
-          await auction.getClaimableAtEpoch(wallet, epoch)
+        unclaimedTgld: tokens.templeGoldToken.brFromBi(
+          (await auction.getClaimableAtEpoch(wallet, epoch)).toBigInt()
         ),
       };
     },

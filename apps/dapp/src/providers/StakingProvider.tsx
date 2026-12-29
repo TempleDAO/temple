@@ -1,7 +1,7 @@
 import { useState, createContext, useContext, PropsWithChildren } from 'react';
 import { BigRational } from '@mountainpath9/big-rational';
 import { Signer } from 'ethers';
-import { type Amount, fromUnits, toUnits } from 'utils/amount';
+import type { Amount } from 'utils/amount';
 import { useWallet } from 'providers/WalletProvider';
 import { useNotification } from 'providers/NotificationProvider';
 import { NoWalletAddressError } from 'providers/errors';
@@ -13,6 +13,7 @@ import { OGTemple__factory } from 'types/typechain';
 
 const { contracts, tokens } = getAppConfig();
 const { lockedOgTemple, templeStaking } = contracts;
+const { ogTempleToken } = tokens;
 
 const INITIAL_STATE: StakingService = {
   lockedEntries: [],
@@ -60,7 +61,9 @@ export const StakingProvider = (props: PropsWithChildren) => {
       return {
         // chain timestamp is in second => we need milli
         lockedUntilTimestamp: entry.LockedUntilTimestamp.toNumber() * 1000,
-        balanceOGTemple: fromUnits(entry.BalanceOGTemple),
+        balanceOGTemple: ogTempleToken.brFromBi(
+          entry.BalanceOGTemple.toBigInt()
+        ),
       };
     });
 
@@ -83,17 +86,22 @@ export const StakingProvider = (props: PropsWithChildren) => {
       );
 
       const OGTContract = new OGTemple__factory(signer).attach(
-        tokens.ogTempleToken.address
+        ogTempleToken.address
       );
 
       try {
-        const ogTempleBalance = fromUnits(await OGTContract.balanceOf(wallet));
+        const ogTempleBalance = ogTempleToken.brFromBi(
+          (await OGTContract.balanceOf(wallet)).toBigInt()
+        );
         // ensure user input is not greater than user balance. if greater use all user balance.
         const offering = BigRational.min(amount, ogTempleBalance);
 
-        const unstakeTXN = await stakingContract.unstake(toUnits(offering), {
-          gasLimit: 300000,
-        });
+        const unstakeTXN = await stakingContract.unstake(
+          ogTempleToken.biFromBr(offering),
+          {
+            gasLimit: 300000,
+          }
+        );
 
         await unstakeTXN.wait();
         // Show feedback to user

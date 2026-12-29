@@ -18,6 +18,7 @@ import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
 import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
 import { templeGoldAbi } from 'constants/abis/TempleGold';
 import { getAppConfig } from 'constants/config';
+import { newToken } from 'utils/token';
 import { createProviderApi } from './ProviderApi';
 
 const app = getAppConfig();
@@ -25,6 +26,12 @@ const ACCOUNT: Address = '0x00000000000000000000000000000000000000AA';
 const CONTRACT: Address = '0x00000000000000000000000000000000000000bb';
 const TOKEN: Address = '0x00000000000000000000000000000000000000cc';
 const ONE = 10n ** 18n;
+
+const usdc = newToken({
+  ...app.tokens.usdcToken,
+  address: TOKEN,
+  decimals: 6,
+});
 
 // Reads answered by `results`, by function name: a value, or a function of the
 // contract asked. Any other call fails the test.
@@ -68,7 +75,7 @@ function scriptedApi(abi: Abi, results: Record<string, unknown>) {
 
 it("reads a balance with the token's decimals, on its own chain", async () => {
   const { papi, asked } = scriptedApi(erc20Abi, { balanceOf: 1_234_567n });
-  const token = { chainId: 5, address: TOKEN, decimals: 6 };
+  const token = newToken({ ...usdc, chainId: 5 });
   const balance = await papi.tokens.fetchBalance(ACCOUNT, token);
   expect(balance.toDecimalString(6)).toBe('1.234567');
   expect(asked).toEqual([{ chainId: 5, to: TOKEN, args: [ACCOUNT] }]);
@@ -79,7 +86,10 @@ describe('what a deposit can claim', () => {
     scriptedApi(fixedPriceAuctionAbi, {
       claimable: [fill, refund],
       deposits: 10_000_000n,
-    }).papi.granary.fetchClaimable(CONTRACT, ACCOUNT, { bid: 6, fill: 18 });
+    }).papi.granary.fetchClaimable(CONTRACT, ACCOUNT, {
+      bid: usdc,
+      fill: app.tokens.templeToken,
+    });
 
   it("reads each amount at its token's decimals", async () => {
     const c = await claimable(3n * ONE, 4_000_000n);
@@ -93,7 +103,10 @@ describe('what a deposit can claim', () => {
       claimable: [0n, 0n],
       deposits: 0n,
     });
-    await papi.granary.fetchClaimable(CONTRACT, ACCOUNT, { bid: 6, fill: 18 });
+    await papi.granary.fetchClaimable(CONTRACT, ACCOUNT, {
+      bid: usdc,
+      fill: app.tokens.templeToken,
+    });
     expect(asked.length).toBeGreaterThan(0);
     for (const { chainId, to } of asked)
       expect([chainId, to.toLowerCase()]).toEqual([

@@ -1,24 +1,14 @@
 import { BigRational, RoundMode } from '@mountainpath9/big-rational';
-import { BigNumber } from 'ethers';
 
 // A token amount in whole tokens, exact. It doesn't know its token's decimals.
 export type Amount = BigRational;
 
 export const ZERO = BigRational.ZERO;
 
-// Base units (or their decimal string) with the token's decimals.
-export const fromUnits = (
-  v: BigNumber | bigint | string,
-  decimals = 18
-): Amount =>
-  BigRational.fromBigIntWithDecimals(
-    BigNumber.from(v).toBigInt(),
-    BigInt(decimals)
-  );
-
-// Base units, for a contract call. Cuts off anything finer than a unit.
-export const toUnits = (d: Amount, decimals = 18) =>
-  BigNumber.from(d.toBigIntWithDecimals(BigInt(decimals)));
+// A contract's 18-decimal fixed-point number that isn't a token amount: a
+// ratio, a rate or a price.
+export const brFromWei = (v: bigint): BigRational =>
+  BigRational.fromBigIntWithDecimals(v, 18n);
 
 // A subgraph's decimal string ("12.5"; also "1.5E-7").
 export const fromDecimal = (text: string): Amount => {
@@ -32,6 +22,16 @@ export const fromDecimal = (text: string): Amount => {
 // what they pay out.
 export const roundDown = (d: Amount, decimals: number) =>
   d.round(10n ** BigInt(decimals), RoundMode.DOWN);
+
+// A typed amount, or undefined if it isn't a number or is finer than the token's
+// base unit.
+export const parsedAmount = (
+  text: string,
+  decimals: number
+): Amount | undefined => {
+  const v = BigRational.parseDecimalString(text);
+  return v?.eq(roundDown(v, decimals)) ? v : undefined;
+};
 
 export const isPositive = (d?: Amount | null) => !!d && d.gt(ZERO);
 
