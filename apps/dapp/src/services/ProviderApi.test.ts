@@ -2,16 +2,17 @@ import { createPublicClient, custom, numberToHex } from 'viem';
 import { mainnet } from 'viem/chains';
 import { expect, it } from 'vitest';
 import { getAppConfig } from 'constants/config';
+import { newToken } from 'utils/token';
 import { ProviderApiImpl } from './ProviderApi';
 
 const ACCOUNT = '0x00000000000000000000000000000000000000AA';
-const usdc = {
+const usdc = newToken({
   chainId: 1,
   name: 'USDC',
   symbol: 'USDC',
   address: '0x00000000000000000000000000000000000000bb',
   decimals: 6,
-};
+});
 
 it("reads a balance with the token's decimals, on its own chain", async () => {
   const asked: unknown[] = [];

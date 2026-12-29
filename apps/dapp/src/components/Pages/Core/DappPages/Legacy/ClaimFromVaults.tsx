@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 import { formatTemple } from 'components/Vault/utils';
-import { type Amount, fromUnits, isPositive, ZERO } from 'utils/amount';
+import { type Amount, isPositive, ZERO } from 'utils/amount';
 import { useCallback, useEffect, useState } from 'react';
 import { ethers } from 'ethers';
 import { useWithdrawFromVault } from 'hooks/core/use-withdraw-from-vault';
@@ -11,7 +11,10 @@ import { useWallet } from 'providers/WalletProvider';
 import { useNotification } from 'providers/NotificationProvider';
 import { VaultButton } from '../../VaultPages/VaultContent';
 
-const { vaultEarlyExit } = getAppConfig().contracts;
+const { contracts, tokens } = getAppConfig();
+const { vaultEarlyExit } = contracts;
+// a vault counts its amounts in TEMPLE
+const { templeToken } = tokens;
 
 const EMPTY_CLAIM_STATE = {
   claimSubvaultAddress: '',
@@ -43,7 +46,9 @@ export const ClaimFromVaults = () => {
       LEGACY_SUBVAULTS.map(async (vault) => {
         const vaultContract = Vault__factory.connect(vault.id, signer);
         const shares = await vaultContract.shareBalanceOf(walletAddress);
-        const balance = fromUnits(await vaultContract.toTokenAmount(shares));
+        const balance = templeToken.brFromBi(
+          (await vaultContract.toTokenAmount(shares)).toBigInt()
+        );
 
         return { vault, balance };
       })
@@ -95,7 +100,7 @@ export const ClaimFromVaults = () => {
       walletAddress,
       vaultEarlyExit.address
     );
-    setAllowance(fromUnits(allowance));
+    setAllowance(templeToken.brFromBi(allowance.toBigInt()));
   }, [signer, walletAddress, claimState.claimSubvaultAddress]);
 
   useEffect(() => {

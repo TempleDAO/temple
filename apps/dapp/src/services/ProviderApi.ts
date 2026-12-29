@@ -3,11 +3,11 @@ import {
   Chain,
   ChainId,
   ContractConfig,
-  TokenConfig,
 } from 'constants/config/types';
 import { createMemoizedAsyncMap, MemoizedAsyncMap } from 'utils/memoized';
 import { VMap } from 'utils/vmap';
-import { type Amount, fromUnits } from 'utils/amount';
+import type { Amount } from 'utils/amount';
+import type { Token } from 'utils/token';
 import { getPublicClient } from 'utils/viem/clients';
 import type { PublicClient } from 'utils/viem/types';
 import { Contract, providers, Signer } from 'ethers';
@@ -16,7 +16,7 @@ import { type Address, erc20Abi } from 'viem';
 import { logged } from './utils';
 
 interface TokensApi {
-  fetchBalance: (account: string, token: TokenConfig) => Promise<Amount>;
+  fetchBalance: (account: string, token: Token) => Promise<Amount>;
 }
 
 export type ProviderApi = {
@@ -53,15 +53,14 @@ export class ProviderApiImpl implements ProviderApi {
     );
 
     this.tokens = {
-      fetchBalance: async (account, { chainId, address, decimals }) =>
-        fromUnits(
-          await getClient(chainId).readContract({
-            address: address as Address,
+      fetchBalance: async (account, token) =>
+        token.brFromBi(
+          await getClient(token.chainId).readContract({
+            address: token.address as Address,
             abi: erc20Abi,
             functionName: 'balanceOf',
             args: [account as Address],
-          }),
-          decimals
+          })
         ),
     };
 
