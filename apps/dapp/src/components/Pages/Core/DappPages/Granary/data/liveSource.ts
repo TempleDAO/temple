@@ -26,7 +26,7 @@ import {
   ZERO,
 } from 'utils/amount';
 import { AmountError, newToken, type Token as TokenMeta } from 'utils/token';
-import { fundedFraction, pairIdOf, whole } from './derive';
+import { pairIdOf, refundFor, whole } from './derive';
 import {
   createIndexer,
   RawAuction,
@@ -197,11 +197,10 @@ const demandByPair = (
       if (settleTime <= R) continue;
       const deposit = fromIndexer(p.totalBidAmount, from.decimals);
       if (!isPositive(deposit)) continue;
-      filled = filled.add(
-        p.hasClaimed
-          ? deposit.sub(fromIndexer(p.claimedRefundAmount, from.decimals))
-          : deposit.mul(fundedFraction(amountsOf(a, from, to)))
-      );
+      const refund = p.hasClaimed
+        ? fromIndexer(p.claimedRefundAmount, from.decimals)
+        : refundFor(amountsOf(a, from, to), deposit, from.decimals);
+      filled = filled.add(deposit.sub(refund));
     }
     const left = wished.sub(filled);
     out.set(key, (out.get(key) ?? ZERO).add(BigRational.max(left, ZERO)));
