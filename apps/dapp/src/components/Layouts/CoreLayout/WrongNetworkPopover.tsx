@@ -8,9 +8,10 @@ import { NETWORK_AGNOSTIC_ROUTE_PATTERNS } from 'constants/routes';
 
 import { Popover } from 'components/Popover';
 import { Nullable } from 'types/util';
-import { useSetChain } from '@web3-onboard/react';
+import { useSwitchChain } from 'wagmi';
+import { useWallet } from 'providers/WalletProvider';
+import { txErrorMessage } from 'utils/viem/errors';
 import {
-  ChainDefinition,
   ENV_CHAIN_MAPPING,
   MAINNET_CHAIN,
   getChainById,
@@ -22,16 +23,9 @@ const ENV = ENV_VARS.VITE_ENV;
 const IS_PROD = ENV === 'production';
 
 export const WrongNetworkPopover = () => {
-  const [{ connectedChain, settingChain: loading }, setChain] = useSetChain();
+  const { chainId: currentNetworkId } = useWallet();
+  const { switchChainAsync, isPending: loading } = useSwitchChain();
   const { pathname } = useLocation();
-
-  const [currentChain, setCurrentChain] =
-    useState<Nullable<ChainDefinition>>(null);
-
-  const currentNetworkId = useMemo(
-    () => parseInt(connectedChain?.id || '', 16),
-    [connectedChain]
-  );
 
   const isNetworkAgnosticRoute = useMemo(
     () =>
@@ -42,18 +36,11 @@ export const WrongNetworkPopover = () => {
     [pathname]
   );
 
-  useEffect(() => {
-    if (connectedChain) {
-      const _currentChain = getChainById(connectedChain.id);
-      setCurrentChain(_currentChain);
-    }
-  }, [connectedChain]);
-
-  const [dismissedChainId, setDismissedChainId] =
-    useState<Nullable<number>>(null);
+  const currentChain = getChainById(currentNetworkId);
+  const [dismissedChainId, setDismissedChainId] = useState<number>();
   const [isOpen, setIsOpen] = useState(false);
 
-  const [error, setError] = useState<Nullable<Error>>(null);
+  const [error, setError] = useState<Nullable<string>>(null);
 
   const defaultChainForEnv = ENV_CHAIN_MAPPING.get(ENV) || MAINNET_CHAIN;
 
@@ -92,42 +79,21 @@ export const WrongNetworkPopover = () => {
     setDismissedChainId(currentNetworkId);
   };
 
-  // Not all wallets allow switching network programatically.
-  let switchNetworkButton = (
-    <SwitchNetworkButton role="button" isSmall onClick={onDismiss}>
-      Dismiss
-    </SwitchNetworkButton>
-  );
+  const switchNetwork = async () => {
+    setError(null);
+    try {
+      await switchChainAsync({ chainId: defaultChainForEnv.id });
+    } catch (e) {
+      // Shown for a rejection too: a wallet that can't switch may report one.
+      setError(txErrorMessage(e));
+    }
+  };
 
-  if (setChain) {
-    switchNetworkButton = (
-      <SwitchNetworkButton
-        role="button"
-        isSmall
-        disabled={loading}
-        onClick={async () => {
-          if (setChain) {
-            try {
-              await setChain({
-                chainId: `0x${defaultChainForEnv.id.toString(16)}`,
-              });
-            } catch (e) {
-              setError(e as Error);
-            }
-          }
-        }}
-      >
-        Switch to {defaultChainForEnv.name}
-      </SwitchNetworkButton>
-    );
-  }
-
-  const errorMessage = error && <ErrorMessage>{error.message}</ErrorMessage>;
   return (
     <Popover
       isOpen={isOpen}
       onClose={onDismiss}
-      showCloseButton={!setChain || !IS_PROD}
+      showCloseButton={!IS_PROD}
       header="Wrong Network"
     >
       <Message>
@@ -140,7 +106,16 @@ export const WrongNetworkPopover = () => {
         )}
       </Message>
       <Menu>
-        <li>{switchNetworkButton}</li>
+        <li>
+          <SwitchNetworkButton
+            role="button"
+            isSmall
+            disabled={loading}
+            onClick={switchNetwork}
+          >
+            Switch to {defaultChainForEnv.name}
+          </SwitchNetworkButton>
+        </li>
         {!IS_PROD && (
           <li>
             <SwitchNetworkButton
@@ -158,7 +133,7 @@ export const WrongNetworkPopover = () => {
           </li>
         )}
       </Menu>
-      {errorMessage}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
     </Popover>
   );
 };

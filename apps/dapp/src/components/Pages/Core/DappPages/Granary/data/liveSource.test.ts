@@ -50,7 +50,8 @@ const source = () => {
       address: STAKING,
     },
     getWallet: () => ({
-      getSigner: async () => chain.getSigner(),
+      // tied to an address, as WalletProvider's are
+      getSigner: async () => chain.getSigner(chain.accounts[0]),
       ensureAllowance: (_s, _t, _sp, _a, signer) => ensureAllowance(signer),
       showSafePrompt: () => {
         prompts++;

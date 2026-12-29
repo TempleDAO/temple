@@ -6,30 +6,23 @@ import Loader from 'components/Loader/Loader';
 import { Button as BaseButton } from 'components/Button/Button';
 import { queryVerySmallDesktop, verySmallDesktop } from 'styles/breakpoints';
 
-import { useConnectWallet, useSetChain } from '@web3-onboard/react';
-
-import { useMemo } from 'react';
 import { useWallet } from 'providers/WalletProvider';
 import { getChainExplorerURL } from 'utils/envChainMapping';
+import { VIEW_AS } from 'utils/wallet/view-as';
 
 export const Account = () => {
-  const [{ wallet, connecting }, connect, disconnect] = useConnectWallet();
-  const { walletAddress } = useWallet();
-  const [{ connectedChain }] = useSetChain();
-  const currentChainId = useMemo(
-    () => parseInt(connectedChain?.id || '', 16),
-    [connectedChain]
-  );
+  const { walletAddress, chainId, isReconnecting, connect, disconnect } =
+    useWallet();
 
   const isSmallDesktop = useMediaQuery({
     query: queryVerySmallDesktop,
   });
 
-  if (connecting) {
+  if (isReconnecting) {
     return <Loader />;
   }
 
-  if (wallet) {
+  if (walletAddress) {
     const disconnectButton = (
       <ConnectButton
         isSmall
@@ -38,15 +31,12 @@ export const Account = () => {
         role="button"
         label="Disconnect"
         onClick={() => {
-          void disconnect(wallet);
+          void disconnect();
         }}
       />
     );
 
-    const explorerUrl = getChainExplorerURL(
-      walletAddress || '',
-      currentChainId
-    );
+    const explorerUrl = getChainExplorerURL(walletAddress, chainId);
 
     return (
       <>
@@ -61,7 +51,8 @@ export const Account = () => {
               }
             }}
           >
-            Connected: {<TruncatedAddress address={walletAddress || ''} />}
+            {VIEW_AS ? 'Viewing as' : 'Connected'}:{' '}
+            {<TruncatedAddress address={walletAddress} />}
           </UserAddress>
         )}
         <Spacer />
@@ -77,11 +68,7 @@ export const Account = () => {
       isUppercase
       label={'Connect Wallet'}
       role="button"
-      disabled={connecting}
-      onClick={() => {
-        if (wallet) void disconnect(wallet);
-        else void connect();
-      }}
+      onClick={connect}
     />
   );
 };

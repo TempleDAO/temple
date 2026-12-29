@@ -9,7 +9,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BigNumber, ethers } from 'ethers';
 import { useWithdrawFromVault } from 'hooks/core/use-withdraw-from-vault';
 import { getAppConfig } from 'constants/config';
-import { useConnectWallet } from '@web3-onboard/react';
 import { TradeButton } from '../../NewUI/Home';
 import { ERC20__factory, Vault__factory } from 'types/typechain';
 import { useWallet } from 'providers/WalletProvider';
@@ -31,8 +30,7 @@ const LEGACY_SUBVAULTS = [
 ] as const;
 
 export const ClaimFromVaults = () => {
-  const [{ wallet }, connect] = useConnectWallet();
-  const { walletAddress, signer } = useWallet();
+  const { wallet, walletAddress, signer, connect } = useWallet();
   const [claimState, setClaimState] = useState(EMPTY_CLAIM_STATE);
   const [vaultBalances, setVaultBalances] = useState<Record<string, BigNumber>>(
     {}
@@ -191,7 +189,7 @@ export const ClaimFromVaults = () => {
           <TradeButton
             label={`Connect`}
             onClick={() => {
-              void connect();
+              connect();
             }}
           />
         ) : Number(claimState.claimAmount) === 0 ? (

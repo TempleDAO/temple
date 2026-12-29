@@ -1,8 +1,9 @@
 import { utils } from 'ethers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { waitForSafeExecution } from './safeTx';
+import { getSafeThreshold, waitForSafeExecution } from './safeTx';
 import {
   executionFailure,
+  OWNER,
   PROPOSAL,
   SAFE,
   ScriptedChain,
@@ -301,5 +302,28 @@ describe('a Safe that executed at once', () => {
     wait.controller.abort(new Error('stopped'));
     await pass(0);
     expect(wait.result).toBe('stopped');
+  });
+});
+
+describe('getSafeThreshold', () => {
+  it('reads a Safe, and is undefined for an ordinary wallet', async () => {
+    expect(await getSafeThreshold(SAFE, chain)).toBe(2);
+    expect(await getSafeThreshold(OWNER, chain)).toBeUndefined();
+  });
+
+  it('is undefined for another contract, and throws when a read fails', async () => {
+    const failWith = (message: string) =>
+      vi.spyOn(chain, 'call').mockRejectedValue(
+        Object.assign(new Error(message), {
+          code: 'CALL_EXCEPTION',
+          error: { message },
+        })
+      );
+    failWith('execution reverted');
+    expect(await getSafeThreshold(SAFE, chain)).toBeUndefined();
+    failWith('timeout');
+    await expect(getSafeThreshold(SAFE, chain)).rejects.toThrow('timeout');
+    vi.spyOn(chain, 'getCode').mockRejectedValue(new Error('offline'));
+    await expect(getSafeThreshold(SAFE, chain)).rejects.toThrow('offline');
   });
 });

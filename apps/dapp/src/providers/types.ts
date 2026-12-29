@@ -32,6 +32,13 @@ export interface WalletState {
   signer: Nullable<Signer>;
 
   isConnected: boolean;
+  // true while a page load restores the last wallet
+  isReconnecting: boolean;
+  // the wallet's chain, which may be one the dapp doesn't support
+  chainId: number | undefined;
+  // opens the wallet picker
+  connect: () => void;
+  disconnect: () => Promise<void>;
 
   updateBalance(): Promise<void>;
   collectTempleTeamPayment(epoch: number): Promise<void | TransactionReceipt>;

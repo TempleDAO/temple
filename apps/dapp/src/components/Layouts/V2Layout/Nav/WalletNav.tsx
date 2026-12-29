@@ -9,10 +9,10 @@ import LinkIcon from 'assets/icons/link.svg?react';
 import DisconnectIcon from 'assets/icons/disconnect.svg?react';
 
 import { getChainExplorerURL } from 'utils/envChainMapping';
+import { VIEW_AS } from 'utils/wallet/view-as';
 
 import Loader from 'components/Loader/Loader';
 import { useState } from 'react';
-import { useConnectWallet, useSetChain } from '@web3-onboard/react';
 import { useWallet } from 'providers/WalletProvider';
 import TruncatedAddress from 'components/TruncatedAddress';
 
@@ -23,38 +23,38 @@ type WalletNavProps = {
 
 export const WalletNav = (props: WalletNavProps) => {
   const { isNavCollapsed, onClickHandler } = props;
-  const [{ wallet, connecting }, connect, disconnect] = useConnectWallet();
-  const { walletAddress } = useWallet();
+  const { walletAddress, chainId, isReconnecting, connect, disconnect } =
+    useWallet();
 
   const [isWalletDropdownOpen, setIsWalletDropdownOpen] = useState(false);
-  const [{ connectedChain }] = useSetChain();
 
-  const currentChainId = parseInt(connectedChain?.id || '', 16);
-  const explorerUrl = getChainExplorerURL(walletAddress || '', currentChainId);
+  const explorerUrl = getChainExplorerURL(walletAddress || '', chainId);
 
-  const connectWallet = async () => {
+  const connectWallet = () => {
     if (onClickHandler) onClickHandler();
-    await connect();
+    connect();
   };
   const disconnectWallet = async () => {
-    if (!wallet) return;
-    await disconnect(wallet);
+    await disconnect();
     if (onClickHandler) onClickHandler();
   };
 
   return (
     <WalletContainer onMouseLeave={() => setIsWalletDropdownOpen(false)}>
-      {connecting && <Loader iconSize={24} />}
-      {!connecting && wallet ? (
+      {isReconnecting && <Loader iconSize={24} />}
+      {walletAddress ? (
         <FlexColumnContainer>
           <WalletConnectedContainer
             onClick={() => setIsWalletDropdownOpen(!isWalletDropdownOpen)}
           >
-            <WalletIcon />
+            <WalletIcon
+              // red, so nobody takes view-as for their own wallet
+              fill={VIEW_AS ? theme.palette.enclave.chaos : undefined}
+            />
             {!isNavCollapsed && (
               <>
                 <UserAddress>
-                  <TruncatedAddress address={walletAddress || ''} />
+                  <TruncatedAddress address={walletAddress} />
                 </UserAddress>
                 {isWalletDropdownOpen ? <ArrowUp /> : <ArrowDown />}
               </>
