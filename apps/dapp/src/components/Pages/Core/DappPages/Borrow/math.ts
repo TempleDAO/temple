@@ -107,6 +107,28 @@ export const missingCollateral = (
       )
     : undefined;
 
+/* ---------- repaying the whole debt ---------- */
+
+// Repay All pays the debt as of its own block, so it needs a little more than
+// the debt shown. 0.01% is about a day's interest at 4% a year.
+export const repayAllNeeds = (debt: Amount) =>
+  debt.mul(BigRational.from(10_001n, 10_000n));
+
+const canRepayAll = (debt: Amount, balance: Amount) =>
+  isPositive(debt) && balance.gte(repayAllNeeds(debt));
+
+// Rounded up when all of it can be repaid, so a debt under a cent isn't zero.
+export const maxRepay = (debt: Amount, balance: Amount) =>
+  canRepayAll(debt, balance)
+    ? minText(debt)
+    : maxText(BigRational.min(debt, balance));
+
+// Whether an amount covers the whole debt, to the cent.
+export const isRepayAll = (amount: Amount, debt: Amount, balance: Amount) =>
+  canRepayAll(debt, balance) &&
+  isPositive(amount) &&
+  amount.gte(roundDown(debt, 2));
+
 /* ---------- the sliders, from 0 to 100 ---------- */
 
 // Where `part` of `whole` puts a slider.
@@ -117,6 +139,12 @@ export const sliderAt = (part: Amount, whole: Amount) =>
 
 export const partAt = (slider: string, whole: Amount) =>
   BigRational.fromDecimalString(slider).div(BigRational.ONE_HUNDRED).mul(whole);
+
+// The slider goes no higher than the wallet can repay.
+export const repayAt = (slider: string, debt: Amount, balance: Amount) =>
+  slider === '100'
+    ? maxRepay(debt, balance)
+    : maxText(BigRational.min(partAt(slider, debt), balance));
 
 const positiveText = (d: Amount) => (isPositive(d) ? maxText(d) : '0');
 

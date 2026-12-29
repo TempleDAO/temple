@@ -7,15 +7,18 @@ import {
   collateralAt,
   debtAt,
   isOverMaxLtv,
+  isRepayAll,
   ltvOf,
   MAX_LTV,
   maxBorrow,
+  maxRepay,
   maxText,
   maxWithdraw,
   minText,
   missingCollateral,
   partAt,
   type Position,
+  repayAt,
   showLimit,
   showLtv,
   sliderAt,
@@ -136,6 +139,47 @@ describe('the collateral missing for a loan of 1000', () => {
 
   it('is unknown until the price is', () => {
     expect(missing('0', '0', '0')).toBeUndefined();
+  });
+});
+
+describe('repaying', () => {
+  it.each([
+    // plenty of DAI
+    ['1000.006', '5000', '1000.01', true],
+    ['1000.004', '5000', '1000.01', true],
+    ['0.004', '5000', '0.01', true],
+    ['0.004', '0.005', '0.01', true],
+    // enough for the debt with a day's interest, and just short of it
+    ['1000', '1000.1', '1000.00', true],
+    ['1000', '1000.09', '1000.00', false],
+    // almost exactly the debt
+    ['1000.006', '1000.007', '1000.00', false],
+    ['1000.004', '1000.001', '1000.00', false],
+    // well short, and no debt
+    ['1000', '400.129', '400.12', false],
+    ['0', '5000', '0.00', false],
+  ])(
+    'a debt of %s with %s DAI: the max is %s, repaying all: %s',
+    (debt, balance, max, all) => {
+      expect(maxRepay(d(debt), d(balance))).toBe(max);
+      expect(isRepayAll(d(max), d(debt), d(balance))).toBe(all);
+      // any other amount has to fit the wallet
+      if (!all) expect(d(max).lte(d(balance))).toBe(true);
+    }
+  );
+
+  it('repays all from the debt cut to the cent, or more', () => {
+    expect(isRepayAll(d('1000'), d('1000.006'), d('5000'))).toBe(true);
+    expect(isRepayAll(d('999.99'), d('1000.006'), d('5000'))).toBe(false);
+    expect(isRepayAll(d('6000'), d('1000'), d('5000'))).toBe(true);
+  });
+
+  it('is the max at the end of the slider, and a share below it', () => {
+    expect(repayAt('100', d('0.004'), d('5000'))).toBe('0.01');
+    expect(repayAt('100', d('1000.006'), d('1000.007'))).toBe('1000.00');
+    expect(repayAt('100', d('1000'), d('400.129'))).toBe('400.12');
+    expect(repayAt('99', d('1000'), d('400.129'))).toBe('400.12');
+    expect(repayAt('50', d('1000.019'), d('5000'))).toBe('500.00');
   });
 });
 

@@ -74,10 +74,13 @@ export const badAmountText = (decimals: number) =>
 
 /* ---------- auction outcome ---------- */
 
+type Outcome = Pick<
+  Auction,
+  'price' | 'totalDeposits' | 'funding' | 'filledBids'
+>;
+
 // The share of the deposits the funding fills, from 0 to 1.
-export const fundedFraction = (
-  a: Pick<Auction, 'price' | 'totalDeposits' | 'funding' | 'filledBids'>
-): Amount => {
+export const fundedFraction = (a: Outcome): Amount => {
   // settlement().filledBids: exact, including the contract's rounding
   const [funded, needed] = a.filledBids
     ? [a.filledBids, a.totalDeposits]
@@ -90,16 +93,20 @@ export const fundedFraction = (
 export const fillPct = (a: Auction) =>
   Math.round(toNumber(fundedFraction(a)) * 100);
 
+// The unfilled part of a deposit, rounded down like claim() does.
+export const refundFor = (a: Outcome, deposit: Amount, decimals: number) =>
+  roundDown(deposit.sub(deposit.mul(fundedFraction(a))), decimals);
+
 // What claim() pays one depositor: the pro-rata fill and the unfilled refund.
 export const settlementFor = (a: Auction, deposit: Amount, now: Date) => {
   const p = phaseOf(a, now);
   if (p === 'Cancelled')
     return { filledBid: ZERO, fill: ZERO, refund: deposit };
   if (p !== 'Settlement') return null;
-  const filled = deposit.mul(fundedFraction(a));
-  const refund = roundDown(deposit.sub(filled), a.bidDecimals);
+  const refund = refundFor(a, deposit, a.bidDecimals);
   // The fill is its own share: the unit the refund rounds off buys nothing.
-  return { filledBid: deposit.sub(refund), fill: filled.mul(a.price), refund };
+  const fill = deposit.mul(fundedFraction(a)).mul(a.price);
+  return { filledBid: deposit.sub(refund), fill, refund };
 };
 
 /* ---------- formatting ---------- */
