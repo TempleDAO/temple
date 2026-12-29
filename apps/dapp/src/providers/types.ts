@@ -51,15 +51,6 @@ export interface WalletState {
     minAllowance: BigNumber
   ): Promise<void>;
 
-  ensureAllowanceWithSigner(
-    tokenName: string,
-    tokenAddress: string,
-    spenderAddress: string,
-    minAllowance: BigNumber,
-    shouldUseMinAllowance?: boolean,
-    signer?: Signer
-  ): Promise<void>;
-
   ethersProvider: Nullable<ethers.providers.Web3Provider>;
 
   // new methods and properties ---------------------------------------

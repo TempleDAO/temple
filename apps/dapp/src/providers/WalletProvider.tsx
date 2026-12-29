@@ -7,7 +7,7 @@ import {
   useState,
   useMemo,
 } from 'react';
-import { BigNumber, ethers, Signer } from 'ethers';
+import { BigNumber, ethers } from 'ethers';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { useQuery } from '@tanstack/react-query';
 import type { EIP1193Provider } from 'viem';
@@ -18,11 +18,7 @@ import { NoWalletAddressError } from 'providers/errors';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { asyncNoop } from 'utils/helpers';
 import { WalletState, Balance } from 'providers/types';
-import {
-  ERC20__factory,
-  TempleTeamPayments__factory,
-  ERC20,
-} from 'types/typechain';
+import { TempleTeamPayments__factory, ERC20 } from 'types/typechain';
 import { ZERO } from 'utils/amount';
 import { estimateAndMine } from 'utils/ethers';
 import { useApiManager } from 'hooks/use-api-manager';
@@ -57,7 +53,6 @@ const INITIAL_STATE: WalletState = {
   updateBalance: asyncNoop,
   collectTempleTeamPayment: asyncNoop,
   ensureAllowance: asyncNoop,
-  ensureAllowanceWithSigner: asyncNoop,
   ethersProvider: null,
   // new properties
   switchNetwork: asyncNoop,
@@ -238,52 +233,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
     [walletAddress, signer, openNotification]
   );
 
-  // The reason we have this is that, with the new network agnostic implementation
-  // we can't use the contract bound to a signer that might not be on the right chain
-  // or a wallet signer at all. So it could cause problems.
-  // This should be moved to a new signer api with a better approach but it's fine for now
-  const ensureAllowanceWithSigner = useCallback(
-    async (
-      tokenName: string,
-      tokenAddress: string,
-      spenderAddress: string,
-      minAllowance: BigNumber,
-      shouldUseMinAllowance = false,
-      signer: Signer
-    ) => {
-      // pre-condition
-      if (!walletAddress || !signer) {
-        throw new NoWalletAddressError();
-      }
-
-      const tokenContract = new ERC20__factory(signer).attach(tokenAddress);
-
-      // The wallet may have changed account since it gave the signer.
-      const allowance = await tokenContract.allowance(
-        await signer.getAddress(),
-        spenderAddress
-      );
-
-      if (allowance.lt(minAllowance)) {
-        // increase allowance
-        const populatedTransaction =
-          await tokenContract.populateTransaction.approve(
-            spenderAddress,
-            shouldUseMinAllowance ? minAllowance : DEFAULT_ALLOWANCE
-          );
-
-        const receipt = await estimateAndMine(signer, populatedTransaction);
-
-        // Show feedback to user
-        openNotification({
-          title: `${tokenName} allowance approved`,
-          hash: receipt.transactionHash,
-        });
-      }
-    },
-    [walletAddress, openNotification]
-  );
-
   const collectTempleTeamPayment = useCallback(
     async (epoch: number) => {
       if (walletAddress && signer && teamPayments) {
@@ -325,7 +274,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       updateBalance,
       collectTempleTeamPayment,
       ensureAllowance,
-      ensureAllowanceWithSigner,
       ethersProvider,
       switchNetwork,
       getConnectedSigner,
@@ -341,7 +289,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       updateBalance,
       collectTempleTeamPayment,
       ensureAllowance,
-      ensureAllowanceWithSigner,
       ethersProvider,
       switchNetwork,
       getConnectedSigner,

@@ -79,3 +79,18 @@ export function txErrorMessage(e: unknown): string {
   if (e instanceof BaseError) return e.shortMessage;
   return e instanceof Error ? e.message : 'Something went wrong';
 }
+
+/** The same, cut to fit a notification. */
+export function noticeText(e: unknown): string {
+  const text = txErrorMessage(e);
+  return text.length > 120 ? `${text.slice(0, 117)}…` : text;
+}
+
+/** The name of the custom error a contract refused a transaction with. */
+export function revertName(e: unknown): string | undefined {
+  if (!(e instanceof BaseError)) return undefined;
+  const revert = e.walk((c) => c instanceof ContractFunctionRevertedError);
+  return revert instanceof ContractFunctionRevertedError
+    ? revert.data?.errorName
+    : undefined;
+}

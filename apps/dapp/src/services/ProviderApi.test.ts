@@ -17,6 +17,9 @@ import { complianceCheckAbi } from 'constants/abis/ComplianceCheck';
 import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
 import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
 import { templeGoldAbi } from 'constants/abis/TempleGold';
+import { templeCircuitBreakerAllUsersPerPeriodAbi } from 'constants/abis/TempleCircuitBreakerAllUsersPerPeriod';
+import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
+import { treasuryReservesVaultAbi } from 'constants/abis/TreasuryReservesVault';
 import { getAppConfig } from 'constants/config';
 import { createProviderApi } from './ProviderApi';
 
@@ -214,5 +217,94 @@ describe('staking', () => {
       unstakeAt: 1_800_000_000,
       delegate: expect.stringMatching(new RegExp(CONTRACT, 'i')),
     });
+  });
+});
+
+describe('borrowing', () => {
+  const abi = [
+    ...templeLineOfCreditAbi,
+    ...treasuryReservesVaultAbi,
+    ...templeCircuitBreakerAllUsersPerPeriodAbi,
+  ];
+  const terms = {
+    totalDebtPosition: {
+      utilizationRatio: 0n,
+      borrowRate: 0n,
+      totalDebt: 5n * ONE,
+    },
+    strategyDebtCeiling: 50n * ONE,
+    totalAvailable: 40n * ONE,
+    availableForStrategyToBorrow: 30n * ONE,
+    debtTokenDetails: [
+      {
+        interestRateModel: CONTRACT,
+        borrowsPaused: false,
+        maxLtvRatio: (9n * ONE) / 10n,
+      },
+      {
+        totalDebt: 0n,
+        interestRate: ONE / 20n,
+        interestAccumulator: 0n,
+        interestAccumulatorUpdatedAt: 0,
+      },
+    ],
+    cap: (to: string) =>
+      (to === app.contracts.templeCircuitBreaker.address ? 13n : 25n) * ONE,
+    currentUtilisation: 5n * ONE,
+  };
+  const available = async (changed: object) => {
+    const { papi } = scriptedApi(abi, { ...terms, ...changed });
+    const t = await papi.borrow.fetchTerms();
+    return t.availableToBorrow.toDecimalString(0);
+  };
+
+  it('reads the terms', async () => {
+    const t = await scriptedApi(abi, terms).papi.borrow.fetchTerms();
+    expect(t.interestRate.toDecimalString(2)).toBe('0.05');
+    expect(t.liquidationLtv.toDecimalString(2)).toBe('0.90');
+    expect(t.debtCeiling.toDecimalString(0)).toBe('50');
+    expect(t.totalDebt.toDecimalString(0)).toBe('5');
+    expect(t.availableToWithdraw.toDecimalString(0)).toBe('8');
+  });
+
+  it("reads the account's position", async () => {
+    const { papi, asked } = scriptedApi(abi, {
+      accountPosition: {
+        collateral: 4n * ONE,
+        currentDebt: 3n * ONE,
+        maxBorrow: 2n * ONE,
+        healthFactor: 0n,
+        loanToValueRatio: ONE,
+      },
+    });
+    const p = await papi.borrow.fetchPosition(ACCOUNT);
+    expect(p.collateral.toDecimalString(0)).toBe('4');
+    expect(p.currentDebt.toDecimalString(0)).toBe('3');
+    expect(p.maxBorrow.toDecimalString(0)).toBe('2');
+    expect(p.loanToValueRatio.toDecimalString(0)).toBe('1');
+    expect(asked.map(({ args }) => args)).toEqual([[ACCOUNT]]);
+  });
+
+  it("asks the treasury for the strategy's DAI", async () => {
+    const { papi, asked } = scriptedApi(abi, terms);
+    await papi.borrow.fetchTerms();
+    const { trv } = app.contracts;
+    const dai = expect.stringMatching(
+      new RegExp(app.tokens.daiToken.address, 'i')
+    );
+    const strategy = expect.stringMatching(
+      new RegExp(app.strategies.tlcStrategy, 'i')
+    );
+    expect(
+      asked
+        .filter(({ to }) => to.toLowerCase() === trv.address.toLowerCase())
+        .map(({ args }) => args)
+    ).toEqual([[strategy, dai], [dai], [strategy, dai]]);
+  });
+
+  it('can lend the least of the cash, the ceiling and the daily limit', async () => {
+    expect(await available({})).toBe('20');
+    expect(await available({ totalAvailable: 3n * ONE })).toBe('3');
+    expect(await available({ availableForStrategyToBorrow: ONE })).toBe('1');
   });
 });

@@ -2,10 +2,11 @@
 
 `pnpm test` runs the unit tests. They cover amounts, the Granary calculations
 and loading states, terms signatures, Safe's service, the subgraph cache, the
-view-as wallet, which wallet a page load reconnects, and the Granary's deposit,
-stake and Safe wait against a scripted chain. Nothing automated covers a real
-wallet or Safe, so run the checklist below on https://stage.templedao.link before
-a release that touches wallets, approvals or transactions.
+view-as wallet, which wallet a page load reconnects, and Borrow's and the
+Granary's sends and Safe wait against a scripted chain. Nothing automated covers
+a real wallet or Safe, so run the checklist below on
+https://stage.templedao.link before a release that touches wallets, approvals or
+transactions.
 
 Stage runs on Sepolia. Its addresses are in `src/constants/config/preview.ts`.
 
@@ -86,7 +87,7 @@ a limit.
 ## Known gaps with a Safe
 
 Outside the Safe app, a Safe can return a proposal hash instead of a transaction
-hash. The Granary's own actions and its terms follow the Safe's owners. Past
+hash. The Granary's own actions, its terms and Borrow follow the Safe's owners. Past
 auction claims at `/dapp/granary/activity/legacy` and the other pages that send
 their own transactions don't: they keep waiting after the Safe has executed, and
 an approval there never leads to its second step. Once the approval has

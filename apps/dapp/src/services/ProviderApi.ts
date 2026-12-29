@@ -9,6 +9,7 @@ import { VMap } from 'utils/vmap';
 import { getPublicClient } from 'utils/viem/clients';
 import type { PublicClient } from 'utils/viem/types';
 import { Contract, providers, Signer } from 'ethers';
+import { type BorrowProviderApi, createBorrowProviderApi } from './borrow';
 import { createGranaryProviderApi, type GranaryProviderApi } from './granary';
 import { createStakingProviderApi, type StakingProviderApi } from './staking';
 import { createTokensProviderApi, type TokensProviderApi } from './tokens';
@@ -18,6 +19,7 @@ export type ProviderApi = {
   chains: VMap<ChainId, Chain>;
   providers: VMap<ChainId, providers.JsonRpcProvider>;
   tokens: TokensProviderApi;
+  borrow: BorrowProviderApi;
   granary: GranaryProviderApi;
   staking: StakingProviderApi;
   contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
@@ -33,6 +35,7 @@ class ProviderApiImpl implements ProviderApi {
   chains: VMap<ChainId, Chain>;
   providers: VMap<ChainId, providers.JsonRpcProvider>;
   tokens: TokensProviderApi;
+  borrow: BorrowProviderApi;
   granary: GranaryProviderApi;
   staking: StakingProviderApi;
   contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
@@ -53,6 +56,7 @@ class ProviderApiImpl implements ProviderApi {
 
     this.tokens = createTokensProviderApi(getClient);
 
+    this.borrow = createBorrowProviderApi(config, getClient);
     this.granary = createGranaryProviderApi(config, getClient);
     this.staking = createStakingProviderApi(config, getClient);
 
