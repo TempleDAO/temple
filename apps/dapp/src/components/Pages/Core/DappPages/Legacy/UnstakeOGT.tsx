@@ -4,7 +4,7 @@ import { useRefreshWalletState } from 'hooks/use-refresh-wallet-state';
 import { useEffect } from 'react';
 import { useUnstakeOGTemple } from 'hooks/core/use-unstake-ogtemple';
 import { formatTemple } from 'components/Vault/utils';
-import { isPositive, ZERO } from 'utils/amount';
+import { isPositive, sumBr } from 'utils/amount';
 import { useStaking } from 'providers/StakingProvider';
 import { TradeButton } from '../../NewUI/Home';
 
@@ -64,12 +64,7 @@ export const UnstakeOGT = () => {
               disabled={Date.now() < lockedEntries[0].lockedUntilTimestamp}
             >
               Claim{' '}
-              {formatTemple(
-                lockedEntries.reduce(
-                  (sum, cur) => sum.add(cur.balanceOGTemple),
-                  ZERO
-                )
-              )}{' '}
+              {formatTemple(sumBr(lockedEntries.map((e) => e.balanceOGTemple)))}{' '}
               OGTemple
             </TradeButton>
           )}

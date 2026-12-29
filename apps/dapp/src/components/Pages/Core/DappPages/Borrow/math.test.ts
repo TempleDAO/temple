@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import app from 'constants/config/preview';
-import { fromDecimal, ZERO } from 'utils/amount';
+import { type Amount, fromDecimal, ZERO } from 'utils/amount';
 import { newToken } from 'utils/token';
 import {
   borrowAt,
+  collateralAt,
+  debtAt,
   isOverMaxLtv,
-  liquidationAt,
   ltvOf,
-  ltvSliderAt,
+  MAX_LTV,
   maxBorrow,
   maxText,
   maxWithdraw,
-  minSupply,
+  minText,
+  missingCollateral,
   partAt,
   type Position,
+  showLimit,
   showLtv,
   sliderAt,
+  tpiAt,
   typed,
   withdrawAt,
 } from './math';
@@ -27,7 +31,7 @@ const position = (collateral: string, debt: string): Position => ({
   collateral: d(collateral),
   currentDebt: d(debt),
   maxBorrow: d('1000000'),
-  loanToValueRatio: ltvOf(d(debt), d(collateral), TPI)?.div(d('100')) ?? ZERO,
+  loanToValueRatio: ltvOf(d(debt), d(collateral), TPI) ?? ZERO,
 });
 
 describe('typed', () => {
@@ -61,13 +65,24 @@ describe('loan to value', () => {
     expect(ltvOf(d('500'), ZERO, TPI)).toBeUndefined();
     const noPrice = ltvOf(ZERO, d('1000'), ZERO);
     expect(showLtv(noPrice)).toBe('–');
-    expect(ltvSliderAt(noPrice)).toBe(0);
     expect(isOverMaxLtv(noPrice)).toBe(true);
   });
 
   it('may reach the max but not pass it', () => {
-    expect(isOverMaxLtv(d('85'))).toBe(false);
-    expect(isOverMaxLtv(d('85.000001'))).toBe(true);
+    expect(isOverMaxLtv(d('0.85'))).toBe(false);
+    expect(isOverMaxLtv(d('0.85000001'))).toBe(true);
+  });
+
+  it('finds the debt, collateral or TPI that gives an LTV', () => {
+    const ltv = d('0.9');
+    expect(debtAt(ltv, d('1000'), TPI).toDecimalString(2)).toBe('1107.00');
+    expect(collateralAt(ltv, d('1107'), TPI)).toEqual(d('1000'));
+    expect(tpiAt(ltv, d('500'), d('1000')).toDecimalString(3)).toBe('0.556');
+  });
+
+  it('shows a limit without trailing zeros', () => {
+    expect(showLimit(MAX_LTV)).toBe('85%');
+    expect(showLimit(d('0.925'))).toBe('92.5%');
   });
 });
 
@@ -92,8 +107,36 @@ describe('the most a form takes', () => {
   });
 });
 
-it('finds the collateral that a loan needs', () => {
-  expect(minSupply(d('850')).toDecimalString(2)).toBe('1000.00');
+describe('the collateral missing for a loan of 1000', () => {
+  const missing = (collateral: string, debt: string, tpi: string) =>
+    missingCollateral(position(collateral, debt), d('1000'), d(tpi));
+
+  it.each([
+    // 980.392... and 512.836...: a cent less would pass the max LTV
+    ['0', '0', '1.2', '980.40'],
+    ['0', '0', '2.294037', '512.84'],
+    ['600', '1100', '2.294037', '476.97'],
+    ['1000', '1500', '2.294037', '282.10'],
+  ])(
+    'with %s TEMPLE, %s DAI of debt and a TPI of %s, is %s',
+    (collateral, debt, tpi, shown) => {
+      const m = missing(collateral, debt, tpi);
+      expect(m && minText(m)).toBe(shown);
+      const total = d(collateral).add(d(shown));
+      const ltvWith = (supplied: Amount) =>
+        ltvOf(d(debt).add(d('1000')), supplied, d(tpi));
+      expect(ltvWith(total)?.gt(MAX_LTV)).toBe(false);
+      expect(ltvWith(total.sub(d('0.01')))?.gt(MAX_LTV)).toBe(true);
+    }
+  );
+
+  it('is nothing when there is enough', () => {
+    expect(missing('2000', '1000', '2.294037')?.gt(ZERO)).toBe(false);
+  });
+
+  it('is unknown until the price is', () => {
+    expect(missing('0', '0', '0')).toBeUndefined();
+  });
 });
 
 describe('sliders', () => {
@@ -114,13 +157,7 @@ describe('sliders', () => {
   it('sits where the amount puts it', () => {
     expect(sliderAt(d('25'), d('50'))).toBe(50);
     expect(sliderAt(d('25'), ZERO)).toBe(0);
-    expect(ltvSliderAt(d('42.5'))).toBe(50);
+    expect(sliderAt(d('0.425'), MAX_LTV)).toBe(50);
     expect(partAt('25', d('50')).toDecimalString(2)).toBe('12.50');
   });
-});
-
-it('finds the TPI and the debt that liquidate the collateral', () => {
-  const at = liquidationAt(d('500'), d('1000'), TPI, d('0.9'));
-  expect(at.tpi.toDecimalString(3)).toBe('0.556');
-  expect(at.debt.toDecimalString(2)).toBe('1107.00');
 });

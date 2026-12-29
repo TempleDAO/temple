@@ -9,12 +9,11 @@ export const formatNumber = (n: number | string): number => {
   return n % 1 === 0 ? n : +Number(n).toFixed(2);
 };
 
-export const formatNumberWithCommas = (n: number | string): string => {
-  if (typeof n === 'string') n = Number(n);
-  return formatNumber(n)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-};
+const groupThousands = (text: string) =>
+  text.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+export const formatNumberWithCommas = (n: number | string): string =>
+  groupThousands(formatNumber(n).toString());
 
 export const formatNumberFixedDecimals = (
   n: number | string,
@@ -27,6 +26,14 @@ export const formatNumberFixedDecimals = (
 // Up to two decimals: "1234.5", "0".
 export const formatToken = (value: Amount) =>
   value.toDecimalString(2).replace(/\.?0+$/, '');
+
+// "$1,234.50"
+export const formatUsd = (value: Amount) =>
+  `$${value.toDecimalString(2, { thousandsSeparator: ',' })}`;
+
+// "1,234.5". Not for an input box, which takes no commas.
+export const formatTokenWithCommas = (value: Amount) =>
+  groupThousands(formatToken(value));
 
 export const formatNumberAbbreviated = (number: number) => {
   const stringified = number.toString();

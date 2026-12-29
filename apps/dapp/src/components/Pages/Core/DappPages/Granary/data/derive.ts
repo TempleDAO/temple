@@ -68,10 +68,16 @@ export const parseTyped = (text: string, decimals: number): Amount | null => {
   return parsedAmount(t.replace(/,/g, '') || '0', decimals) ?? null;
 };
 
+// Shown when parseTyped returns null.
+export const badAmountText = (decimals: number) =>
+  `Enter a number with at most ${decimals} decimal places`;
+
 /* ---------- auction outcome ---------- */
 
 // The share of the deposits the funding fills, from 0 to 1.
-export const fundedFraction = (a: Auction): Amount => {
+export const fundedFraction = (
+  a: Pick<Auction, 'price' | 'totalDeposits' | 'funding' | 'filledBids'>
+): Amount => {
   // settlement().filledBids: exact, including the contract's rounding
   const [funded, needed] = a.filledBids
     ? [a.filledBids, a.totalDeposits]

@@ -33,7 +33,7 @@ import {
   ZERO,
 } from 'utils/amount';
 import type { Token as TokenMeta } from 'utils/token';
-import { pairIdOf, whole } from './derive';
+import { fundedFraction, pairIdOf, whole } from './derive';
 import {
   createIndexer,
   RawAuction,
@@ -186,6 +186,19 @@ const toGranaryError = (err: unknown): unknown => {
   return err;
 };
 
+/* ---------- amounts ---------- */
+
+const amountsOf = (r: RawAuction, bid: TokenMeta, fill: TokenMeta) => ({
+  // fill tokens per whole bid token, scaled by 1e18
+  price: brFromWei(BigInt(r.fixedPrice)),
+  totalDeposits: bid.brFromBi(BigInt(r.totalDeposits)),
+  funding: fill.brFromBi(BigInt(r.funding)),
+  // the indexer sends 0 until the settlement is emitted
+  filledBids: r.settlementEmitted
+    ? bid.brFromBi(BigInt(r.filledBids))
+    : undefined,
+});
+
 /* ---------- wish demand (indexer docs, "Demand") ---------- */
 
 // Demand for one pair at time T: per account, its unexpired wish less what it
@@ -203,7 +216,8 @@ const demandByPair = (
     `${from}${to.slice(2)}`.toLowerCase();
   for (const w of wishes) {
     const from = tokenOf(w.fromToken);
-    if (!from) continue;
+    const to = tokenOf(w.toToken);
+    if (!from || !to) continue;
     const active = w.fromAmount !== '0' && Number(w.expiresAt) > T;
     if (!active) continue;
     const wished = from.brFromBi(BigInt(w.fromAmount));
@@ -226,42 +240,11 @@ const demandByPair = (
       if (settleTime <= R) continue;
       const deposit = fromIndexer(p.totalBidAmount, from.decimals);
       if (!isPositive(deposit)) continue;
-      if (p.hasClaimed)
-        filled = filled.add(
-          deposit.sub(fromIndexer(p.claimedRefundAmount, from.decimals))
-        );
-      else if (a.totalDeposits !== '0') {
-        // The unfilled share of the deposit comes back as a refund. Once
-        // settled the indexer has the contract's refund; before anyone
-        // settles, its settlement fields are still zero, so work the filled
-        // share out from the funding, as the auction screens do.
-        let refund: Amount;
-        if (a.settlementEmitted)
-          refund = roundDown(
-            deposit
-              .mul(from.brFromBi(BigInt(a.userRefund)))
-              .div(from.brFromBi(BigInt(a.totalDeposits))),
-            from.decimals
-          );
-        else {
-          const fill = tokenOf(a.auctionToken.id);
-          if (!fill) continue;
-          const required = from
-            .brFromBi(BigInt(a.totalDeposits))
-            .mul(brFromWei(BigInt(a.fixedPrice)));
-          const share = isPositive(required)
-            ? BigRational.min(
-                BigRational.ONE,
-                fill.brFromBi(BigInt(a.funding)).div(required)
-              )
-            : ZERO;
-          refund = roundDown(
-            deposit.mul(BigRational.ONE.sub(share)),
-            from.decimals
-          );
-        }
-        filled = filled.add(deposit.sub(refund));
-      }
+      filled = filled.add(
+        p.hasClaimed
+          ? deposit.sub(fromIndexer(p.claimedRefundAmount, from.decimals))
+          : deposit.mul(fundedFraction(amountsOf(a, from, to)))
+      );
     }
     const left = wished.sub(filled);
     out.set(key, (out.get(key) ?? ZERO).add(BigRational.max(left, ZERO)));
@@ -307,6 +290,8 @@ export const createLiveSource = ({
     if (!known.has(key)) known.set(key, t);
   }
   const tokenOf = (address: string) => known.get(address.toLowerCase());
+  const tokenBySymbol = (symbol: Token) =>
+    Array.from(known.values()).find((t) => t.symbol === symbol);
 
   /* ----- the pinned block ----- */
 
@@ -373,8 +358,7 @@ export const createLiveSource = ({
       fillToken: fill.symbol,
       bidDecimals: bid.decimals,
       number: r.number,
-      // fill tokens per whole bid token, scaled by 1e18
-      price: brFromWei(BigInt(r.fixedPrice)),
+      ...amountsOf(r, bid, fill),
       createdAt: toDate(r.createdAt),
       depositStart: toDate(r.depositStart),
       depositEnd: toDate(r.depositEnd),
@@ -385,12 +369,6 @@ export const createLiveSource = ({
       cancelledAt:
         r.outcome === 'Cancelled' ? optDate(r.cancelledAt) : undefined,
       paused: r.paused,
-      totalDeposits: bid.brFromBi(BigInt(r.totalDeposits)),
-      funding: fill.brFromBi(BigInt(r.funding)),
-      // the indexer sends 0 until the settlement is emitted
-      filledBids: r.settlementEmitted
-        ? bid.brFromBi(BigInt(r.filledBids))
-        : undefined,
       minDeposit: bid.brFromBi(BigInt(r.minDeposit)),
       complianceCheck: r.complianceDisabled
         ? undefined
@@ -401,9 +379,8 @@ export const createLiveSource = ({
 
   // The auction's tokens, for amounts sent to the contract.
   const termsOf = (a: Auction) => {
-    const ts = Array.from(known.values());
-    const bid = ts.find((t) => t.symbol === a.bidToken);
-    const fill = ts.find((t) => t.symbol === a.fillToken);
+    const bid = tokenBySymbol(a.bidToken);
+    const fill = tokenBySymbol(a.fillToken);
     if (!bid || !fill) throw new Error(`Unknown tokens for ${a.id}`);
     return { bid, fill };
   };
@@ -852,14 +829,8 @@ export const createLiveSource = ({
 
     async revokeWish(account, w) {
       if (!wellDeployed) throw new GranaryError('NotDeployed');
-      const g = tokenOf(
-        Array.from(known.values()).find((t) => t.symbol === w.give)?.address ??
-          ''
-      );
-      const r = tokenOf(
-        Array.from(known.values()).find((t) => t.symbol === w.get)?.address ??
-          ''
-      );
+      const g = tokenBySymbol(w.give);
+      const r = tokenBySymbol(w.get);
       if (!g || !r) throw new GranaryError('InvalidAmount');
       const receipt = await send((signer) =>
         well
