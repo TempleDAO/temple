@@ -1,3 +1,4 @@
+import { getAppConfig } from 'constants/config';
 import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
 import { formatToken } from 'utils/formatter';
@@ -25,6 +26,8 @@ import {
 } from '../index';
 import { type Amount, isPositive, ZERO } from 'utils/amount';
 
+const { daiToken } = getAppConfig().tokens;
+
 interface IProps {
   accountPosition: Position | undefined;
   state: State;
@@ -42,7 +45,7 @@ export const Repay: React.FC<IProps> = ({
   repayAll,
   prices,
 }) => {
-  const repayValue = typed(state.repayValue);
+  const repayValue = typed(state.repayValue, daiToken);
   const debt = accountPosition?.currentDebt ?? ZERO;
   const balance = state.outputTokenBalance;
   const ltvAt = (debt: Amount) =>
@@ -53,7 +56,7 @@ export const Repay: React.FC<IProps> = ({
   // Repaying it all is offered as the debt to the nearest cent
   const debtText = formatToken(debt);
   const shouldShowRepayAll =
-    isPositive(repayValue) && repayValue.eq(typed(debtText));
+    isPositive(repayValue) && repayValue.eq(typed(debtText, daiToken));
   const max = debt.gt(balance) ? maxText(balance) : debtText;
   const isRepayValueGreaterThanBalance = repayValue.gt(balance);
 

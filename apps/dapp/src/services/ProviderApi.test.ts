@@ -23,6 +23,7 @@ import { treasuryReservesVaultAbi } from 'constants/abis/TreasuryReservesVault';
 import { lockedOGTempleAbi } from 'constants/abis/LockedOGTemple';
 import { templeTeamPaymentsAbi } from 'constants/abis/TempleTeamPayments';
 import { getAppConfig } from 'constants/config';
+import { newToken } from 'utils/token';
 import { createProviderApi } from './ProviderApi';
 
 const app = getAppConfig();
@@ -30,6 +31,12 @@ const ACCOUNT: Address = '0x00000000000000000000000000000000000000AA';
 const CONTRACT: Address = '0x00000000000000000000000000000000000000bb';
 const TOKEN: Address = '0x00000000000000000000000000000000000000cc';
 const ONE = 10n ** 18n;
+
+const usdc = newToken({
+  ...app.tokens.usdcToken,
+  address: TOKEN,
+  decimals: 6,
+});
 
 // Reads answered by `results`, by function name: a value, or a function of the
 // contract and arguments asked. Any other call fails the test.
@@ -74,7 +81,7 @@ function scriptedApi(abi: Abi, results: Record<string, unknown>, config = app) {
 
 it("reads a balance with the token's decimals, on its own chain", async () => {
   const { papi, asked } = scriptedApi(erc20Abi, { balanceOf: 1_234_567n });
-  const token = { chainId: 5, address: TOKEN, decimals: 6 };
+  const token = newToken({ ...usdc, chainId: 5 });
   const balance = await papi.tokens.fetchBalance(ACCOUNT, token);
   expect(balance.toDecimalString(6)).toBe('1.234567');
   expect(asked).toEqual([{ chainId: 5, to: TOKEN, args: [ACCOUNT] }]);
@@ -85,7 +92,10 @@ describe('what a deposit can claim', () => {
     scriptedApi(fixedPriceAuctionAbi, {
       claimable: [fill, refund],
       deposits: 10_000_000n,
-    }).papi.granary.fetchClaimable(CONTRACT, ACCOUNT, { bid: 6, fill: 18 });
+    }).papi.granary.fetchClaimable(CONTRACT, ACCOUNT, {
+      bid: usdc,
+      fill: app.tokens.templeToken,
+    });
 
   it("reads each amount at its token's decimals", async () => {
     const c = await claimable(3n * ONE, 4_000_000n);
@@ -99,7 +109,10 @@ describe('what a deposit can claim', () => {
       claimable: [0n, 0n],
       deposits: 0n,
     });
-    await papi.granary.fetchClaimable(CONTRACT, ACCOUNT, { bid: 6, fill: 18 });
+    await papi.granary.fetchClaimable(CONTRACT, ACCOUNT, {
+      bid: usdc,
+      fill: app.tokens.templeToken,
+    });
     expect(asked.length).toBeGreaterThan(0);
     for (const { chainId, to } of asked)
       expect([chainId, to.toLowerCase()]).toEqual([
@@ -224,6 +237,15 @@ describe('staking', () => {
 });
 
 describe('borrowing', () => {
+  // DAI with 6 decimals, to tell its amounts from TEMPLE's and from ratios
+  const DAI = 10n ** 6n;
+  const config = {
+    ...app,
+    tokens: {
+      ...app.tokens,
+      daiToken: newToken({ ...app.tokens.daiToken, decimals: 6 }),
+    },
+  };
   const abi = [
     ...templeLineOfCreditAbi,
     ...treasuryReservesVaultAbi,
@@ -233,11 +255,11 @@ describe('borrowing', () => {
     totalDebtPosition: {
       utilizationRatio: 0n,
       borrowRate: 0n,
-      totalDebt: 5n * ONE,
+      totalDebt: 5n * DAI,
     },
-    strategyDebtCeiling: 50n * ONE,
-    totalAvailable: 40n * ONE,
-    availableForStrategyToBorrow: 30n * ONE,
+    strategyDebtCeiling: 50n * DAI,
+    totalAvailable: 40n * DAI,
+    availableForStrategyToBorrow: 30n * DAI,
     debtTokenDetails: [
       {
         interestRateModel: CONTRACT,
@@ -252,17 +274,18 @@ describe('borrowing', () => {
       },
     ],
     cap: (to: string) =>
-      (to === app.contracts.templeCircuitBreaker.address ? 13n : 25n) * ONE,
-    currentUtilisation: 5n * ONE,
+      to === app.contracts.templeCircuitBreaker.address ? 13n * ONE : 25n * DAI,
+    currentUtilisation: (to: string) =>
+      5n * (to === app.contracts.templeCircuitBreaker.address ? ONE : DAI),
   };
   const available = async (changed: object) => {
-    const { papi } = scriptedApi(abi, { ...terms, ...changed });
+    const { papi } = scriptedApi(abi, { ...terms, ...changed }, config);
     const t = await papi.borrow.fetchTerms();
     return t.availableToBorrow.toDecimalString(0);
   };
 
   it('reads the terms', async () => {
-    const t = await scriptedApi(abi, terms).papi.borrow.fetchTerms();
+    const t = await scriptedApi(abi, terms, config).papi.borrow.fetchTerms();
     expect(t.interestRate.toDecimalString(2)).toBe('0.05');
     expect(t.liquidationLtv.toDecimalString(2)).toBe('0.90');
     expect(t.debtCeiling.toDecimalString(0)).toBe('50');
@@ -271,15 +294,19 @@ describe('borrowing', () => {
   });
 
   it("reads the account's position", async () => {
-    const { papi, asked } = scriptedApi(abi, {
-      accountPosition: {
-        collateral: 4n * ONE,
-        currentDebt: 3n * ONE,
-        maxBorrow: 2n * ONE,
-        healthFactor: 0n,
-        loanToValueRatio: ONE,
+    const { papi, asked } = scriptedApi(
+      abi,
+      {
+        accountPosition: {
+          collateral: 4n * ONE,
+          currentDebt: 3n * DAI,
+          maxBorrow: 2n * DAI,
+          healthFactor: 0n,
+          loanToValueRatio: ONE,
+        },
       },
-    });
+      config
+    );
     const p = await papi.borrow.fetchPosition(ACCOUNT);
     expect(p.collateral.toDecimalString(0)).toBe('4');
     expect(p.currentDebt.toDecimalString(0)).toBe('3');
@@ -307,8 +334,8 @@ describe('borrowing', () => {
 
   it('can lend the least of the cash, the ceiling and the daily limit', async () => {
     expect(await available({})).toBe('20');
-    expect(await available({ totalAvailable: 3n * ONE })).toBe('3');
-    expect(await available({ availableForStrategyToBorrow: ONE })).toBe('1');
+    expect(await available({ totalAvailable: 3n * DAI })).toBe('3');
+    expect(await available({ availableForStrategyToBorrow: DAI })).toBe('1');
   });
 });
 

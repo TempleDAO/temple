@@ -9,11 +9,13 @@ import {
 import { sepolia } from 'viem/chains';
 import { expect, it } from 'vitest';
 import { lockedOGTempleAbi } from 'constants/abis/LockedOGTemple';
+import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
 import { templeStakingAbi } from 'constants/abis/TempleStaking';
 import { templeTeamPaymentsAbi } from 'constants/abis/TempleTeamPayments';
 import { vaultEarlyWithdrawAbi } from 'constants/abis/VaultEarlyWithdraw';
 import { getAppConfig } from 'constants/config';
 import { fromDecimal } from 'utils/amount';
+import { newToken } from 'utils/token';
 import { hashOf, OWNER, ScriptedChain } from 'utils/viem/testChain';
 import { createSignerApi, type SignerApi } from './SignerApi';
 
@@ -27,8 +29,14 @@ const amount = fromDecimal('1');
 // Sepolia has none of the legacy contracts
 const app = getAppConfig();
 const { lockedOgTemple, templeStaking, vaultEarlyExit } = app.contracts;
+const TLC = app.contracts.tlc.address.toLowerCase();
 const config = {
   ...app,
+  tokens: {
+    ...app.tokens,
+    // told apart from TEMPLE by its decimals
+    daiToken: newToken({ ...app.tokens.daiToken, decimals: 6 }),
+  },
   contracts: {
     ...app.contracts,
     lockedOgTemple: { ...lockedOgTemple, address: LOCKS },
@@ -61,6 +69,30 @@ it.each<[string, Abi, (sapi: SignerApi) => Promise<unknown>, unknown[]]>([
     templeTeamPaymentsAbi,
     (sapi) => sapi.legacy.claimTeamPayment({ payments: OTHER }, () => {}),
     [OTHER, 'claim'],
+  ],
+  [
+    'supplies TEMPLE',
+    templeLineOfCreditAbi,
+    (sapi) => sapi.borrow.supply({ amount }, () => {}),
+    [TLC, 'addCollateral', ONE, OWNER],
+  ],
+  [
+    'withdraws TEMPLE',
+    templeLineOfCreditAbi,
+    (sapi) => sapi.borrow.withdraw({ amount }, () => {}),
+    [TLC, 'removeCollateral', ONE, OWNER],
+  ],
+  [
+    'borrows DAI',
+    templeLineOfCreditAbi,
+    (sapi) => sapi.borrow.borrow({ amount }, () => {}),
+    [TLC, 'borrow', 1_000_000n, OWNER],
+  ],
+  [
+    'repays DAI',
+    templeLineOfCreditAbi,
+    (sapi) => sapi.borrow.repay({ amount }, () => {}),
+    [TLC, 'repay', 1_000_000n, OWNER],
   ],
 ])('%s', async (_, abi, act, call) => {
   const chain = new ScriptedChain();

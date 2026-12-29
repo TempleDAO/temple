@@ -8,6 +8,7 @@ import { useTransaction } from 'hooks/use-transaction';
 import { useWallet } from 'providers/WalletProvider';
 import { type Amount, isPositive, ZERO } from 'utils/amount';
 import { getQueryKey } from 'utils/react-query-helpers';
+import { newToken } from 'utils/token';
 import { TradeButton } from '../../NewUI/Home';
 import { VaultButton } from '../../VaultPages/VaultContent';
 
@@ -51,13 +52,13 @@ export const ClaimFromVaults = () => {
   const redeem = async (account: string, vault: string, amount: Amount) => {
     const { address: spender, chainId } = vaultEarlyExit;
     // a vault is itself a token, whose amounts are in TEMPLE
-    const token = {
+    const token = newToken({
       chainId,
       name: 'Temple vault',
       symbol: 'Vault',
       address: vault,
       decimals: 18,
-    };
+    });
     setIsSending(true);
     try {
       const isMined = await sendTransaction({
