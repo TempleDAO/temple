@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fromDecimal, plain } from './amount';
-import { newToken } from './token';
+import { baseUnits, newToken } from './token';
 
 const token = (decimals: number) =>
   newToken({ chainId: 1, name: 'T', symbol: 'T', address: '0x', decimals });
@@ -19,5 +19,21 @@ describe('a token', () => {
 
   it('cuts off digits finer than a base unit instead of rounding up', () => {
     expect(token(6).biFromBr(fromDecimal('1.9999999'))).toBe(1999999n);
+  });
+});
+
+describe('baseUnits', () => {
+  it('converts an amount the token can hold', () => {
+    expect(baseUnits(token(6), fromDecimal('1.999999'))).toBe(1999999n);
+  });
+
+  it.each([
+    ['0', 'ExpectedNonZero'],
+    ['1.9999999', 'InvalidAmount'],
+    ['0.0000001', 'InvalidAmount'],
+  ])('refuses %s', (text, code) => {
+    expect(() => baseUnits(token(6), fromDecimal(text))).toThrow(
+      expect.objectContaining({ code })
+    );
   });
 });

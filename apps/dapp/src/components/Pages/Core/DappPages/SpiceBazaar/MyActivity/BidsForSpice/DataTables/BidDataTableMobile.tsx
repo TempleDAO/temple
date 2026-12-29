@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
 import * as breakpoints from 'styles/breakpoints';
-import { formatNumberWithCommas, formatToken } from 'utils/formatter';
+import { formatTokenWithCommas } from 'utils/formatter';
 import { type Amount, isPositive } from 'utils/amount';
 import { ScrollBar } from 'components/Pages/Core/DappPages/SpiceBazaar/components/CustomScrollBar';
 import { SpiceAuctionConfig } from 'constants/config/types';
@@ -137,9 +137,7 @@ export const DataTableMobile: React.FC<TableProps> = ({
                         <DataRowTitle>{FieldLabels.Claimable}:</DataRowTitle>
                         <DataRowValue>
                           {transaction.claimableTokens !== undefined
-                            ? formatNumberWithCommas(
-                                formatToken(transaction.claimableTokens)
-                              )
+                            ? formatTokenWithCommas(transaction.claimableTokens)
                             : '-'}
                           {transaction.claimableTokens !== undefined
                             ? ' ' + transaction.token

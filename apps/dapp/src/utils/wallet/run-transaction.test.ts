@@ -93,6 +93,20 @@ describe('a transaction that spends a token', () => {
     expect(told).toEqual(['approved DAI']);
   });
 
+  it('asks for nothing when the amount is finer than a base unit', async () => {
+    const tooFine = fromDecimal('0.0000000000000000001');
+    const write: Transaction['write'] = (sapi, onSafeWait) =>
+      sapi.borrow.repay({ amount: tooFine }, onSafeWait);
+    await expect(run(OWNER, write, { amount: tooFine })).rejects.toThrow(
+      'at most 18 decimal places'
+    );
+    // nor when there is nothing to approve
+    await expect(run(OWNER, write)).rejects.toThrow(
+      'at most 18 decimal places'
+    );
+    expect(sent()).toEqual([]);
+  });
+
   it('approves more when asked to', async () => {
     const write: Transaction['write'] = (sapi, onSafeWait) =>
       sapi.borrow.repayAll(onSafeWait);

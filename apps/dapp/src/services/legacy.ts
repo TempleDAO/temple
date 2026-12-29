@@ -6,6 +6,7 @@ import { vaultAbi } from 'constants/abis/Vault';
 import { vaultEarlyWithdrawAbi } from 'constants/abis/VaultEarlyWithdraw';
 import type { AppConfig, ChainId } from 'constants/config/types';
 import { type Amount, ZERO } from 'utils/amount';
+import { baseUnits } from 'utils/token';
 import { type Send, sendCall, type Sender } from 'utils/viem/send';
 import type { PublicClient } from 'utils/viem/types';
 
@@ -146,7 +147,7 @@ export const createLegacySignerApi = (
         address: contracts.templeStaking.address as Address,
         abi: templeStakingAbi,
         functionName: 'unstake',
-        args: [tokens.ogTempleToken.biFromBr(amount)],
+        args: [baseUnits(tokens.ogTempleToken, amount)],
       },
       onSafeWait
     ),
@@ -157,7 +158,7 @@ export const createLegacySignerApi = (
         address: contracts.vaultEarlyExit.address as Address,
         abi: vaultEarlyWithdrawAbi,
         functionName: 'withdraw',
-        args: [getAddress(vault), tokens.templeToken.biFromBr(amount)],
+        args: [getAddress(vault), baseUnits(tokens.templeToken, amount)],
       },
       onSafeWait
     ),
