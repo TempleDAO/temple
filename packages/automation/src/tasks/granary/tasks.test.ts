@@ -286,11 +286,11 @@ test('retries every auction digest chunk after a later send fails and redacts we
 
   const delivered = allEmbeds()
     .slice(20)
-    .map((e) => e.url)
-    .sort();
-  expect(delivered).toEqual(
-    Array.from({ length: 20 }, (_, n) => auctionLink(n + 1)).sort()
+    .map((e) => e.url);
+  expect(new Set(delivered)).toEqual(
+    new Set(Array.from({ length: 20 }, (_, n) => auctionLink(n + 1)))
   );
+  expect(delivered).toHaveLength(20);
 
   block++;
   timestamp = 1060;

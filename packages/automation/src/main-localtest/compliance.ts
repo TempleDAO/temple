@@ -4,7 +4,7 @@
 // Sepolia ComplianceCheck by impersonating the ComplianceCheck's executor (the Admin).
 //
 //   anvil --fork-url $SEPOLIA_RPC_URL
-//   yarn dev:local:compliance
+//   pnpm dev:local:compliance
 //
 // Then trigger, in order:
 //
@@ -269,4 +269,4 @@ async function main() {
   runner.main();
 }
 
-main();
+void main();

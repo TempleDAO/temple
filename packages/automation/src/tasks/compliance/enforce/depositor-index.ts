@@ -141,16 +141,20 @@ export async function readDepositorIndex(
   return {
     watermark: BigInt(watermark),
     watermarkTimestamp: BigInt(timestamp),
-    enforced: enforced.map((a): EnforcedAuction => ({
-      id: a.id,
-      address: a.fixedPriceAuction.id,
-      ...toPhaseInputs(a),
-    })),
-    elsewhere: elsewhere.map((a): ElsewhereAuction => ({
-      address: a.fixedPriceAuction.id,
-      complianceCheck: a.complianceCheck,
-      ...toPhaseInputs(a),
-    })),
+    enforced: enforced.map(
+      (a): EnforcedAuction => ({
+        id: a.id,
+        address: a.fixedPriceAuction.id,
+        ...toPhaseInputs(a),
+      })
+    ),
+    elsewhere: elsewhere.map(
+      (a): ElsewhereAuction => ({
+        address: a.fixedPriceAuction.id,
+        complianceCheck: a.complianceCheck,
+        ...toPhaseInputs(a),
+      })
+    ),
     positions: [...positions.values()],
   };
 }

@@ -60,15 +60,15 @@ stateDiagram-v2
 
 ## Checks
 
-Run deterministic tests with `yarn test --run` and type-check with `yarn tsc --noEmit`.
+Run deterministic tests with `pnpm test` and type-check with `pnpm check`.
 
-The read-only live subgraph test runs against every deployment in `GRANARY_DEPLOYMENTS` and stays disabled unless `GRANARY_LIVE` is set. Run `GRANARY_LIVE=1 yarn test --run src/tasks/granary/subgraph.live.test.ts`. It checks current and historical auction queries and wish updated-block filtering without sending Discord messages.
+The read-only live subgraph test runs against every deployment in `GRANARY_DEPLOYMENTS` and stays disabled unless `GRANARY_LIVE` is set. Run `GRANARY_LIVE=1 pnpm test src/tasks/granary/subgraph.live.test.ts`. It checks current and historical auction queries and wish updated-block filtering without sending Discord messages.
 
 Test notification delivery manually with the dedicated Sepolia runner in `src/main-localtest/granary.ts`. It needs no anvil fork. It uses `GRANARY_SEPOLIA` from `config.ts`, with a dummy auction URL template. Pass a test Discord webhook and a Sepolia RPC through the environment (required), plus test role IDs (optional; without them messages go out without a mention). The RPC is the Sepolia provider, as production always has one; block ranges also use it to read block timestamps. viem's default public Sepolia RPC rejects unpaid requests, so there is no fallback:
 
 ```sh
 GRANARY_NOTIFICATIONS_WEBHOOK_URL=... GRANARY_MOONWATCHER_ROLE_ID=... \
-GRANARY_WISHER_ROLE_ID=... SEPOLIA_RPC_URL=... yarn dev:local:granary
+GRANARY_WISHER_ROLE_ID=... SEPOLIA_RPC_URL=... pnpm dev:local:granary
 ```
 
 **Reproduce a block range.** To check what production would have announced for changes in blocks (A, B], run the production collectors with the cursor at block A and the subgraph read at block B. `from` defaults to one block before the first auction (12023503) or wish (12099644) on Sepolia, and `to` to the latest indexed block, so a call without parameters replays all activity. No KV cursor is touched, so a range can be repeated as often as needed:

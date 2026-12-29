@@ -2,11 +2,11 @@
 
 ## Formatting
 
-Run `yarn format` to format this package or `yarn format:check` to check it. Prettier discovers the repository-root `.prettierrc` through its parent-directory lookup. The package's `.prettierignore` excludes generated ABIs, build output and local tooling files.
+Run `pnpm format` to format this package or `pnpm format:check` to check it. The rules are in `packages/.oxfmtrc.json`, which every package shares. This package's `.prettierignore` leaves out generated ABIs and Markdown.
 
 ## Local testing against a local anvil fork
 
-Requires Node 26 (see .nvmrc); yarn enforces the engines field.
+Requires the Node and pnpm versions pinned in `packages/package.json`. Run `pnpm install` once.
 
 Start a local fork via anvil (substituting your ALCHEMY_KEY)
 
@@ -20,7 +20,7 @@ anvil --fork-url $MAINNET_RPC_URL
 Edit the TASK_RUNNER_CONFIG variable in `main-localtest/${chain}.ts` if required. Then build and start it:
 
 ```bash
-yarn build:localtest:${chain} && node dist/${chain}-localtest.js
+pnpm build:localtest:${chain} && node dist/${chain}-localtest.js
 ```
 
 This test setup exposes webhooks to trigger the automation tasks:
@@ -40,7 +40,7 @@ First update `tlc_discord_webhook_url` in `main-localtest/mainnet.ts` to your ow
 anvil --fork-url $MAINNET_RPC_URL --fork-block-number $BLOCK_NUMBER
 
 # Terminal 2:
-yarn dev:local:mainnet
+pnpm dev:local:mainnet
 
 # Terminal 3:
 # Sets TPI to 0.5 so positions can be liquidated

@@ -1,6 +1,6 @@
 # automation
 
-Overlord tasks for Temple, in TypeScript. `package.json` has the scripts; `yarn tsc --noEmit`, `yarn format:check` and `yarn test --run` must pass.
+Overlord tasks for Temple, in TypeScript. `package.json` has the scripts; `pnpm check`, `pnpm lint`, `pnpm format:check` and `pnpm test` must pass.
 
 ## Conventions
 

@@ -16,6 +16,6 @@ export async function taskExceptionHandler(
   // Log failure to discord if configured
   const webhook_url = await vars.error_webhook_url.getValue(ctx);
   if (webhook_url) {
-    discordLogTaskException(webhook_url, ctx, te);
+    await discordLogTaskException(webhook_url, ctx, te);
   }
 }

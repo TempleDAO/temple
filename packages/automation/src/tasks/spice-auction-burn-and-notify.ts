@@ -18,6 +18,8 @@ import { etherscanTransactionUrl } from '@/utils/etherscan';
 import { delayUntilNextCheckTime } from '@/utils/task-checks';
 import {
   Address,
+  ContractFunctionArgs,
+  ContractFunctionReturnType,
   encodeFunctionData,
   getContract,
   GetContractReturnType,
@@ -25,19 +27,22 @@ import {
 } from 'viem';
 import * as Spice from '@/abi/ISpiceAuction';
 import * as TempleGold from '@/abi/ITempleGold';
-import { ExtractAbiFunction, AbiParametersToPrimitiveTypes } from 'abitype';
 
 const EMPTY_BYTES32 =
   '0x0000000000000000000000000000000000000000000000000000000000000000';
 // avoid hot spots in code when iterating
 const MAX_BACKCHECK_LENGTH = 10;
 
-type EpochInfo = AbiParametersToPrimitiveTypes<
-  ExtractAbiFunction<typeof Spice.ABI, 'getEpochInfo'>['outputs']
->[0];
+type EpochInfo = ContractFunctionReturnType<
+  typeof Spice.ABI,
+  'view',
+  'getEpochInfo'
+>;
 
-type SendParamOptions = AbiParametersToPrimitiveTypes<
-  ExtractAbiFunction<typeof TempleGold.ABI, 'quoteSend'>['inputs']
+type SendParamOptions = ContractFunctionArgs<
+  typeof TempleGold.ABI,
+  'view',
+  'quoteSend'
 >[0];
 
 type Auction = GetContractReturnType<typeof Spice.ABI, PublicClient>;
@@ -230,7 +235,7 @@ function assertTotalBidAmountNotZero(
   ctx: TaskContext,
   amount: bigint,
   epochId: number
-): Boolean {
+): boolean {
   if (amount == BigInt(0)) {
     ctx.logger.info(`Total bid token amount for epoch ${epochId} is 0`);
     return true;
@@ -241,7 +246,7 @@ function assertTotalBidAmountNotZero(
 async function assertLastRuntime(
   ctx: TaskContext,
   params: Params
-): Promise<Boolean> {
+): Promise<boolean> {
   const now = new Date();
   if (
     await delayUntilNextCheckTime(
@@ -260,7 +265,7 @@ async function assertMaxGasPriceNotExceeded(
   ctx: TaskContext,
   params: Params,
   provider: PublicClient
-): Promise<Boolean> {
+): Promise<boolean> {
   const estimate = await provider.estimateFeesPerGas();
   const gasPrice = BigRational.fromBigIntWithDecimals(
     estimate.maxFeePerGas || 0n,

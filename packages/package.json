@@ -1,5 +1,8 @@
 {
   "private": true,
+  "scripts": {
+    "verify": "pnpm -r check"
+  },
   "engines": {
     "node": "26.13.1"
   },

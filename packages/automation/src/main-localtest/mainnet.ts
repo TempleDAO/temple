@@ -533,4 +533,4 @@ async function burnTempleGold(config: Config, ctx: TaskContext) {
   });
 }
 
-main();
+void main();

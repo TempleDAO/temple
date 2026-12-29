@@ -482,15 +482,15 @@ Its ingest task (`compliance-ingest-<id>`), KV key, state machine and Findings c
 ### Tests
 
 ```sh
-yarn tsc --noEmit
-yarn test --run src/tasks/compliance
+pnpm check
+pnpm test src/tasks/compliance
 ```
 
 - **No mocks.** No `vi.mock`, no spies on real modules, no module patching. A run takes a context, and the test builds it from plain data and in-memory functions.
 - A good test calls one seam and asserts on what it returns: the next Source state and events, the Findings, the Notices, what was sent. Tests don't assert on KV keys, call order inside a run, or internal helpers.
 - The seams are `runIngest`, `runFlag`, `runEnforce` and `runFlaggerCheck`, plus the pure state machines (`checkFetch`, `transition` and `sourceFindings` for Sources; `reconcileFindings` for Findings) and attention's `runWithFindings`, `reportRun` and `runReported`. Their test files are the detailed spec of each.
 - `ingestTask` (`ingest/task.ts`) has one wiring test, because the order it pins (save the Source state, then post) lives in the task, not the run.
-- Internal helpers (the Target set and flag rules, freshness, the phase function, Depositor and attempt classification) are tested only through the runs, with three exceptions: `enforce/plan.test.ts` checks `DepositorState.from` against `PositionRead.forPhase`, since no run can show a Position the read never fetched; `scanFlaggedAddressesIndex` is tested on its own; and so is `decodeExcludeRevert`, which decodes against the generated `IFixedPriceAuction` ABI merged with `CommonEventsAndErrors` (`yarn install-abis` generates both).
+- Internal helpers (the Target set and flag rules, freshness, the phase function, Depositor and attempt classification) are tested only through the runs, with three exceptions: `enforce/plan.test.ts` checks `DepositorState.from` against `PositionRead.forPhase`, since no run can show a Position the read never fetched; `scanFlaggedAddressesIndex` is tested on its own; and so is `decodeExcludeRevert`, which decodes against the generated `IFixedPriceAuction` ABI merged with `CommonEventsAndErrors` (`pnpm install-abis` generates both).
 - The production context of each task (the subgraph query, the multicall, `submitAndWait`, Discord delivery) has no unit tests. The Sepolia fork runner exercises it.
 
 ### End-to-end test on a Sepolia fork
@@ -499,7 +499,7 @@ yarn test --run src/tasks/compliance
 
 ```sh
 anvil --fork-url $SEPOLIA_RPC_URL
-COMPLIANCE_MANUAL_SOURCE='{"0x…": "why"}' yarn dev:local:compliance
+COMPLIANCE_MANUAL_SOURCE='{"0x…": "why"}' pnpm dev:local:compliance
 curl -X POST http://localhost:8111/webhooks/compliance-grant-flagger
 curl -X POST http://localhost:8111/webhooks/compliance-ingest-ofac-sdn
 curl -X POST http://localhost:8111/webhooks/compliance-ingest-manual

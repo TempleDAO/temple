@@ -1,5 +1,14 @@
 packages:
+  - automation
   - dapp
+
+catalog:
+  '@types/node': ^26.0.0
+  oxfmt: 0.59.0
+  oxlint: 1.74.0
+  oxlint-tsgolint: 0.25.0
+  typescript: 7.0.2
+  vitest: 4.1.10
 
 minimumReleaseAge: 10080 # 7 days, in minutes
 blockExoticSubdeps: true
