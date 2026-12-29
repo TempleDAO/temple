@@ -7,7 +7,7 @@ import {
   useState,
   useMemo,
 } from 'react';
-import { BigNumber, ethers } from 'ethers';
+import { ethers } from 'ethers';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { useQuery } from '@tanstack/react-query';
 import type { EIP1193Provider } from 'viem';
@@ -20,10 +20,10 @@ import { asyncNoop } from 'utils/helpers';
 import { WalletState, Balance } from 'providers/types';
 import { TempleTeamPayments__factory, ERC20 } from 'types/typechain';
 import { ZERO } from 'utils/amount';
+import type { Token } from 'utils/token';
 import { estimateAndMine } from 'utils/ethers';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
-import type { TokenConfig } from 'constants/config/types';
 import type { ProviderApi } from 'services/ProviderApi';
 import { getQueryKey } from 'utils/react-query-helpers';
 import { isUserRejection } from 'utils/viem/errors';
@@ -97,7 +97,7 @@ const fetchBalances = async (
   account: string
 ): Promise<Balance> => {
   // An empty address means not deployed on this chain.
-  const balanceOf = (token: TokenConfig) =>
+  const balanceOf = (token: Token) =>
     token.address ? papi.tokens.fetchBalance(account, token) : ZERO;
   const [DAI, TEMPLE, OGTEMPLE, TGLD] = await Promise.all([
     balanceOf(tokens.daiToken),
@@ -205,7 +205,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       tokenName: string,
       token: ERC20,
       spender: string,
-      minAllowance: BigNumber
+      minAllowance: bigint
     ) => {
       // pre-condition
       if (!walletAddress || !signer) {

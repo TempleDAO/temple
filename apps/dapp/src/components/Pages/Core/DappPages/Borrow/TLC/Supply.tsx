@@ -1,3 +1,4 @@
+import { getAppConfig } from 'constants/config';
 import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
 import {
@@ -28,6 +29,8 @@ import {
 } from '../index';
 import { type Amount, isPositive, plain, ZERO } from 'utils/amount';
 
+const { templeToken } = getAppConfig().tokens;
+
 interface IProps {
   accountPosition: Position | undefined;
   state: State;
@@ -45,7 +48,7 @@ export const Supply: React.FC<IProps> = ({
   supply,
   prices,
 }) => {
-  const supplyValue = typed(state.supplyValue);
+  const supplyValue = typed(state.supplyValue, templeToken);
   const balance = state.inputTokenBalance;
   const debt = accountPosition?.currentDebt ?? ZERO;
   const collateral = accountPosition?.collateral ?? ZERO;
