@@ -1,20 +1,17 @@
-import {
-  AppConfig,
-  Chain,
-  ChainId,
-  ContractConfig,
-} from 'constants/config/types';
-import { createMemoizedAsyncMap, MemoizedAsyncMap } from 'utils/memoized';
+import { AppConfig, Chain, ChainId } from 'constants/config/types';
 import { VMap } from 'utils/vmap';
 import { getPublicClient } from 'utils/viem/clients';
 import type { PublicClient } from 'utils/viem/types';
-import { Contract, providers, Signer } from 'ethers';
+import { providers } from 'ethers';
 import { type BorrowProviderApi, createBorrowProviderApi } from './borrow';
 import { createGranaryProviderApi, type GranaryProviderApi } from './granary';
 import { createLegacyProviderApi, type LegacyProviderApi } from './legacy';
+import {
+  createPastAuctionsProviderApi,
+  type PastAuctionsProviderApi,
+} from './past-auctions';
 import { createStakingProviderApi, type StakingProviderApi } from './staking';
 import { createTokensProviderApi, type TokensProviderApi } from './tokens';
-import { logged } from './utils';
 
 export type ProviderApi = {
   chains: VMap<ChainId, Chain>;
@@ -23,14 +20,9 @@ export type ProviderApi = {
   borrow: BorrowProviderApi;
   granary: GranaryProviderApi;
   legacy: LegacyProviderApi;
+  pastAuctions: PastAuctionsProviderApi;
   staking: StakingProviderApi;
-  contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
   getProvider: (chainId: ChainId) => providers.JsonRpcProvider;
-  getContract: <T extends Contract>(config: ContractConfig<T>) => Promise<T>;
-  getConnectedContract: <T extends Contract>(
-    config: ContractConfig<T>,
-    signer: Signer
-  ) => Promise<T>;
 };
 
 class ProviderApiImpl implements ProviderApi {
@@ -40,8 +32,8 @@ class ProviderApiImpl implements ProviderApi {
   borrow: BorrowProviderApi;
   granary: GranaryProviderApi;
   legacy: LegacyProviderApi;
+  pastAuctions: PastAuctionsProviderApi;
   staking: StakingProviderApi;
-  contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
 
   constructor(
     readonly config: AppConfig,
@@ -62,53 +54,8 @@ class ProviderApiImpl implements ProviderApi {
     this.borrow = createBorrowProviderApi(config, getClient);
     this.granary = createGranaryProviderApi(config, getClient);
     this.legacy = createLegacyProviderApi(config, getClient);
+    this.pastAuctions = createPastAuctionsProviderApi(config, getClient);
     this.staking = createStakingProviderApi(config, getClient);
-
-    this.contracts = createMemoizedAsyncMap(
-      (c) => c.address + '/' + c.chainId,
-      (c) => this.loadContract(c)
-    );
-  }
-
-  /**
-   * Get a contract from the provider api.
-   * If the contract is already loaded, it will be returned from the cache.
-   * If the contract is not loaded, it will be loaded and then returned.
-   *
-   * @param config The contract config
-   * @returns The contract
-   */
-  async getContract<T extends Contract>(config: ContractConfig<T>): Promise<T> {
-    return this.contracts.get(config) as unknown as T;
-  }
-
-  // TODO: Possibly move to signer API
-  async getConnectedContract<T extends Contract>(
-    config: ContractConfig<T>,
-    signer: Signer
-  ): Promise<T> {
-    const contract = await this.getContract(config);
-    return contract.connect(signer) as T;
-  }
-
-  async loadContract<T extends Contract>(
-    config: ContractConfig<T>
-  ): Promise<T> {
-    return logged(this._loadContract(config), {
-      label: 'loadContract',
-      req: [config],
-    });
-  }
-
-  async _loadContract<T extends Contract>(
-    config: ContractConfig<T>
-  ): Promise<T> {
-    const provider = this.getProvider(config.chainId);
-    if (provider === undefined) {
-      throw new Error('No provider configured for chain id ' + config.chainId);
-    }
-
-    return config.contractFactory.connect(config.address, provider) as T;
   }
 
   getProvider(chainId: ChainId): providers.JsonRpcProvider {

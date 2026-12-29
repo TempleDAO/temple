@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import { user, cachedSubgraphQuery } from 'utils/subgraph';
 import { useWallet } from 'providers/WalletProvider';
 import type { Transaction } from '../DataTables/BidDataTable';
 import { Auction } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForTGLD/hooks/use-myActivity-bidsTGLDHistory';
 import { useApiManager } from 'hooks/use-api-manager';
-import { type Amount, fromUnits, fromDecimal, isPositive } from 'utils/amount';
+import { type Amount, fromDecimal, isPositive } from 'utils/amount';
 import { getAppConfig } from 'constants/config';
 import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
 
@@ -71,13 +71,11 @@ export const useMyActivityBidsSpiceHistory = (): {
             );
           } else if (canClaim) {
             try {
-              const auction = await papi.getContract(
-                targetAuction.contractConfig
+              [claimableTokens] = await papi.pastAuctions.fetchClaimableSpice(
+                targetAuction.contractConfig,
+                wallet,
+                [Number(p.auctionInstance.epoch)]
               );
-              const [claimable] = await auction.getClaimableForEpochs(wallet, [
-                p.auctionInstance.epoch,
-              ]);
-              claimableTokens = fromUnits(claimable.amount);
             } catch (err) {
               console.error(
                 `Failed to fetch claimable tokens for epoch ${p.auctionInstance.epoch}`,
@@ -110,14 +108,16 @@ export const useMyActivityBidsSpiceHistory = (): {
     }
   }, [wallet, papi]);
 
+  // Refetches for the wallet of that moment: a Safe's claim can end after the
+  // user moved to another one.
+  const [refreshes, refetch] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     void fetchData();
-    // oxlint-disable-next-line react/exhaustive-deps
-  }, [wallet]);
+  }, [fetchData, refreshes]);
 
   return {
     data,
     loading,
-    refetch: fetchData,
+    refetch,
   };
 };

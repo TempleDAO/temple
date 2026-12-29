@@ -1,4 +1,3 @@
-import { BigNumber } from 'ethers';
 import { describe, expect, it } from 'vitest';
 import {
   fromDecimal,
@@ -17,7 +16,7 @@ describe('base units', () => {
   ])(
     'reads %s with %s decimals, and writes it back',
     (units, decimals, text) => {
-      const amount = fromUnits(BigNumber.from(units), decimals);
+      const amount = fromUnits(units, decimals);
       expect(plain(amount)).toBe(text);
       expect(toBaseUnits(amount, decimals).toString()).toBe(units);
     }

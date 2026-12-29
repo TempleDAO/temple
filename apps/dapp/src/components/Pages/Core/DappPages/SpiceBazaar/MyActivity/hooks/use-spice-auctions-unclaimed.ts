@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { getAppConfig } from 'constants/config';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
-import { fromUnits, ZERO } from 'utils/amount';
+import { ZERO } from 'utils/amount';
 import { pastAuctionKeys } from 'utils/react-query-helpers';
-import { lastEndedEpoch } from './last-ended-epoch';
 
 const { spiceAuctions } = getAppConfig().spiceBazaar;
 
@@ -19,21 +18,19 @@ export const useSpiceAuctionsUnclaimed = () => {
       if (!wallet) return ZERO;
 
       const totals = await Promise.all(
-        spiceAuctions.map(async (config) => {
-          const auction = await papi.getContract(config.contractConfig);
-          const lastEpoch = await lastEndedEpoch(auction);
+        spiceAuctions.map(async ({ contractConfig }) => {
+          const lastEpoch =
+            await papi.pastAuctions.fetchLastEndedEpoch(contractConfig);
           const endedEpochs = Array.from(
             { length: lastEpoch },
             (_, i) => i + 1
           );
-          const claimable = await auction.getClaimableForEpochs(
+          const claimable = await papi.pastAuctions.fetchClaimableSpice(
+            contractConfig,
             wallet,
             endedEpochs
           );
-          return claimable.reduce(
-            (sum, c) => sum.add(fromUnits(c.amount)),
-            ZERO
-          );
+          return claimable.reduce((sum, amount) => sum.add(amount), ZERO);
         })
       );
       return totals.reduce((sum, total) => sum.add(total), ZERO);

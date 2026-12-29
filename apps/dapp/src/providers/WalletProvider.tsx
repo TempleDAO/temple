@@ -44,9 +44,6 @@ const INITIAL_STATE: WalletState = {
   ethersProvider: null,
   // new properties
   switchNetwork: asyncNoop,
-  getConnectedSigner: () => {
-    throw new Error('Not implemented');
-  },
 };
 
 /**
@@ -128,16 +125,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
         : null,
     [provider, chainId]
   );
-  const getConnectedSigner = useCallback(() => {
-    if (!provider || !walletAddress) {
-      throw new Error('No wallet connected');
-    }
-    return new ethers.providers.Web3Provider(
-      provider as ethers.providers.ExternalProvider,
-      'any'
-    ).getSigner(walletAddress);
-  }, [provider, walletAddress]);
-
   // Resolves whether or not the wallet switched, so callers check the chain.
   const switchNetwork = useCallback(
     async (chainId: number) => {
@@ -184,7 +171,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       updateBalance,
       ethersProvider,
       switchNetwork,
-      getConnectedSigner,
     }),
     [
       balanceData,
@@ -196,7 +182,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       updateBalance,
       ethersProvider,
       switchNetwork,
-      getConnectedSigner,
     ]
   );
 

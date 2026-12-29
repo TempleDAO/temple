@@ -1,4 +1,4 @@
-import type { ethers, Signer } from 'ethers';
+import type { ethers } from 'ethers';
 import type { Amount } from 'utils/amount';
 import { Nullable } from 'types/util';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
@@ -26,5 +26,4 @@ export interface WalletState {
 
   // new methods and properties ---------------------------------------
   switchNetwork: (chainId: number) => Promise<void> | null;
-  getConnectedSigner: () => Signer;
 }

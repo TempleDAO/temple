@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { getAppConfig } from 'constants/config';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
-import { fromUnits, ZERO } from 'utils/amount';
+import { ZERO } from 'utils/amount';
 import { pastAuctionKeys } from 'utils/react-query-helpers';
-import { lastEndedEpoch } from './last-ended-epoch';
 
 const { daiGoldAuction } = getAppConfig().contracts;
 
@@ -18,14 +17,14 @@ export const useGoldAuctionUnclaimed = () => {
     queryFn: async () => {
       if (!wallet) return { epoch: 0, unclaimedTgld: ZERO };
 
-      const auction = await papi.getContract(daiGoldAuction);
-      const epoch = await lastEndedEpoch(auction);
+      const epoch = await papi.pastAuctions.fetchLastEndedEpoch(daiGoldAuction);
       if (epoch === 0) return { epoch, unclaimedTgld: ZERO };
 
       return {
         epoch,
-        unclaimedTgld: fromUnits(
-          await auction.getClaimableAtEpoch(wallet, epoch)
+        unclaimedTgld: await papi.pastAuctions.fetchClaimableTgld(
+          wallet,
+          epoch
         ),
       };
     },

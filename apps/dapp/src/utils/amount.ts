@@ -1,5 +1,4 @@
 import { BigRational, RoundMode } from '@mountainpath9/big-rational';
-import { BigNumber } from 'ethers';
 
 // A token amount in whole tokens, exact. It doesn't know its token's decimals.
 export type Amount = BigRational;
@@ -7,14 +6,8 @@ export type Amount = BigRational;
 export const ZERO = BigRational.ZERO;
 
 // Base units (or their decimal string) with the token's decimals.
-export const fromUnits = (
-  v: BigNumber | bigint | string,
-  decimals = 18
-): Amount =>
-  BigRational.fromBigIntWithDecimals(
-    BigNumber.from(v).toBigInt(),
-    BigInt(decimals)
-  );
+export const fromUnits = (v: bigint | string, decimals = 18): Amount =>
+  BigRational.fromBigIntWithDecimals(BigInt(v), BigInt(decimals));
 
 // Base units, for a contract call. Cuts off anything finer than a unit.
 export const toBaseUnits = (d: Amount, decimals = 18): bigint =>
