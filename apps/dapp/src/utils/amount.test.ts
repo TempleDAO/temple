@@ -1,33 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import {
+  brFromWei,
   fromDecimal,
-  fromUnits,
+  parsedAmount,
   plain,
   roundDown,
-  toBaseUnits,
 } from './amount';
 
-describe('base units', () => {
+it('rounds down to whole base units', () => {
+  expect(plain(roundDown(fromDecimal('1.9999999'), 6))).toBe('1.999999');
+});
+
+it('reads a ratio with 18 decimals', () => {
+  expect(plain(brFromWei(850000000000000000n))).toBe('0.85');
+});
+
+describe('parsedAmount', () => {
   it.each([
-    ['1000000000000000000', undefined, '1'],
-    ['11071150167225647000001', undefined, '11071.150167225647000001'],
-    ['1500000', 6, '1.5'],
-    ['0', undefined, '0'],
-  ])(
-    'reads %s with %s decimals, and writes it back',
-    (units, decimals, text) => {
-      const amount = fromUnits(units, decimals);
-      expect(plain(amount)).toBe(text);
-      expect(toBaseUnits(amount, decimals).toString()).toBe(units);
+    ['1.5', '1.5'],
+    ['1.123456', '1.123456'],
+    ['1.1234560', '1.123456'],
+    ['.5', '0.5'],
+    ['5.', '5'],
+  ])('reads %j with 6 decimals as %s', (text, shown) => {
+    const v = parsedAmount(text, 6);
+    expect(v && plain(v)).toBe(shown);
+  });
+
+  it.each(['', '.', 'abc', '1,5', '1.1234567'])(
+    'refuses %j with 6 decimals',
+    (text) => {
+      expect(parsedAmount(text, 6)).toBeUndefined();
     }
   );
-
-  it('cuts off digits finer than a unit instead of rounding up', () => {
-    expect(toBaseUnits(fromDecimal('0.9999999999999999999')).toString()).toBe(
-      '999999999999999999'
-    );
-    expect(plain(roundDown(fromDecimal('1.9999999'), 6))).toBe('1.999999');
-  });
 });
 
 describe('fromDecimal', () => {

@@ -73,6 +73,7 @@ export const useMyActivityBidsSpiceHistory = (): {
             try {
               [claimableTokens] = await papi.pastAuctions.fetchClaimableSpice(
                 targetAuction.contractConfig,
+                targetAuction.auctionToken,
                 wallet,
                 [Number(p.auctionInstance.epoch)]
               );
@@ -94,7 +95,7 @@ export const useMyActivityBidsSpiceHistory = (): {
             ).toDecimalString(5),
             bidTotal: fromDecimal(p.totalBidAmount).toDecimalString(2),
             auctionStaticConfig: targetAuction,
-            token: targetAuction?.auctionTokenSymbol,
+            token: targetAuction?.auctionToken.symbol,
             name: p.auctionInstance.spiceAuction?.name || '-',
           };
         })

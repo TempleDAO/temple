@@ -16,9 +16,9 @@ import { type Connector, useAccount, useSwitchChain } from 'wagmi';
 import { asyncNoop } from 'utils/helpers';
 import { WalletState, Balance } from 'providers/types';
 import { ZERO } from 'utils/amount';
+import type { Token } from 'utils/token';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
-import type { TokenConfig } from 'constants/config/types';
 import type { ProviderApi } from 'services/ProviderApi';
 import { getQueryKey } from 'utils/react-query-helpers';
 import { isUserRejection } from 'utils/viem/errors';
@@ -82,7 +82,7 @@ const fetchBalances = async (
   account: string
 ): Promise<Balance> => {
   // An empty address means not deployed on this chain.
-  const balanceOf = (token: TokenConfig) =>
+  const balanceOf = (token: Token) =>
     token.address ? papi.tokens.fetchBalance(account, token) : ZERO;
   const [DAI, TEMPLE, OGTEMPLE, TGLD] = await Promise.all([
     balanceOf(tokens.daiToken),

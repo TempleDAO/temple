@@ -66,7 +66,7 @@ describe('parseTyped', () => {
     '.',
     '-',
   ])('rejects %j', (text) => {
-    expect(parseTyped(text)).toBeNull();
+    expect(parseTyped(text, 18)).toBeNull();
   });
 
   it('rejects more decimal places than the token has', () => {

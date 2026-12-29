@@ -14,17 +14,18 @@ import {
 import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
 import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
 import type { ProviderApi } from 'services/ProviderApi';
-import type { GranaryConfig, TokenConfig } from 'constants/config/types';
+import type { AppConfig, GranaryConfig } from 'constants/config/types';
 import type { SignerApi } from 'services/SignerApi';
 import { isUserRejection, SafeLostContactError } from 'utils/viem/errors';
 import { sleep } from 'utils/viem/sleep';
 import {
+  brFromWei,
   fromDecimal,
-  fromUnits,
   isPositive,
   roundDown,
   ZERO,
 } from 'utils/amount';
+import { newToken, type Token as TokenMeta } from 'utils/token';
 import { pairIdOf, whole } from './derive';
 import {
   createIndexer,
@@ -72,12 +73,10 @@ export type LiveSourceDeps = {
   papi: ProviderApi;
   config: GranaryConfig;
   // every token configured for the app; the source keeps the ones on its chain
-  tokens: TokenConfig[];
+  tokens: AppConfig['tokens'];
   staking?: { address: string; chainId: number };
   getWallet: () => GranaryWallet;
 };
-
-type TokenMeta = { address: string; symbol: Token; decimals: number };
 
 // How long one _meta read pins every read that follows it.
 const META_TTL_MS = 5_000;
@@ -170,7 +169,7 @@ const demandByPair = (
     if (!from) continue;
     const active = w.fromAmount !== '0' && Number(w.expiresAt) > T;
     if (!active) continue;
-    const wished = fromUnits(w.fromAmount, from.decimals);
+    const wished = from.brFromBi(BigInt(w.fromAmount));
     const key = pairKey(w.fromToken, w.toToken);
     // the wish's setAt is its pair's reset point: only later fills count
     const R = Number(w.setAt);
@@ -203,20 +202,20 @@ const demandByPair = (
         if (a.settlementEmitted)
           refund = roundDown(
             deposit
-              .mul(fromUnits(a.userRefund, from.decimals))
-              .div(fromUnits(a.totalDeposits, from.decimals)),
+              .mul(from.brFromBi(BigInt(a.userRefund)))
+              .div(from.brFromBi(BigInt(a.totalDeposits))),
             from.decimals
           );
         else {
           const fill = tokenOf(a.auctionToken.id);
           if (!fill) continue;
-          const required = fromUnits(a.totalDeposits, from.decimals).mul(
-            fromUnits(a.fixedPrice, 18)
-          );
+          const required = from
+            .brFromBi(BigInt(a.totalDeposits))
+            .mul(brFromWei(BigInt(a.fixedPrice)));
           const share = isPositive(required)
             ? BigRational.min(
                 BigRational.ONE,
-                fromUnits(a.funding, fill.decimals).div(required)
+                fill.brFromBi(BigInt(a.funding)).div(required)
               )
             : ZERO;
           refund = roundDown(
@@ -242,26 +241,21 @@ export const createLiveSource = ({
   staking,
   getWallet,
 }: LiveSourceDeps): GranaryDataSource => {
+  const { templeToken } = tokens;
   const indexer = config.subgraphUrl ? createIndexer(config.subgraphUrl) : null;
   const wellDeployed = isDeployed(config.wishingWell);
 
   /* ----- tokens ----- */
 
-  const onChain = (ts: TokenConfig[]): TokenMeta[] =>
-    ts
-      .filter((t) => t.chainId === config.chainId && isDeployed(t))
-      .map((t) => ({
-        address: t.address as string,
-        symbol: t.symbol,
-        decimals: t.decimals,
-      }));
+  const onChain = (ts: TokenMeta[]) =>
+    ts.filter((t) => t.chainId === config.chainId && isDeployed(t));
   const wishTokens = onChain(config.wishTokens);
 
   // Only tokens in the app's config are shown, with the config's symbol: the
   // indexer reads symbols from the token contracts, and Sepolia's USDS calls
   // itself DAI. Auctions and wishes in other tokens are left out.
   const known = new Map<string, TokenMeta>();
-  for (const t of [...wishTokens, ...onChain(tokens)]) {
+  for (const t of [...wishTokens, ...onChain(Object.values(tokens))]) {
     const key = t.address.toLowerCase();
     if (!known.has(key)) known.set(key, t);
   }
@@ -333,7 +327,7 @@ export const createLiveSource = ({
       bidDecimals: bid.decimals,
       number: r.number,
       // fill tokens per whole bid token, scaled by 1e18
-      price: fromUnits(r.fixedPrice, 18),
+      price: brFromWei(BigInt(r.fixedPrice)),
       createdAt: toDate(r.createdAt),
       depositStart: toDate(r.depositStart),
       depositEnd: toDate(r.depositEnd),
@@ -344,13 +338,13 @@ export const createLiveSource = ({
       cancelledAt:
         r.outcome === 'Cancelled' ? optDate(r.cancelledAt) : undefined,
       paused: r.paused,
-      totalDeposits: fromUnits(r.totalDeposits, bid.decimals),
-      funding: fromUnits(r.funding, fill.decimals),
+      totalDeposits: bid.brFromBi(BigInt(r.totalDeposits)),
+      funding: fill.brFromBi(BigInt(r.funding)),
       // the indexer sends 0 until the settlement is emitted
       filledBids: r.settlementEmitted
-        ? fromUnits(r.filledBids, bid.decimals)
+        ? bid.brFromBi(BigInt(r.filledBids))
         : undefined,
-      minDeposit: fromUnits(r.minDeposit, bid.decimals),
+      minDeposit: bid.brFromBi(BigInt(r.minDeposit)),
       complianceCheck: r.complianceDisabled
         ? undefined
         : r.complianceCheck.toLowerCase(),
@@ -437,20 +431,13 @@ export const createLiveSource = ({
     signal?.throwIfAborted();
     const [isSafe, allowance] = await Promise.all([
       papi.granary.fetchIsSafe(account),
-      papi.tokens.fetchAllowance(account, spender, {
-        ...token,
-        chainId: config.chainId,
-      }),
+      papi.tokens.fetchAllowance(account, spender, token),
     ]);
     if (allowance.lt(amount)) {
-      const { address, decimals } = token;
       const { hash } = await send(
         account,
         (sapi, onSafeWait) =>
-          sapi.tokens.approve(
-            { token: address, spender, amount, decimals },
-            onSafeWait
-          ),
+          sapi.tokens.approve({ token, spender, amount }, onSafeWait),
         { indexed: false, signal, onSafeWait: waitAs('approval') }
       );
       if (!isSafe) getWallet().onApproved(token.symbol, hash);
@@ -601,7 +588,7 @@ export const createLiveSource = ({
           {
             give: give.symbol,
             get: get.symbol,
-            amount: fromUnits(w.fromAmount, give.decimals),
+            amount: give.brFromBi(BigInt(w.fromAmount)),
             counted,
             expiresAt: toDate(w.expiresAt),
             isNew: madeThisSession.has(
@@ -615,11 +602,7 @@ export const createLiveSource = ({
     /* ----- contract reads ----- */
 
     async getClaimable(account, a) {
-      const { bid, fill } = termsOf(a);
-      return papi.granary.fetchClaimable(a.id, account, {
-        bid: bid.decimals,
-        fill: fill.decimals,
-      });
+      return papi.granary.fetchClaimable(a.id, account, termsOf(a));
     },
 
     async getBalances(account, symbols = []) {
@@ -634,10 +617,7 @@ export const createLiveSource = ({
       await Promise.all(
         Array.from(tokens.values()).map(async (t) => {
           try {
-            out[t.symbol] = await papi.tokens.fetchBalance(account, {
-              ...t,
-              chainId: config.chainId,
-            });
+            out[t.symbol] = await papi.tokens.fetchBalance(account, t);
           } catch (err) {
             console.warn(`Granary: balanceOf failed for ${t.symbol}`, err);
           }
@@ -699,15 +679,17 @@ export const createLiveSource = ({
 
     async deposit(account, a, amount, flow) {
       const { bid } = termsOf(a);
-      const { decimals } = bid;
-      checkAmount(amount, decimals);
+      checkAmount(amount, bid.decimals);
       const receipt = await sendSpending(
         account,
         bid,
         a.id,
         amount,
         (sapi, onSafeWait) =>
-          sapi.granary.deposit({ auction: a.id, amount, decimals }, onSafeWait),
+          sapi.granary.deposit(
+            { auction: a.id, token: bid, amount },
+            onSafeWait
+          ),
         flow
       );
       flow.onStep('updating');
@@ -716,17 +698,17 @@ export const createLiveSource = ({
     },
 
     async withdrawDeposit(account, a, wanted) {
-      const { decimals } = termsOf(a).bid;
+      const { bid } = termsOf(a);
       const amount =
         wanted === 'all'
-          ? await papi.granary.fetchDeposit(a.id, account, decimals)
+          ? await papi.granary.fetchDeposit(a.id, account, bid)
           : wanted;
       if (wanted === 'all' && !isPositive(amount))
         throw new GranaryError('NothingToClaim');
-      checkAmount(amount, decimals);
+      checkAmount(amount, bid.decimals);
       return send(account, (sapi, onSafeWait) =>
         sapi.granary.withdrawDeposit(
-          { auction: a.id, amount, decimals },
+          { auction: a.id, token: bid, amount },
           onSafeWait
         )
       );
@@ -755,10 +737,9 @@ export const createLiveSource = ({
       const receipt = await send(account, (sapi, onSafeWait) =>
         sapi.granary.wish(
           {
-            give: g.address,
-            get: r.address,
+            give: g,
+            get: r,
             amount,
-            decimals: g.decimals,
             expiresAt,
           },
           onSafeWait
@@ -782,10 +763,9 @@ export const createLiveSource = ({
       const receipt = await send(account, (sapi, onSafeWait) =>
         sapi.granary.wish(
           {
-            give: g.address,
-            get: r.address,
+            give: g,
+            get: r,
             amount: ZERO,
-            decimals: g.decimals,
             expiresAt: 0,
           },
           onSafeWait
@@ -798,7 +778,7 @@ export const createLiveSource = ({
     async stake(account, amount) {
       const order = ++stakesStarted;
       const spender = requireStaking();
-      checkAmount(amount, 18);
+      checkAmount(amount, templeToken.decimals);
       const temple = await papi.staking.fetchToken();
       // A Safe's approval can wait for days, past leaving the page: a new stake
       // takes over from one still waiting, so the wallet is asked to stake once.
@@ -814,7 +794,7 @@ export const createLiveSource = ({
       }
       return sendSpending(
         account,
-        { symbol: 'TEMPLE', address: temple, decimals: 18 },
+        newToken({ ...templeToken, address: temple }),
         spender,
         amount,
         (sapi, onSafeWait) => {
@@ -828,7 +808,7 @@ export const createLiveSource = ({
 
     async unstake(account, amount, claimRewards) {
       requireStaking();
-      checkAmount(amount, 18);
+      checkAmount(amount, templeToken.decimals);
       return send(
         account,
         (sapi, onSafeWait) =>

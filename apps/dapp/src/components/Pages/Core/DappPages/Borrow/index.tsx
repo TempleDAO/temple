@@ -229,7 +229,7 @@ export const BorrowPage = () => {
   };
 
   const supply = () => {
-    const amount = typed(state.supplyValue);
+    const amount = typed(state.supplyValue, templeToken);
     return transact(
       `Supplied ${state.supplyValue} TEMPLE`,
       'Error supplying TEMPLE',
@@ -239,7 +239,7 @@ export const BorrowPage = () => {
   };
 
   const withdraw = () => {
-    const amount = typed(state.withdrawValue);
+    const amount = typed(state.withdrawValue, templeToken);
     return transact(
       `Withdrew ${state.withdrawValue} TEMPLE`,
       'Error withdrawing TEMPLE',
@@ -248,7 +248,7 @@ export const BorrowPage = () => {
   };
 
   const borrow = () => {
-    const amount = typed(state.borrowValue);
+    const amount = typed(state.borrowValue, daiToken);
     return transact(
       `Borrowed ${state.borrowValue} DAI`,
       'Error borrowing DAI',
@@ -257,7 +257,7 @@ export const BorrowPage = () => {
   };
 
   const repay = () => {
-    const amount = typed(state.repayValue);
+    const amount = typed(state.repayValue, daiToken);
     return transact(
       `Repaid ${state.repayValue} DAI`,
       'Error repaying DAI',
@@ -277,7 +277,7 @@ export const BorrowPage = () => {
       (sapi, onSafeWait) => sapi.borrow.repayAll(onSafeWait),
       {
         token: daiToken,
-        amount: typed(state.repayValue),
+        amount: typed(state.repayValue, daiToken),
         approve: REPAY_ALL_ALLOWANCE,
       }
     );

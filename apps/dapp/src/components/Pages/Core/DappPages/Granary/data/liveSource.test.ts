@@ -14,6 +14,7 @@ import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
 import { wishingWellAbi } from 'constants/abis/WishingWell';
 import type { ConnectSigner } from 'services/SignerApi';
 import { fromDecimal, plain } from 'utils/amount';
+import { newToken } from 'utils/token';
 import { createLiveSource } from './liveSource';
 import type { RawAuction, RawPosition } from './indexer';
 import {
@@ -67,7 +68,7 @@ const source = (subgraphUrl = '', wishTokens = app.granary.wishTokens) => {
   return createLiveSource({
     papi,
     config: { ...app.granary, subgraphUrl, wishTokens },
-    tokens: [],
+    tokens: app.tokens,
     staking: app.contracts.templeGoldStaking,
     getWallet: () => ({
       connectSigner: (account, signal) =>
@@ -344,7 +345,7 @@ describe('an ordinary wallet', () => {
 
   describe('a call to a contract', () => {
     // a bid token whose decimals aren't the usual 18
-    const bid = { ...token, decimals: 6 };
+    const bid = newToken({ ...token, decimals: 6 });
     const fill = app.granary.wishTokens[1];
     const live = () => source('', [bid, fill]);
     const granaryCall = (functionName: string, args: unknown[] = []) => [
@@ -444,6 +445,21 @@ describe('an ordinary wallet', () => {
     ])('%s', async (_, act, call) => {
       await act();
       expect(calls()).toEqual([call]);
+    });
+
+    it("refuses an amount finer than the token's decimals", async () => {
+      const tooFine = fromDecimal('1.1234567');
+      const flow = {
+        signal: new AbortController().signal,
+        onStep: () => undefined,
+      };
+      await expect(
+        live().deposit(OWNER, auction, tooFine, flow)
+      ).rejects.toThrow('InvalidAmount');
+      await expect(
+        live().withdrawDeposit(OWNER, auction, tooFine)
+      ).rejects.toThrow('InvalidAmount');
+      expect(chain.sent).toEqual([]);
     });
 
     it("approves and deposits at the token's own decimals", async () => {
@@ -627,7 +643,7 @@ describe('amounts from the indexer', () => {
   });
 
   it('keeps a 6-decimal bid token apart from its 18-decimal fill', async () => {
-    const usdc = { ...bid, decimals: 6 };
+    const usdc = newToken({ ...bid, decimals: 6 });
     const a = rawAuction({
       bidToken: rawToken(usdc),
       fixedPrice: '1000000000000000000',

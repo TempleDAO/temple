@@ -12,6 +12,7 @@ import {
   TreasuryReservesVault,
   VaultEarlyWithdraw,
 } from 'types/typechain';
+import type { Token } from 'utils/token';
 
 export type ChainId = number;
 export type ContractAddress = string;
@@ -38,7 +39,7 @@ export type TokenConfig = {
 
 export type SpiceAuctionConfig = {
   chainId: ChainId;
-  auctionTokenSymbol: string;
+  auctionToken: Token;
   contractConfig: ContractConfig<SpiceAuction>;
   subgraphUrl: string;
 };
@@ -52,7 +53,7 @@ export type GranaryConfig = {
   complianceCheck: ContractConfig<Contract>;
   // Tokens the wish screen offers. Which give → get pairs it accepts is the
   // WISH_PAIRS list in Granary/screens/Wish.tsx.
-  wishTokens: TokenConfig[];
+  wishTokens: Token[];
   // the Granary indexer (the Spice Bazaar subgraph, v0.6.1+); empty = none yet
   subgraphUrl: string;
 };
@@ -64,16 +65,16 @@ export type AppConfig = {
   defaultChain: Chain;
   // The Granary shows only auctions whose tokens are in here or in granary.wishTokens.
   tokens: {
-    templeToken: TokenConfig;
-    ogTempleToken: TokenConfig;
-    fraxToken: TokenConfig;
-    usdcToken: TokenConfig;
-    usdtToken: TokenConfig;
-    daiToken: TokenConfig;
-    usdsToken: TokenConfig;
-    wethToken: TokenConfig;
-    ohmToken: TokenConfig;
-    templeGoldToken: TokenConfig;
+    templeToken: Token;
+    ogTempleToken: Token;
+    fraxToken: Token;
+    usdcToken: Token;
+    usdtToken: Token;
+    daiToken: Token;
+    usdsToken: Token;
+    wethToken: Token;
+    ohmToken: Token;
+    templeGoldToken: Token;
   };
   // An empty address means not deployed on this chain.
   contracts: {

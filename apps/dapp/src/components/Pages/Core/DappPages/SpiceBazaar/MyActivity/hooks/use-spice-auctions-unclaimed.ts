@@ -18,7 +18,7 @@ export const useSpiceAuctionsUnclaimed = () => {
       if (!wallet) return ZERO;
 
       const totals = await Promise.all(
-        spiceAuctions.map(async ({ contractConfig }) => {
+        spiceAuctions.map(async ({ contractConfig, auctionToken }) => {
           const lastEpoch =
             await papi.pastAuctions.fetchLastEndedEpoch(contractConfig);
           const endedEpochs = Array.from(
@@ -27,6 +27,7 @@ export const useSpiceAuctionsUnclaimed = () => {
           );
           const claimable = await papi.pastAuctions.fetchClaimableSpice(
             contractConfig,
+            auctionToken,
             wallet,
             endedEpochs
           );

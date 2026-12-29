@@ -2,6 +2,7 @@ import { ReactNode, useState } from 'react';
 import styled from 'styled-components';
 import { isAddress } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
+import { getAppConfig } from 'constants/config';
 import { granaryKeys } from 'utils/react-query-helpers';
 import { isPositive, plain, toNumber, ZERO } from 'utils/amount';
 import { fmt, fmtDayTime, fmtLeft, parseTyped } from '../data/derive';
@@ -34,6 +35,8 @@ import { TxBtn } from './common';
 
 // TempleGoldStaking on the Earn screen: stake TEMPLE, unstake, delegate its
 // votes, and claim the TGLD it earns.
+
+const { templeToken } = getAppConfig().tokens;
 
 const DOCS = 'https://docs.templedao.link/spice-bazaar';
 
@@ -203,7 +206,7 @@ const StakeForm = ({ s }: { s: StakingSummary }) => {
   const [text, setText] = useState('');
   const [bridged, setBridged] = useState(false);
   const [locked, setLocked] = useState(false);
-  const typed = parseTyped(text);
+  const typed = parseTyped(text, templeToken.decimals);
   const over = !!account && !!typed && typed.gt(s.available);
   const ok = isPositive(typed) && !over && bridged && locked && !s.paused;
   const d = s.cooldownDays;
@@ -259,7 +262,7 @@ const UnstakeForm = ({ s }: { s: StakingSummary }) => {
   const wall = useWallClock();
   const [text, setText] = useState('');
   const [claim, setClaim] = useState(false);
-  const typed = parseTyped(text);
+  const typed = parseTyped(text, templeToken.decimals);
   const over = !!typed && typed.gt(s.staked);
   const lockedUntil = s.unstakeAt && s.unstakeAt > wall ? s.unstakeAt : null;
   const ok = isPositive(typed) && !over && !lockedUntil && !s.paused;
