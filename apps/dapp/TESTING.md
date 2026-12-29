@@ -1,11 +1,11 @@
 # Testing the dapp
 
 `pnpm test` runs the unit tests. They cover amounts, the Granary calculations
-and loading states, terms signatures, the subgraph cache, the view-as wallet,
-which wallet a page load reconnects, and the Granary's deposit, stake and Safe
-wait against a scripted chain. Nothing automated covers a real wallet or Safe, so
-run the checklist below on https://stage.templedao.link before a release that
-touches wallets, approvals or transactions.
+and loading states, terms signatures, Safe's service, the subgraph cache, the
+view-as wallet, which wallet a page load reconnects, and the Granary's deposit,
+stake and Safe wait against a scripted chain. Nothing automated covers a real
+wallet or Safe, so run the checklist below on https://stage.templedao.link before
+a release that touches wallets, approvals or transactions.
 
 Stage runs on Sepolia. Its addresses are in `src/constants/config/preview.ts`.
 

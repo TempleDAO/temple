@@ -36,6 +36,7 @@ const ETH_SEPOLIA: Chain = {
   id: sepolia.id,
   viemChain: sepolia,
   rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com',
+  safeShortName: 'sep',
   explorer: {
     contractUrl: (address: string) =>
       `https://sepolia.etherscan.io/address/${address}`,

@@ -20,6 +20,8 @@ export type Chain = {
   id: number;
   viemChain: ViemChain;
   rpcUrl: string;
+  // the chain's name in Safe's service and app links: eth:0x1234…
+  safeShortName: string;
   explorer: {
     contractUrl: (address: string) => string;
     transactionUrl: (hash: string) => string;

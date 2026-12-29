@@ -25,9 +25,8 @@ import {
   TempleGoldStaking,
   TempleGoldStaking__factory,
 } from 'types/typechain';
-import { sleep, waitForSafeExecution } from './safeTx';
+import { getSafeThreshold, sleep, waitForSafeExecution } from './safeTx';
 import { estimateAndMine, isRevert } from 'utils/ethers';
-import { getSafeThreshold } from 'utils/spiceBazaarTos';
 import { DecimalBigNumber, minDBN } from 'utils/DecimalBigNumber';
 import {
   fromUnits,
