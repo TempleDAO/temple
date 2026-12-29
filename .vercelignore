@@ -1,4 +1,3 @@
-/apps/*
-!/apps/dapp
+/apps
 /shared
 /utils

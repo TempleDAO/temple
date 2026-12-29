@@ -10,7 +10,7 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "vitest run",
-    "prepare": "cd ../.. && husky apps/dapp/.husky",
+    "prepare": "cd ../.. && husky packages/dapp/.husky",
     "dev": "vite",
     "compile": "tsc",
     "vite:build": "vite build",

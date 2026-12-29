@@ -4,7 +4,7 @@
 ### Requirements
 * node 
 * yarn
-* pnpm (for apps/dapp; version pinned in its package.json)
+* pnpm (for packages/dapp; version pinned in its package.json)
 * Docker
 
 This repository uses `.nvmrc` to dictate the version of node required to compile and run the project. This will allow you to use `nvm` followed by either `nvm use` or `nvm install` to automatically set the right version of node in that terminal session.
@@ -82,7 +82,7 @@ The Dapp uses [Vite](https://vitejs.dev/) but we've created some convenience met
 
 ```
 # Enter the correct dir
-cd apps/dapp
+cd packages/dapp
 
 # Install the dependencies, then set up the git hooks
 pnpm install
@@ -107,7 +107,7 @@ The integration with Vercel has changed. Because this is a monorepo, we have one
 
   - For each mono repo application that needs to be deployed, there is one corresponding Vercel Project.
 
-  - Each Vercel project *must* specify a Root Directory in settings that points to the monorepo folder. For ex, for the DApp, the Root Directory value is `apps/dapp`
+  - Each Vercel project *must* specify a Root Directory in settings that points to the monorepo folder. The workflows build `packages/dapp` whatever the DApp's Root Directory says, because `.github/scripts/vercel-deploy.sh` overrides it. The scripts in `utils/` use the setting, so they need it to be `packages/dapp`.
 
   - we deploy to Vercel using the Vercel CLI, through GitHub actions
 
