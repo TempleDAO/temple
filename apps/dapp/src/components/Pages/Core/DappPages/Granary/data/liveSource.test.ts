@@ -1,7 +1,7 @@
 import { BigNumber, Signer, utils } from 'ethers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import app from 'constants/config/preview';
-import { ProviderApiImpl } from 'services/ProviderApi';
+import { createProviderApi } from 'services/ProviderApi';
 import {
   ERC20__factory,
   IFixedPriceAuction__factory,
@@ -37,7 +37,7 @@ let notified: string[];
 let ensureAllowance: (signer: Signer) => Promise<void>;
 
 const source = (subgraphUrl = '', wishTokens = app.granary.wishTokens) => {
-  const papi = new ProviderApiImpl(app);
+  const papi = createProviderApi(app, () => chain.publicClient());
   papi.providers.put(app.granary.chainId, chain);
   return createLiveSource({
     papi,

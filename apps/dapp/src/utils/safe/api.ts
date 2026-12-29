@@ -2,18 +2,15 @@ import { backOff } from 'exponential-backoff';
 import { err, ok, type Result } from 'neverthrow';
 import type { Address, Hash, Hex } from 'viem';
 import {
-  BaseError,
-  ContractFunctionRevertedError,
-  ContractFunctionZeroDataError,
   encodeFunctionData,
   getAddress,
   hashMessage,
   hashTypedData,
   isAddress,
-  isHex,
 } from 'viem';
 import { z } from 'zod';
 
+import { isRevert } from 'utils/viem/errors';
 import type { PublicClient } from 'utils/viem/types';
 import { type LCAddress, lcAddress } from './address';
 import {
@@ -627,19 +624,6 @@ async function isValidSignature(
     if (isRevert(cause)) return ok(false);
     return err({ kind: 'unavailable', cause });
   }
-}
-
-function isRevert(e: unknown): boolean {
-  return (
-    e instanceof BaseError &&
-    e.walk(
-      (w) =>
-        // viem also uses this class for a node's internal error, whose raw
-        // is not the revert's bytes
-        (w instanceof ContractFunctionRevertedError && isHex(w.raw)) ||
-        w instanceof ContractFunctionZeroDataError
-    ) !== null
-  );
 }
 
 const EIP7702_DESIGNATOR = '0xef0100';
