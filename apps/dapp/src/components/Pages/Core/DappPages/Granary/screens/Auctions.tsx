@@ -1,5 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import styled from 'styled-components';
+import { isPositive } from 'utils/amount';
 import {
   auctionName,
   fillPct,
@@ -7,7 +8,6 @@ import {
   fmtDay,
   fmtM,
   fmtPrice,
-  isPositive,
   pairIdOf,
   phaseOf,
 } from '../data/derive';

@@ -7,7 +7,7 @@ import {
   useState,
   useMemo,
 } from 'react';
-import { BigNumber, ethers, Signer } from 'ethers';
+import { ethers, Signer } from 'ethers';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { useQuery } from '@tanstack/react-query';
 import type { EIP1193Provider } from 'viem';
@@ -16,7 +16,6 @@ import { type Connector, useAccount, useSwitchChain } from 'wagmi';
 import { useNotification } from 'providers/NotificationProvider';
 import { NoWalletAddressError } from 'providers/errors';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
-import { toAtto } from 'utils/bigNumber';
 import { asyncNoop } from 'utils/helpers';
 import { WalletState, Balance } from 'providers/types';
 import {
@@ -24,18 +23,21 @@ import {
   TempleTeamPayments__factory,
   ERC20,
 } from 'types/typechain';
-import { ZERO } from 'utils/bigNumber';
+import { ZERO } from 'utils/amount';
+import type { Token } from 'utils/token';
 import { estimateAndMine } from 'utils/ethers';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
+import type { ProviderApi } from 'services/ProviderApi';
+import { getQueryKey } from 'utils/react-query-helpers';
 import { isUserRejection } from 'utils/viem/errors';
 import { useDisconnectWallet } from 'hooks/use-disconnect-wallet';
 
-const { contracts, teamPayments, tokens } = getAppConfig();
+const { teamPayments, tokens } = getAppConfig();
 
 // We want to save gas burn $ for the Templars,
 // so we approving 1M up front, so only 1 approve TXN is required for approve
-const DEFAULT_ALLOWANCE = toAtto(100000000);
+const DEFAULT_ALLOWANCE = ethers.utils.parseEther('100000000');
 
 const INITIAL_STATE: WalletState = {
   balance: {
@@ -93,6 +95,22 @@ const useConnectorProvider = () => {
   return resolved && resolved.connector === connector
     ? resolved.provider
     : undefined;
+};
+
+const fetchBalances = async (
+  papi: ProviderApi,
+  account: string
+): Promise<Balance> => {
+  // An empty address means not deployed on this chain.
+  const balanceOf = (token: Token) =>
+    token.address ? papi.tokens.fetchBalance(account, token) : ZERO;
+  const [DAI, TEMPLE, OGTEMPLE, TGLD] = await Promise.all([
+    balanceOf(tokens.daiToken),
+    balanceOf(tokens.templeToken),
+    balanceOf(tokens.ogTempleToken),
+    balanceOf(tokens.templeGoldToken),
+  ]);
+  return { DAI, TEMPLE, OGTEMPLE, TGLD };
 };
 
 const WalletContext = createContext<WalletState>(INITIAL_STATE);
@@ -165,63 +183,15 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
 
   const { data: balanceData = INITIAL_STATE.balance, refetch: refetchBalance } =
     useQuery({
-      queryKey: ['walletBalance', walletAddress],
+      queryKey: getQueryKey.walletBalance(walletAddress),
       queryFn: () =>
-        walletAddress ? getBalance(walletAddress) : INITIAL_STATE.balance,
+        walletAddress
+          ? fetchBalances(papi, walletAddress)
+          : INITIAL_STATE.balance,
       staleTime: TTL_IN_SECONDS * 1000, // 30 seconds
       refetchOnWindowFocus: false,
       enabled: !!walletAddress,
     });
-
-  const getBalance = useCallback(
-    async (walletAddress: string) => {
-      if (!walletAddress) {
-        throw new NoWalletAddressError();
-      }
-
-      let response: Balance = {
-        TEMPLE: ZERO,
-        OGTEMPLE: ZERO,
-        DAI: ZERO,
-        TGLD: ZERO,
-      };
-
-      if (tokens.daiToken.address) {
-        const daiBalance = await papi.getTokenBalance(
-          walletAddress,
-          tokens.daiToken
-        );
-        response = { ...response, DAI: daiBalance };
-      }
-
-      if (tokens.ogTempleToken.address) {
-        const ogTempleBalance = await papi.getTokenBalance(
-          walletAddress,
-          tokens.ogTempleToken
-        );
-        response = { ...response, OGTEMPLE: ogTempleBalance };
-      }
-
-      if (tokens.templeToken.address) {
-        const templeBalance = await papi.getTokenBalance(
-          walletAddress,
-          tokens.templeToken
-        );
-        response = { ...response, TEMPLE: templeBalance };
-      }
-
-      if (contracts.templeGoldStaking.address) {
-        const tgldBalance = await papi.getTokenBalance(
-          walletAddress,
-          tokens.templeGoldToken
-        );
-        response = { ...response, TGLD: tgldBalance };
-      }
-
-      return response;
-    },
-    [papi]
-  );
 
   const updateBalance = useCallback(async () => {
     await refetchBalance();
@@ -240,7 +210,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       tokenName: string,
       token: ERC20,
       spender: string,
-      minAllowance: BigNumber
+      minAllowance: bigint
     ) => {
       // pre-condition
       if (!walletAddress || !signer) {
@@ -277,7 +247,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       tokenName: string,
       tokenAddress: string,
       spenderAddress: string,
-      minAllowance: BigNumber,
+      minAllowance: bigint,
       shouldUseMinAllowance = false,
       signer: Signer
     ) => {

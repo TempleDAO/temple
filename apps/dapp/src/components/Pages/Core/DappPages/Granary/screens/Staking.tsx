@@ -2,16 +2,15 @@ import { ReactNode, useState } from 'react';
 import styled from 'styled-components';
 import { utils } from 'ethers';
 import { useQueryClient } from '@tanstack/react-query';
-import { granaryKeys } from 'providers/GranaryProvider';
+import { getAppConfig } from 'constants/config';
+import { granaryKeys } from 'utils/react-query-helpers';
+import { isPositive, plain, toNumber, ZERO } from 'utils/amount';
 import {
+  badAmountText,
   fmt,
   fmtDayTime,
   fmtLeft,
-  isPositive,
   parseTyped,
-  plain,
-  toNumber,
-  ZERO,
 } from '../data/derive';
 import {
   useGranaryWallet,
@@ -43,6 +42,8 @@ import { TxBtn } from './common';
 // TempleGoldStaking on the Earn screen: stake TEMPLE, unstake, delegate its
 // votes, and claim the TGLD it earns.
 
+const { templeToken } = getAppConfig().tokens;
+
 const DOCS = 'https://docs.templedao.link/spice-bazaar';
 
 const TABS = ['Stake', 'Unstake', 'Delegate', 'Claim TGLD'] as const;
@@ -54,7 +55,6 @@ const fmtCount = (n: number) =>
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const same = (a?: string, b?: string) =>
   !!a && !!b && a.toLowerCase() === b.toLowerCase();
-const cleanAmount = (text: string) => text.replace(/,/g, '').trim();
 
 export const StakingCard = () => {
   const staking = useStaking();
@@ -212,8 +212,7 @@ const StakeForm = ({ s }: { s: StakingSummary }) => {
   const [text, setText] = useState('');
   const [bridged, setBridged] = useState(false);
   const [locked, setLocked] = useState(false);
-  const clean = cleanAmount(text);
-  const typed = parseTyped(text);
+  const typed = parseTyped(text, templeToken.decimals);
   const over = !!account && !!typed && typed.gt(s.available);
   const ok = isPositive(typed) && !over && bridged && locked && !s.paused;
   const d = s.cooldownDays;
@@ -228,10 +227,14 @@ const StakeForm = ({ s }: { s: StakingSummary }) => {
         text={text}
         setText={setText}
         max={s.available}
-        bad={over}
-        hint={`${over ? 'More than the ' : ''}${fmt(
-          s.available
-        )} TEMPLE in your wallet`}
+        bad={over || !typed}
+        hint={
+          typed
+            ? `${over ? 'More than the ' : ''}${fmt(
+                s.available
+              )} TEMPLE in your wallet`
+            : badAmountText(templeToken.decimals)
+        }
       />
       <Check checked={bridged} onChange={setBridged}>
         TGLD can&apos;t be sent to another address, only bridged to the same
@@ -250,7 +253,7 @@ const StakeForm = ({ s }: { s: StakingSummary }) => {
         <TxBtn
           disabled={!ok}
           onClick={async () => {
-            if (await stake(clean)) {
+            if (typed && (await stake(typed))) {
               setText('');
               setBridged(false);
               setLocked(false);
@@ -269,8 +272,7 @@ const UnstakeForm = ({ s }: { s: StakingSummary }) => {
   const wall = useWallClock();
   const [text, setText] = useState('');
   const [claim, setClaim] = useState(false);
-  const clean = cleanAmount(text);
-  const typed = parseTyped(text);
+  const typed = parseTyped(text, templeToken.decimals);
   const over = !!typed && typed.gt(s.staked);
   const lockedUntil = s.unstakeAt && s.unstakeAt > wall ? s.unstakeAt : null;
   const ok = isPositive(typed) && !over && !lockedUntil && !s.paused;
@@ -287,9 +289,13 @@ const UnstakeForm = ({ s }: { s: StakingSummary }) => {
         text={text}
         setText={setText}
         max={s.staked}
-        bad={over}
+        bad={over || !typed}
         disabled={!!lockedUntil}
-        hint={`${over ? 'More than the ' : ''}${fmt(s.staked)} TEMPLE staked`}
+        hint={
+          typed
+            ? `${over ? 'More than the ' : ''}${fmt(s.staked)} TEMPLE staked`
+            : badAmountText(templeToken.decimals)
+        }
       />
       <Check checked={claim} onChange={setClaim} disabled={!!lockedUntil}>
         Also claim my {fmt(s.rewards)} TGLD
@@ -298,7 +304,7 @@ const UnstakeForm = ({ s }: { s: StakingSummary }) => {
         <TxBtn
           disabled={!ok}
           onClick={async () => {
-            if (await unstake(clean, claim)) {
+            if (typed && (await unstake(typed, claim))) {
               setText('');
               setClaim(false);
             }

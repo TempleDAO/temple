@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { plain } from 'utils/amount';
 import {
   fmtAmount,
   fmtM,
@@ -7,7 +8,6 @@ import {
   fmtPrice,
   parseTyped,
   phaseOf,
-  plain,
   settlementFor,
 } from './derive';
 import type { Auction } from './types';
@@ -66,7 +66,7 @@ describe('parseTyped', () => {
     '.',
     '-',
   ])('rejects %j', (text) => {
-    expect(parseTyped(text)).toBeNull();
+    expect(parseTyped(text, 18)).toBeNull();
   });
 
   it('rejects more decimal places than the token has', () => {

@@ -6,11 +6,11 @@ import { Button } from 'components/Button/Button';
 import * as breakpoints from 'styles/breakpoints';
 import { useWallet } from 'providers/WalletProvider';
 import Loader from 'components/Loader/Loader';
-import { formatNumberWithCommas, formatToken } from 'utils/formatter';
+import { formatTokenWithCommas } from 'utils/formatter';
 import { getAppConfig } from 'constants/config';
 import { useClaimPastAuction } from '../hooks/use-claim-past-auction';
 import { useGoldAuctionUnclaimed } from '../hooks/use-gold-auction-unclaimed';
-import { TICKER_SYMBOL } from 'enums/ticker-symbol';
+import { isPositive, ZERO } from 'utils/amount';
 import { useEffect } from 'react';
 
 const { daiGoldAuction } = getAppConfig().contracts;
@@ -19,7 +19,7 @@ export const MyActivityTGLD = () => {
   const { balance, updateBalance, wallet } = useWallet();
   const claim = useClaimPastAuction();
   const {
-    data: lastEpoch = { epoch: 0, unclaimedTgld: 0 },
+    data: lastEpoch = { epoch: 0, unclaimedTgld: ZERO },
     isPending: lastEpochLoading,
   } = useGoldAuctionUnclaimed();
 
@@ -45,13 +45,7 @@ export const MyActivityTGLD = () => {
       <ContentContainer>
         <StatusContainer>
           <BalanceBox>
-            <StatusValue>
-              {balance.TGLD
-                ? formatNumberWithCommas(
-                    formatToken(balance.TGLD, TICKER_SYMBOL.TEMPLE_GOLD_TOKEN)
-                  )
-                : '0'}
-            </StatusValue>
+            <StatusValue>{formatTokenWithCommas(balance.TGLD)}</StatusValue>
             <StatusText>Wallet Balance (TGLD)</StatusText>
           </BalanceBox>
           <UnclaimedBox>
@@ -59,7 +53,7 @@ export const MyActivityTGLD = () => {
               <Loader iconSize={32} />
             ) : (
               <>
-                {lastEpoch.unclaimedTgld === 0 ? (
+                {!isPositive(lastEpoch.unclaimedTgld) ? (
                   <Status>
                     <StatusValue>0</StatusValue>
                     <StatusText>
@@ -70,7 +64,7 @@ export const MyActivityTGLD = () => {
                   <Status>
                     <>
                       <StatusValue>
-                        {formatNumberWithCommas(lastEpoch.unclaimedTgld)}
+                        {formatTokenWithCommas(lastEpoch.unclaimedTgld)}
                         &nbsp;TGLD
                       </StatusValue>
                       <StatusText>
@@ -88,7 +82,7 @@ export const MyActivityTGLD = () => {
                 padding: '10px 20px 10px 20px',
                 width: '150px',
               }}
-              disabled={lastEpoch.unclaimedTgld === 0}
+              disabled={!isPositive(lastEpoch.unclaimedTgld)}
               onClick={() =>
                 claim(daiGoldAuction, lastEpoch.epoch, 'Claimed your TGLD')
               }

@@ -1,25 +1,40 @@
 import styled from 'styled-components';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ZERO, fromAtto } from 'utils/bigNumber';
+import {
+  type Amount,
+  fromDecimal,
+  brFromWei,
+  isPositive,
+  toNumber,
+  ZERO,
+} from 'utils/amount';
+import { BigRational } from '@mountainpath9/big-rational';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { useWallet } from 'providers/WalletProvider';
-import { ITlcDataTypes } from 'types/typechain/contracts/interfaces/v2/templeLineOfCredit/ITempleLineOfCredit';
 import {
   queryTlcMinBorrowAmount,
   queryTlcPrices,
   subgraphQuery,
 } from 'utils/subgraph';
-import { BigNumber } from 'ethers';
 import daiImg from 'assets/images/newui-images/tokens/dai.png';
 import templeImg from 'assets/images/newui-images/tokens/temple.png';
-import { formatToken } from 'utils/formatter';
+import { formatToken, formatUsd } from 'utils/formatter';
 import { TradeButton } from '../../NewUI/Home';
 import { Popover } from 'components/Popover';
 import Repay from './TLC/Repay';
 import Borrow from './TLC/Borrow';
 import Withdraw from './TLC/Withdraw';
 import Supply from './TLC/Supply';
-import { getBigNumberFromString, getTokenInfo } from 'components/Vault/utils';
+import {
+  debtAt,
+  ltvOf,
+  MAX_LTV,
+  type Position,
+  showLimit,
+  showLtv,
+  tpiAt,
+  typed,
+} from './math';
 import { useNotification } from 'providers/NotificationProvider';
 import { TlcChart } from './Chart';
 import Tooltip from 'components/Tooltip/Tooltip';
@@ -39,27 +54,21 @@ export type State = {
   repayValue: string;
   inputToken: TICKER_SYMBOL;
   outputToken: TICKER_SYMBOL;
-  inputTokenBalance: BigNumber;
-  outputTokenBalance: BigNumber;
+  inputTokenBalance: Amount;
+  outputTokenBalance: Amount;
 };
 
 export type TlcInfo = {
-  minBorrow: number;
+  minBorrow: Amount;
   borrowRate: number;
-  liquidationLtv: number;
-  debtCeiling: number;
-  templeCircuitBreakerRemaining: BigNumber;
-  outstandingUserDebt: number;
-  availableToBorrow: BigNumber;
+  liquidationLtv: Amount;
+  debtCeiling: Amount;
+  templeCircuitBreakerRemaining: Amount;
+  outstandingUserDebt: Amount;
+  availableToBorrow: Amount;
 };
 
-export const MAX_LTV = 85;
-
-export type Prices = { templePrice: number; daiPrice: number; tpi: number };
-
-const minBN = (v1: BigNumber, v2: BigNumber): BigNumber => {
-  return v1.lt(v2) ? v1 : v2;
-};
+export type Prices = { templePrice: Amount; daiPrice: Amount; tpi: Amount };
 
 export const BorrowPage = () => {
   const {
@@ -92,26 +101,25 @@ export const BorrowPage = () => {
   const [activeScreen, setActiveScreen] = useState<'supply' | 'borrow'>(
     'supply'
   );
-  const [accountPosition, setAccountPosition] =
-    useState<ITlcDataTypes.AccountPositionStructOutput>();
+  const [accountPosition, setAccountPosition] = useState<Position>();
   const [tlcInfo, setTlcInfo] = useState<TlcInfo>();
   const [prices, setPrices] = useState<Prices>({
-    templePrice: 0,
-    daiPrice: 0,
-    tpi: 0,
+    templePrice: ZERO,
+    daiPrice: ZERO,
+    tpi: ZERO,
   });
   const [metricsLoading, setMetricsLoading] = useState(false);
 
   const getPrices = useCallback(async () => {
     const response = await subgraphQuery(subgraphs.templeV2, queryTlcPrices());
     setPrices({
-      templePrice: parseFloat(
+      templePrice: fromDecimal(
         response.tokens.filter((t) => t.symbol == 'TEMPLE')[0].price
       ),
-      daiPrice: parseFloat(
+      daiPrice: fromDecimal(
         response.tokens.filter((t) => t.symbol == 'DAI')[0].price
       ),
-      tpi: parseFloat(response.treasuryReservesVaults[0].treasuryPriceIndex),
+      tpi: fromDecimal(response.treasuryReservesVaults[0].treasuryPriceIndex),
     });
   }, []);
 
@@ -129,11 +137,11 @@ export const BorrowPage = () => {
     const templeCircuitBreakerUtilisation =
       await templeCircuitBreakerContract.currentUtilisation();
 
-    const daiCircuitBreakerRemaining = daiCircuitBreakerCap.sub(
-      daiCircuitBreakerUtilisation
+    const daiCircuitBreakerRemaining = daiToken.brFromBi(
+      daiCircuitBreakerCap.sub(daiCircuitBreakerUtilisation).toBigInt()
     );
-    const templeCircuitBreakerRemaining = templeCircuitBreakerCap.sub(
-      templeCircuitBreakerUtilisation
+    const templeCircuitBreakerRemaining = templeToken.brFromBi(
+      templeCircuitBreakerCap.sub(templeCircuitBreakerUtilisation).toBigInt()
     );
 
     return {
@@ -170,17 +178,22 @@ export const BorrowPage = () => {
     //   - What cash is available
     //   - The TLC free to borrow under it's debt ceiling cap
     //   - The circuit breaker availability
-    const trvAvailable = minBN(
-      minBN(trvAvailableCash, tlcAvailalableToBorrow),
+    const trvAvailable = BigRational.min(
+      BigRational.min(
+        daiToken.brFromBi(trvAvailableCash.toBigInt()),
+        daiToken.brFromBi(tlcAvailalableToBorrow.toBigInt())
+      ),
       circuitBreakers.daiCircuitBreakerRemaining
     );
 
     return {
-      debtCeiling: fromAtto(debtCeiling),
+      debtCeiling: daiToken.brFromBi(debtCeiling.toBigInt()),
       availableToBorrow: trvAvailable,
-      borrowRate: aprToApy(fromAtto(debtTokenData.interestRate)),
-      liquidationLtv: fromAtto(debtTokenConfig.maxLtvRatio),
-      outstandingUserDebt: fromAtto(debtPosition.totalDebt),
+      borrowRate: aprToApy(
+        toNumber(brFromWei(debtTokenData.interestRate.toBigInt()))
+      ),
+      liquidationLtv: brFromWei(debtTokenConfig.maxLtvRatio.toBigInt()),
+      outstandingUserDebt: daiToken.brFromBi(debtPosition.totalDebt.toBigInt()),
       templeCircuitBreakerRemaining:
         circuitBreakers.templeCircuitBreakerRemaining,
     };
@@ -196,7 +209,12 @@ export const BorrowPage = () => {
       const tlcContract = await papi.getContract(tlc);
 
       const position = await tlcContract.accountPosition(wallet);
-      setAccountPosition(position);
+      setAccountPosition({
+        collateral: templeToken.brFromBi(position.collateral.toBigInt()),
+        currentDebt: daiToken.brFromBi(position.currentDebt.toBigInt()),
+        maxBorrow: daiToken.brFromBi(position.maxBorrow.toBigInt()),
+        loanToValueRatio: brFromWei(position.loanToValueRatio.toBigInt()),
+      });
     };
 
     void getAccountPosition();
@@ -211,7 +229,7 @@ export const BorrowPage = () => {
       setMetricsLoading(false);
 
       setTlcInfo({
-        minBorrow: parseFloat(response.tlcDailySnapshots[0].minBorrowAmount),
+        minBorrow: fromDecimal(response.tlcDailySnapshots[0].minBorrowAmount),
         ...tlcInfoFromContracts,
       });
     } catch {
@@ -237,19 +255,24 @@ export const BorrowPage = () => {
     }));
   }, [balance]);
 
-  const getLiquidationInfo = (additionalDebt?: number) => {
-    if (!accountPosition || !tlcInfo) return <></>;
-    const liquidationLtv = tlcInfo.liquidationLtv;
-    const collateral = fromAtto(accountPosition.collateral);
-    const debt = fromAtto(accountPosition.currentDebt) + (additionalDebt || 0);
-    const liquidationTpi = debt / liquidationLtv / collateral;
-    const liquidationDebt = collateral * prices.tpi * liquidationLtv;
+  const getLiquidationInfo = (additionalDebt = ZERO) => {
+    if (!accountPosition || !tlcInfo || !isPositive(accountPosition.collateral))
+      return <></>;
+    const { collateral } = accountPosition;
+    const debt = accountPosition.currentDebt.add(additionalDebt);
+    const { liquidationLtv } = tlcInfo;
     return (
       <>
-        Given a {((debt / (collateral * prices.tpi)) * 100).toFixed(2)}% LTV
-        ratio, your collateral will be liquidated if TPI falls to{' '}
-        <strong>${liquidationTpi.toFixed(3)}</strong> or if your debt rises to{' '}
-        <strong>${liquidationDebt.toFixed(2)}</strong>.
+        Given a {showLtv(ltvOf(debt, collateral, prices.tpi))} LTV ratio, your
+        collateral will be liquidated if TPI falls to{' '}
+        <strong>
+          ${tpiAt(liquidationLtv, debt, collateral).toDecimalString(3)}
+        </strong>{' '}
+        or if your debt rises to{' '}
+        <strong>
+          ${debtAt(liquidationLtv, collateral, prices.tpi).toDecimalString(2)}
+        </strong>
+        .
       </>
     );
   };
@@ -271,10 +294,7 @@ export const BorrowPage = () => {
       return;
     }
 
-    const amount = getBigNumberFromString(
-      state.supplyValue,
-      getTokenInfo(state.inputToken).decimals
-    );
+    const amount = templeToken.biFromBr(typed(state.supplyValue, templeToken));
 
     try {
       const connectedSigner = await getTlcSigner();
@@ -320,9 +340,8 @@ export const BorrowPage = () => {
       return;
     }
 
-    const amount = getBigNumberFromString(
-      state.withdrawValue,
-      getTokenInfo(state.inputToken).decimals
+    const amount = templeToken.biFromBr(
+      typed(state.withdrawValue, templeToken)
     );
 
     try {
@@ -359,10 +378,7 @@ export const BorrowPage = () => {
       return;
     }
 
-    const amount = getBigNumberFromString(
-      state.borrowValue,
-      getTokenInfo(state.outputToken).decimals
-    );
+    const amount = daiToken.biFromBr(typed(state.borrowValue, daiToken));
 
     try {
       const connectedSigner = await getTlcSigner();
@@ -400,10 +416,7 @@ export const BorrowPage = () => {
       return;
     }
 
-    const amount = getBigNumberFromString(
-      state.repayValue,
-      getTokenInfo(state.outputToken).decimals
-    );
+    const amount = daiToken.biFromBr(typed(state.repayValue, daiToken));
     try {
       const connectedSigner = await getTlcSigner();
 
@@ -447,10 +460,7 @@ export const BorrowPage = () => {
 
   const repayAll = async () => {
     if (!signer || !wallet) return;
-    const amount = getBigNumberFromString(
-      state.repayValue,
-      getTokenInfo(state.outputToken).decimals
-    );
+    const amount = daiToken.biFromBr(typed(state.repayValue, daiToken));
     try {
       const connectedSigner = await getTlcSigner();
 
@@ -477,8 +487,8 @@ export const BorrowPage = () => {
       openNotification({
         title: `Repaid ${
           accountPosition
-            ? fromAtto(accountPosition.currentDebt).toFixed(2)
-            : amount
+            ? accountPosition.currentDebt.toDecimalString(2)
+            : state.repayValue
         } DAI`,
         hash: receipt.transactionHash,
       });
@@ -498,16 +508,6 @@ export const BorrowPage = () => {
     tlcInfo ? (tlcInfo.borrowRate * 100).toFixed(2) : 0;
 
   const showLoading = useMemo(() => metricsLoading, [metricsLoading]);
-
-  const availableToBorrow = useMemo(() => {
-    if (!tlcInfo) return '...';
-
-    const borrowableAmount = Number(fromAtto(tlcInfo.availableToBorrow));
-    return `$${borrowableAmount.toLocaleString('en', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-  }, [tlcInfo]);
 
   return (
     <>
@@ -534,21 +534,16 @@ export const BorrowPage = () => {
                 <NumContainer>
                   <LeadMetric>
                     {accountPosition?.collateral
-                      ? formatToken(
-                          accountPosition?.collateral,
-                          state.inputToken
-                        )
+                      ? formatToken(accountPosition?.collateral)
                       : 0}{' '}
                     TEMPLE
                   </LeadMetric>
                   <USDMetric>
-                    $
-                    {accountPosition?.collateral
-                      ? (
-                          fromAtto(accountPosition.collateral) *
-                          prices.templePrice
-                        ).toLocaleString('en')
-                      : 0}{' '}
+                    {accountPosition
+                      ? formatUsd(
+                          accountPosition.collateral.mul(prices.templePrice)
+                        )
+                      : '$0.00'}{' '}
                     USD
                   </USDMetric>
                 </NumContainer>
@@ -572,9 +567,7 @@ export const BorrowPage = () => {
                     </TradeButton>
                     <TradeButton
                       onClick={() => setModal('withdraw')}
-                      disabled={
-                        !accountPosition || accountPosition?.collateral.lte(0)
-                      }
+                      disabled={!isPositive(accountPosition?.collateral)}
                       width="175px"
                     >
                       Withdraw
@@ -600,21 +593,16 @@ export const BorrowPage = () => {
                 <NumContainer>
                   <LeadMetric>
                     {accountPosition?.currentDebt
-                      ? formatToken(
-                          accountPosition?.currentDebt,
-                          state.outputToken
-                        )
+                      ? formatToken(accountPosition?.currentDebt)
                       : 0}{' '}
                     DAI
                   </LeadMetric>
                   <USDMetric>
-                    $
-                    {accountPosition?.currentDebt
-                      ? (
-                          fromAtto(accountPosition.currentDebt) *
-                          prices.daiPrice
-                        ).toLocaleString('en')
-                      : 0}{' '}
+                    {accountPosition
+                      ? formatUsd(
+                          accountPosition.currentDebt.mul(prices.daiPrice)
+                        )
+                      : '$0.00'}{' '}
                     USD
                   </USDMetric>
                 </NumContainer>
@@ -626,12 +614,9 @@ export const BorrowPage = () => {
                       Current <br /> LTV
                     </BrandParagraph>
                     <p>
-                      {accountPosition?.collateral.gt(0)
-                        ? (
-                            fromAtto(accountPosition.loanToValueRatio) * 100
-                          ).toFixed(2)
-                        : 0}
-                      %
+                      {accountPosition && isPositive(accountPosition.collateral)
+                        ? showLtv(accountPosition.loanToValueRatio)
+                        : '0%'}
                     </p>
                   </BorrowMetric>
                   <BorrowMetric>
@@ -639,20 +624,20 @@ export const BorrowPage = () => {
                       Liquidation <br />
                       threshold
                     </BrandParagraph>
-                    <p>{tlcInfo ? tlcInfo.liquidationLtv * 100 : 0}%</p>
+                    <p>{tlcInfo ? showLimit(tlcInfo.liquidationLtv) : '0%'}</p>
                   </BorrowMetric>
                 </BorrowMetricsRow>
                 <BorrowMetricsRow>
                   <BorrowMetric>
                     <BrandParagraph>Max LTV</BrandParagraph>
-                    <p>{MAX_LTV}%</p>
+                    <p>{showLimit(MAX_LTV)}</p>
                   </BorrowMetric>
                   <BorrowMetric>
                     <BrandParagraph>APY</BrandParagraph>
                     <p>{getBorrowRate()}%</p>
                   </BorrowMetric>
                 </BorrowMetricsRow>
-                {accountPosition?.currentDebt.gt(0) && wallet ? (
+                {isPositive(accountPosition?.currentDebt) && wallet ? (
                   <>
                     <Copy>{getLiquidationInfo()}</Copy>
                   </>
@@ -668,18 +653,14 @@ export const BorrowPage = () => {
                   <>
                     <TradeButton
                       onClick={() => setModal('borrow')}
-                      disabled={
-                        !accountPosition || accountPosition?.collateral.lte(0)
-                      }
+                      disabled={!isPositive(accountPosition?.collateral)}
                       width="175px"
                     >
                       Borrow
                     </TradeButton>
                     <TradeButton
                       onClick={() => setModal('repay')}
-                      disabled={
-                        !accountPosition || accountPosition?.currentDebt.lte(0)
-                      }
+                      disabled={!isPositive(accountPosition?.currentDebt)}
                       width="175px"
                     >
                       Repay
@@ -707,13 +688,15 @@ export const BorrowPage = () => {
                 {showLoading
                   ? '...'
                   : tlcInfo &&
-                    `$${Number(tlcInfo.debtCeiling).toLocaleString()}`}
+                    `$${toNumber(tlcInfo.debtCeiling).toLocaleString()}`}
               </LeadMetric>
               <BrandParagraph>Total Debt Ceiling</BrandParagraph>
             </MetricContainer>
             <MetricContainer>
               <LeadMetric>
-                {showLoading ? '...' : tlcInfo && `${availableToBorrow}`}
+                {showLoading
+                  ? '...'
+                  : tlcInfo && formatUsd(tlcInfo.availableToBorrow)}
               </LeadMetric>
               <BrandParagraph>
                 Available to Borrow
@@ -738,7 +721,7 @@ export const BorrowPage = () => {
           <Metrics>
             <MetricContainer>
               <LeadMetric>
-                {showLoading ? '...' : prices.tpi.toFixed(2)}
+                {showLoading ? '...' : prices.tpi.toDecimalString(2)}
               </LeadMetric>
               <BrandParagraph>Current TPI</BrandParagraph>
             </MetricContainer>
@@ -746,14 +729,7 @@ export const BorrowPage = () => {
               <LeadMetric>
                 {showLoading
                   ? '...'
-                  : tlcInfo &&
-                    `$${Number(tlcInfo.outstandingUserDebt).toLocaleString(
-                      'en',
-                      {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      }
-                    )}`}
+                  : tlcInfo && formatUsd(tlcInfo.outstandingUserDebt)}
               </LeadMetric>
               <BrandParagraph>Outstanding User Debt</BrandParagraph>
             </MetricContainer>
