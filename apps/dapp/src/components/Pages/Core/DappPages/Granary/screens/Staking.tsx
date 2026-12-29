@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import { utils } from 'ethers';
 import { useQueryClient } from '@tanstack/react-query';
 import { getAppConfig } from 'constants/config';
-import { granaryKeys } from 'providers/GranaryProvider';
+import { granaryKeys } from 'utils/react-query-helpers';
 import { isPositive, plain, toNumber, ZERO } from 'utils/amount';
 import {
   badAmountText,

@@ -1,6 +1,6 @@
 import { err, ok, type Result } from 'neverthrow';
 import type { Address, Hash, Hex } from 'viem';
-import { isUserRejection } from 'utils/viem/errors';
+import { endedUnsigned } from 'utils/viem/errors';
 import type { PublicClient } from 'utils/viem/types';
 import { createSafeApi, type SafeApi } from './api';
 import { readMessageProgress, type SafeOwnersProgress } from './message';
@@ -196,7 +196,7 @@ export async function safeSignature(
     // five minutes, and a dismissed modal may read as a rejection.
     if (answer.kind === 'failed') {
       if (!recordSeen) {
-        if (isUserRejection(answer.error)) throw answer.error;
+        if (endedUnsigned(answer.error)) throw answer.error;
         console.error('safe wallet request failed:', answer.error);
         return err({ kind: 'wallet-stopped' });
       }

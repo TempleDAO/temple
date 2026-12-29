@@ -12,6 +12,7 @@ import { useWallet } from 'providers/WalletProvider';
 import type { Amount } from 'utils/amount';
 import { useNotification } from 'providers/NotificationProvider';
 import { useApiManager } from 'hooks/use-api-manager';
+import { granaryKeys } from 'utils/react-query-helpers';
 import { getAppConfig } from 'constants/config';
 import type {
   Auction,
@@ -97,27 +98,6 @@ type GranaryContextValue = {
 
 const GranaryContext = createContext<GranaryContextValue | null>(null);
 
-export const granaryKeys = {
-  all: ['granary'] as const,
-  auctions: () => ['granary', 'auctions'] as const,
-  pairs: () => ['granary', 'pairs'] as const,
-  wishTokens: () => ['granary', 'wishTokens'] as const,
-  indexerStatus: () => ['granary', 'indexerStatus'] as const,
-  account: (account?: string) => ['granary', 'account', account] as const,
-  positions: (account?: string) =>
-    [...granaryKeys.account(account), 'positions'] as const,
-  wishes: (account?: string) =>
-    [...granaryKeys.account(account), 'wishes'] as const,
-  balances: (account?: string) =>
-    [...granaryKeys.account(account), 'balances'] as const,
-  staking: (account?: string) =>
-    [...granaryKeys.account(account), 'staking'] as const,
-  flagged: (account: string | undefined, lists: string[]) =>
-    [...granaryKeys.account(account), 'flagged', ...lists] as const,
-  claimable: (account: string | undefined, auctionId: string) =>
-    [...granaryKeys.account(account), 'claimable', auctionId] as const,
-};
-
 const INDEXER_POLL_MS = 60_000;
 
 const ERROR_TEXT: Record<GranaryErrorCode, string> = {
@@ -192,7 +172,6 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
         config: config.granary,
         tokens: config.tokens,
         staking: config.contracts.templeGoldStaking,
-        templeGold: config.contracts.templeGold,
         getWallet: () => {
           if (!wallet.current) throw new Error('No wallet');
           return wallet.current;

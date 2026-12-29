@@ -1,6 +1,9 @@
 import React, { useMemo } from 'react';
 
 import { ProviderApi } from 'services/ProviderApi';
+import type { ConnectSigner } from 'services/SignerApi';
+import { createConnectSigner } from 'utils/wallet/connect-signer';
+import { wagmiConfig } from 'utils/wallet/wagmi-config';
 
 import { createProviderApi } from 'services/ProviderApi';
 
@@ -8,7 +11,10 @@ import { AppConfig } from 'constants/config/types';
 
 interface ApiManager {
   papi: ProviderApi;
+  connectSigner: ConnectSigner;
 }
+
+const connectSigner = createConnectSigner(wagmiConfig);
 
 export const ApiManagerContext = React.createContext<ApiManager | undefined>(
   undefined
@@ -24,6 +30,7 @@ export function ApiManagerProvider(props: {
 
   const apiManager: ApiManager = {
     papi,
+    connectSigner,
   };
   return (
     <ApiManagerContext.Provider value={apiManager}>
