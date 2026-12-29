@@ -1,16 +1,16 @@
-import { BigRational } from '@mountainpath9/big-rational';
+import { BigRational, RoundMode } from '@mountainpath9/big-rational';
 import {
   type Amount,
   isPositive,
   parsedAmount,
+  plain,
   roundDown,
   toNumber,
   ZERO,
 } from 'utils/amount';
 import type { Token } from 'utils/token';
 
-export const MAX_LTV = 85;
-const MAX_LTV_RATIO = BigRational.from(BigInt(MAX_LTV), 100n);
+export const MAX_LTV = BigRational.from(85n, 100n);
 
 // The account's TEMPLE collateral and DAI debt.
 export type Position = {
@@ -28,7 +28,22 @@ export const typed = (text: string, token: Token): Amount =>
 // The most an input can hold: cut to cents, as rounding up would go over it.
 export const maxText = (max: Amount) => roundDown(max, 2).toDecimalString(2);
 
+// The least an input needs: up to the next cent, as rounding down would fall
+// short.
+export const minText = (min: Amount) =>
+  min.round(100n, RoundMode.UP).toDecimalString(2);
+
 /* ---------- loan to value ---------- */
+
+// An LTV is a ratio: debt = collateral × TPI × LTV. These solve it for each.
+export const debtAt = (ltv: Amount, collateral: Amount, tpi: Amount) =>
+  collateral.mul(tpi).mul(ltv);
+
+export const collateralAt = (ltv: Amount, debt: Amount, tpi: Amount) =>
+  debt.div(tpi.mul(ltv));
+
+export const tpiAt = (ltv: Amount, debt: Amount, collateral: Amount) =>
+  debt.div(collateral.mul(ltv));
 
 // Undefined when the collateral is worth nothing, or its price isn't known yet.
 export const ltvOf = (
@@ -37,20 +52,18 @@ export const ltvOf = (
   tpi: Amount
 ): Amount | undefined => {
   const value = collateral.mul(tpi);
-  return isPositive(value)
-    ? BigRational.max(debt, ZERO).div(value).mul(BigRational.ONE_HUNDRED)
-    : undefined;
+  return isPositive(value) ? BigRational.max(debt, ZERO).div(value) : undefined;
 };
 
 export const showLtv = (ltv?: Amount) =>
-  ltv ? `${ltv.toDecimalString(2)}%` : '–';
+  ltv ? `${ltv.mul(BigRational.ONE_HUNDRED).toDecimalString(2)}%` : '–';
 
-export const isOverMaxLtv = (ltv?: Amount) =>
-  !ltv || ltv.gt(BigRational.from(BigInt(MAX_LTV), 1n));
+// An unknown LTV counts as over, so it blocks borrowing.
+export const isOverMaxLtv = (ltv?: Amount) => !ltv || ltv.gt(MAX_LTV);
 
-// What the collateral can borrow in all, at the max LTV.
-export const maxDebt = (collateral: Amount, tpi: Amount) =>
-  collateral.mul(tpi).mul(MAX_LTV_RATIO);
+// A limit, without trailing zeros: "85%".
+export const showLimit = (ltv: Amount) =>
+  `${plain(ltv.mul(BigRational.ONE_HUNDRED))}%`;
 
 /* ---------- the most each form takes ---------- */
 
@@ -60,7 +73,8 @@ export const maxBorrow = (
   available?: Amount
 ) => {
   if (!position) return ZERO;
-  const max = maxDebt(position.collateral, tpi).sub(position.currentDebt);
+  const { collateral, currentDebt } = position;
+  const max = debtAt(MAX_LTV, collateral, tpi).sub(currentDebt);
   return available ? BigRational.min(max, available) : max;
 };
 
@@ -75,13 +89,23 @@ export const maxWithdraw = (
   // until the price is known, nothing can be withdrawn against a debt
   if (isPositive(currentDebt))
     max = isPositive(tpi)
-      ? collateral.sub(currentDebt.div(MAX_LTV_RATIO).div(tpi))
+      ? collateral.sub(collateralAt(MAX_LTV, currentDebt, tpi))
       : ZERO;
   return available ? BigRational.min(max, available) : max;
 };
 
-// The collateral a loan of `debt` needs at the max LTV, at a TPI of 1.
-export const minSupply = (debt: Amount) => debt.div(MAX_LTV_RATIO);
+// The collateral still to supply before `loan` more can be borrowed. Zero or
+// less when there's enough, undefined until the price is known.
+export const missingCollateral = (
+  position: Pick<Position, 'collateral' | 'currentDebt'>,
+  loan: Amount,
+  tpi: Amount
+) =>
+  isPositive(tpi)
+    ? collateralAt(MAX_LTV, position.currentDebt.add(loan), tpi).sub(
+        position.collateral
+      )
+    : undefined;
 
 /* ---------- the sliders, from 0 to 100 ---------- */
 
@@ -91,10 +115,6 @@ export const sliderAt = (part: Amount, whole: Amount) =>
     ? toNumber(part.div(whole).mul(BigRational.ONE_HUNDRED))
     : 0;
 
-// The LTV slider: 100 is the max LTV.
-export const ltvSliderAt = (ltv?: Amount) =>
-  ltv ? sliderAt(ltv, BigRational.from(BigInt(MAX_LTV), 1n)) : 0;
-
 export const partAt = (slider: string, whole: Amount) =>
   BigRational.fromDecimalString(slider).div(BigRational.ONE_HUNDRED).mul(whole);
 
@@ -102,35 +122,15 @@ const positiveText = (d: Amount) => (isPositive(d) ? maxText(d) : '0');
 
 // The LTV slider goes no lower than the LTV already borrowed at.
 export const borrowAt = (slider: string, position: Position, tpi: Amount) => {
-  const ltv = BigRational.max(
-    partAt(slider, MAX_LTV_RATIO),
-    position.loanToValueRatio
-  );
-  return positiveText(
-    position.collateral.mul(tpi).mul(ltv).sub(position.currentDebt)
-  );
+  const { collateral, currentDebt, loanToValueRatio } = position;
+  const ltv = BigRational.max(partAt(slider, MAX_LTV), loanToValueRatio);
+  return positiveText(debtAt(ltv, collateral, tpi).sub(currentDebt));
 };
 
 export const withdrawAt = (slider: string, position: Position, tpi: Amount) => {
   const { collateral, currentDebt } = position;
-  const value = collateral.mul(tpi);
-  if (!isPositive(value) || !isPositive(currentDebt)) return '0';
-  const ltv = BigRational.max(
-    partAt(slider, MAX_LTV_RATIO),
-    currentDebt.div(value)
-  );
-  return positiveText(collateral.sub(currentDebt.div(ltv).div(tpi)));
+  const current = ltvOf(currentDebt, collateral, tpi);
+  if (!isPositive(currentDebt) || !current) return '0';
+  const ltv = BigRational.max(partAt(slider, MAX_LTV), current);
+  return positiveText(collateral.sub(collateralAt(ltv, currentDebt, tpi)));
 };
-
-/* ---------- liquidation ---------- */
-
-// The TPI, or the debt, at which the collateral is liquidated.
-export const liquidationAt = (
-  debt: Amount,
-  collateral: Amount,
-  tpi: Amount,
-  liquidationLtv: Amount
-) => ({
-  tpi: debt.div(liquidationLtv).div(collateral),
-  debt: collateral.mul(tpi).mul(liquidationLtv),
-});

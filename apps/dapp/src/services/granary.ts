@@ -4,7 +4,7 @@ import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
 import { wishingWellAbi } from 'constants/abis/WishingWell';
 import type { AppConfig, ChainId } from 'constants/config/types';
 import type { Amount } from 'utils/amount';
-import type { Token } from 'utils/token';
+import { baseUnits, type Token } from 'utils/token';
 import { isSafe } from 'utils/safe/execution';
 import { isRevert } from 'utils/viem/errors';
 import { type Send, sendCall, type Sender } from 'utils/viem/send';
@@ -94,8 +94,9 @@ export interface GranarySignerApi {
   withdrawDeposit: Send<{ auction: string } & TokenAmount>;
   withdrawExcluded: Send<{ auction: string }>;
   claim: Send<{ auction: string }>;
-  /** Sets the wish for a pair of tokens. An amount of zero removes it. */
+  /** Sets the wish for a pair of tokens. */
   wish: Send<{ give: Token; get: Token; amount: Amount; expiresAt: number }>;
+  revokeWish: Send<{ give: Token; get: Token }>;
 }
 
 export const createGranarySignerApi = (
@@ -104,6 +105,10 @@ export const createGranarySignerApi = (
 ): GranarySignerApi => {
   const auctionAt = (address: string) =>
     ({ address: getAddress(address), abi: fixedPriceAuctionAbi }) as const;
+  const well = {
+    address: granary.wishingWell.address as Address,
+    abi: wishingWellAbi,
+  } as const;
 
   return {
     deposit: ({ auction, token, amount }, onSafeWait) =>
@@ -112,7 +117,7 @@ export const createGranarySignerApi = (
         {
           ...auctionAt(auction),
           functionName: 'deposit',
-          args: [token.biFromBr(amount)],
+          args: [baseUnits(token, amount)],
         },
         onSafeWait
       ),
@@ -122,7 +127,7 @@ export const createGranarySignerApi = (
         {
           ...auctionAt(auction),
           functionName: 'withdrawDeposit',
-          args: [token.biFromBr(amount)],
+          args: [baseUnits(token, amount)],
         },
         onSafeWait
       ),
@@ -142,15 +147,25 @@ export const createGranarySignerApi = (
       sendCall(
         sender,
         {
-          address: granary.wishingWell.address as Address,
-          abi: wishingWellAbi,
+          ...well,
           functionName: 'wish',
           args: [
             getAddress(give.address),
             getAddress(get.address),
-            give.biFromBr(amount),
+            baseUnits(give, amount),
             BigInt(expiresAt),
           ],
+        },
+        onSafeWait
+      ),
+    // a wish for nothing removes the pair's wish
+    revokeWish: ({ give, get }, onSafeWait) =>
+      sendCall(
+        sender,
+        {
+          ...well,
+          functionName: 'wish',
+          args: [getAddress(give.address), getAddress(get.address), 0n, 0n],
         },
         onSafeWait
       ),

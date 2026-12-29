@@ -4,11 +4,9 @@ import {
   type Amount,
   fromDecimal,
   isPositive,
-  plain,
   toNumber,
   ZERO,
 } from 'utils/amount';
-import { BigRational } from '@mountainpath9/big-rational';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { useWallet } from 'providers/WalletProvider';
 import {
@@ -18,7 +16,7 @@ import {
 } from 'utils/subgraph';
 import daiImg from 'assets/images/newui-images/tokens/dai.png';
 import templeImg from 'assets/images/newui-images/tokens/temple.png';
-import { formatToken } from 'utils/formatter';
+import { formatToken, formatUsd } from 'utils/formatter';
 import { TradeButton } from '../../NewUI/Home';
 import { Popover } from 'components/Popover';
 import Repay from './TLC/Repay';
@@ -26,11 +24,13 @@ import Borrow from './TLC/Borrow';
 import Withdraw from './TLC/Withdraw';
 import Supply from './TLC/Supply';
 import {
-  liquidationAt,
+  debtAt,
   ltvOf,
   MAX_LTV,
   type Position,
+  showLimit,
   showLtv,
+  tpiAt,
   typed,
 } from './math';
 import { refusalText } from './errors';
@@ -181,18 +181,19 @@ export const BorrowPage = () => {
       return <></>;
     const { collateral } = accountPosition;
     const debt = accountPosition.currentDebt.add(additionalDebt);
-    const liquidation = liquidationAt(
-      debt,
-      collateral,
-      prices.tpi,
-      tlcInfo.liquidationLtv
-    );
+    const { liquidationLtv } = tlcInfo;
     return (
       <>
         Given a {showLtv(ltvOf(debt, collateral, prices.tpi))} LTV ratio, your
         collateral will be liquidated if TPI falls to{' '}
-        <strong>${liquidation.tpi.toDecimalString(3)}</strong> or if your debt
-        rises to <strong>${liquidation.debt.toDecimalString(2)}</strong>.
+        <strong>
+          ${tpiAt(liquidationLtv, debt, collateral).toDecimalString(3)}
+        </strong>{' '}
+        or if your debt rises to{' '}
+        <strong>
+          ${debtAt(liquidationLtv, collateral, prices.tpi).toDecimalString(2)}
+        </strong>
+        .
       </>
     );
   };
@@ -287,16 +288,6 @@ export const BorrowPage = () => {
 
   const showLoading = useMemo(() => metricsLoading, [metricsLoading]);
 
-  const availableToBorrow = useMemo(() => {
-    if (!tlcInfo) return '...';
-
-    const borrowableAmount = toNumber(tlcInfo.availableToBorrow);
-    return `$${borrowableAmount.toLocaleString('en', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-  }, [tlcInfo]);
-
   return (
     <>
       <PageContainer>
@@ -327,12 +318,11 @@ export const BorrowPage = () => {
                     TEMPLE
                   </LeadMetric>
                   <USDMetric>
-                    $
-                    {accountPosition?.collateral
-                      ? toNumber(
+                    {accountPosition
+                      ? formatUsd(
                           accountPosition.collateral.mul(prices.templePrice)
-                        ).toLocaleString('en')
-                      : 0}{' '}
+                        )
+                      : '$0.00'}{' '}
                     USD
                   </USDMetric>
                 </NumContainer>
@@ -387,12 +377,11 @@ export const BorrowPage = () => {
                     DAI
                   </LeadMetric>
                   <USDMetric>
-                    $
-                    {accountPosition?.currentDebt
-                      ? toNumber(
+                    {accountPosition
+                      ? formatUsd(
                           accountPosition.currentDebt.mul(prices.daiPrice)
-                        ).toLocaleString('en')
-                      : 0}{' '}
+                        )
+                      : '$0.00'}{' '}
                     USD
                   </USDMetric>
                 </NumContainer>
@@ -405,11 +394,8 @@ export const BorrowPage = () => {
                     </BrandParagraph>
                     <p>
                       {accountPosition && isPositive(accountPosition.collateral)
-                        ? accountPosition.loanToValueRatio
-                            .mul(BigRational.ONE_HUNDRED)
-                            .toDecimalString(2)
-                        : 0}
-                      %
+                        ? showLtv(accountPosition.loanToValueRatio)
+                        : '0%'}
                     </p>
                   </BorrowMetric>
                   <BorrowMetric>
@@ -417,20 +403,13 @@ export const BorrowPage = () => {
                       Liquidation <br />
                       threshold
                     </BrandParagraph>
-                    <p>
-                      {tlcInfo
-                        ? plain(
-                            tlcInfo.liquidationLtv.mul(BigRational.ONE_HUNDRED)
-                          )
-                        : 0}
-                      %
-                    </p>
+                    <p>{tlcInfo ? showLimit(tlcInfo.liquidationLtv) : '0%'}</p>
                   </BorrowMetric>
                 </BorrowMetricsRow>
                 <BorrowMetricsRow>
                   <BorrowMetric>
                     <BrandParagraph>Max LTV</BrandParagraph>
-                    <p>{MAX_LTV}%</p>
+                    <p>{showLimit(MAX_LTV)}</p>
                   </BorrowMetric>
                   <BorrowMetric>
                     <BrandParagraph>APY</BrandParagraph>
@@ -494,7 +473,9 @@ export const BorrowPage = () => {
             </MetricContainer>
             <MetricContainer>
               <LeadMetric>
-                {showLoading ? '...' : tlcInfo && `${availableToBorrow}`}
+                {showLoading
+                  ? '...'
+                  : tlcInfo && formatUsd(tlcInfo.availableToBorrow)}
               </LeadMetric>
               <BrandParagraph>
                 Available to Borrow
@@ -527,14 +508,7 @@ export const BorrowPage = () => {
               <LeadMetric>
                 {showLoading
                   ? '...'
-                  : tlcInfo &&
-                    `$${toNumber(tlcInfo.outstandingUserDebt).toLocaleString(
-                      'en',
-                      {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      }
-                    )}`}
+                  : tlcInfo && formatUsd(tlcInfo.outstandingUserDebt)}
               </LeadMetric>
               <BrandParagraph>Outstanding User Debt</BrandParagraph>
             </MetricContainer>

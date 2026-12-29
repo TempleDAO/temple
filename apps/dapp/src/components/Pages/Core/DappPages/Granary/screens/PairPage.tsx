@@ -5,6 +5,7 @@ import type { DepositStep } from '../data/source';
 import type { Amount, Auction, Phase } from '../data/types';
 import { isPositive, plain, ZERO } from 'utils/amount';
 import {
+  badAmountText,
   fillPct,
   fmt,
   fmtAmount,
@@ -306,15 +307,14 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   useEffect(() => {
     if (none) setDone('');
   }, [none]);
-  // more decimal places than the bid token's can't be sent
-  const decimals = a.bidDecimals;
-  const typed = parseTyped(text, decimals) ?? ZERO;
-  const valid = parseTyped(text, decimals) !== null;
-  const over = !!account && typed.gt(balance);
-  const below = isPositive(typed) && current.add(typed).lt(a.minDeposit);
+  const typed = parseTyped(text, a.bidDecimals);
+  const over = !!account && !!typed && typed.gt(balance);
+  const below =
+    !!typed && isPositive(typed) && current.add(typed).lt(a.minDeposit);
   const flagged = useIsFlagged(a);
   const wait = useComplianceWait(a);
-  const ok = valid && isPositive(typed) && !over && !below && !flagged && !wait;
+  const ok =
+    !!typed && isPositive(typed) && !over && !below && !flagged && !wait;
   const controller = useRef<AbortController>();
   const [step, setStep] = useState<'checking' | DepositStep>();
   // Stopped waiting for a Safe to execute a deposit. A later deposit that
@@ -340,7 +340,8 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
         controller.current = abort;
         setStep('checking');
         if (
-          await deposit(a, typed, { signal: abort.signal, onStep: setStep })
+          typed &&
+          (await deposit(a, typed, { signal: abort.signal, onStep: setStep }))
         ) {
           setText('');
           setStopped(false);
@@ -392,10 +393,10 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
           />
           <Tok>{a.bidToken}</Tok>
         </InputBox>
-        {(over || below || !valid) && (
+        {(over || below || !typed) && (
           <Note $bad>
-            {!valid
-              ? `Enter a number with at most ${decimals} decimal places`
+            {!typed
+              ? badAmountText(a.bidDecimals)
               : below
                 ? `Your deposit must total at least ${fmt(a.minDeposit)} ${
                     a.bidToken

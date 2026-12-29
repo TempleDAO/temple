@@ -7,7 +7,7 @@ import { useApiManager } from 'hooks/use-api-manager';
 import { useTransaction } from 'hooks/use-transaction';
 import { formatTemple } from 'components/Vault/utils';
 import { getAppConfig } from 'constants/config';
-import { isPositive, ZERO } from 'utils/amount';
+import { isPositive, sumBr } from 'utils/amount';
 import { getQueryKey } from 'utils/react-query-helpers';
 import { TradeButton } from '../../NewUI/Home';
 
@@ -96,8 +96,7 @@ export const UnstakeOGT = () => {
             onClick={() => unlock(wallet)}
             disabled={isSending || unlocked.length === 0}
           >
-            Claim{' '}
-            {formatTemple(locks.reduce((sum, l) => sum.add(l.amount), ZERO))}{' '}
+            Claim {formatTemple(sumBr(locks.map((lock) => lock.amount)))}{' '}
             OGTemple
           </TradeButton>
           <Subtitle>

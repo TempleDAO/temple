@@ -1,7 +1,7 @@
 import { type Address, erc20Abi, getAddress } from 'viem';
 import type { ChainId } from 'constants/config/types';
 import type { Amount } from 'utils/amount';
-import type { Token } from 'utils/token';
+import { baseUnits, type Token } from 'utils/token';
 import { type Send, sendCall, type Sender } from 'utils/viem/send';
 import type { PublicClient } from 'utils/viem/types';
 
@@ -53,7 +53,7 @@ export const createTokensSignerApi = (sender: Sender): TokensSignerApi => ({
         address: getAddress(token.address),
         abi: erc20Abi,
         functionName: 'approve',
-        args: [getAddress(spender), token.biFromBr(amount)],
+        args: [getAddress(spender), baseUnits(token, amount)],
       },
       onSafeWait
     ),
