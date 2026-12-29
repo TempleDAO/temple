@@ -2,7 +2,8 @@ import { type Address, getAddress } from 'viem';
 import { daiGoldAuctionAbi } from 'constants/abis/DaiGoldAuction';
 import { spiceAuctionAbi } from 'constants/abis/SpiceAuction';
 import type { AppConfig, ChainId } from 'constants/config/types';
-import { type Amount, fromUnits } from 'utils/amount';
+import type { Amount } from 'utils/amount';
+import type { Token } from 'utils/token';
 import { type Send, sendCall, type Sender } from 'utils/viem/send';
 import type { PublicClient } from 'utils/viem/types';
 
@@ -20,13 +21,14 @@ export interface PastAuctionsProviderApi {
   /** What an account can still claim from each epoch of a spice auction. */
   fetchClaimableSpice: (
     auction: PastAuction,
+    token: Token,
     account: string,
     epochs: number[]
   ) => Promise<Amount[]>;
 }
 
 export const createPastAuctionsProviderApi = (
-  { contracts }: AppConfig,
+  { contracts, tokens }: AppConfig,
   getClient: (chainId: ChainId) => PublicClient
 ): PastAuctionsProviderApi => ({
   async fetchLastEndedEpoch({ chainId, address }) {
@@ -54,7 +56,7 @@ export const createPastAuctionsProviderApi = (
 
   async fetchClaimableTgld(account, epoch) {
     const { chainId, address } = contracts.daiGoldAuction;
-    return fromUnits(
+    return tokens.templeGoldToken.brFromBi(
       await getClient(chainId).readContract({
         address: address as Address,
         abi: daiGoldAuctionAbi,
@@ -64,14 +66,14 @@ export const createPastAuctionsProviderApi = (
     );
   },
 
-  async fetchClaimableSpice({ chainId, address }, account, epochs) {
+  async fetchClaimableSpice({ chainId, address }, token, account, epochs) {
     const claimable = await getClient(chainId).readContract({
       address: address as Address,
       abi: spiceAuctionAbi,
       functionName: 'getClaimableForEpochs',
       args: [account as Address, epochs.map(BigInt)],
     });
-    return claimable.map((c) => fromUnits(c.amount));
+    return claimable.map((c) => token.brFromBi(c.amount));
   },
 });
 

@@ -5,7 +5,7 @@ import { templeTeamPaymentsAbi } from 'constants/abis/TempleTeamPayments';
 import { vaultAbi } from 'constants/abis/Vault';
 import { vaultEarlyWithdrawAbi } from 'constants/abis/VaultEarlyWithdraw';
 import type { AppConfig, ChainId } from 'constants/config/types';
-import { type Amount, fromUnits, toBaseUnits, ZERO } from 'utils/amount';
+import { type Amount, ZERO } from 'utils/amount';
 import { type Send, sendCall, type Sender } from 'utils/viem/send';
 import type { PublicClient } from 'utils/viem/types';
 
@@ -34,7 +34,7 @@ export interface LegacyProviderApi {
 }
 
 export const createLegacyProviderApi = (
-  { contracts, defaultChain }: AppConfig,
+  { contracts, defaultChain, tokens }: AppConfig,
   getClient: (chainId: ChainId) => PublicClient
 ): LegacyProviderApi => ({
   async fetchOgTempleLocks(account) {
@@ -59,7 +59,7 @@ export const createLegacyProviderApi = (
         });
         return {
           index,
-          amount: fromUnits(amount),
+          amount: tokens.ogTempleToken.brFromBi(amount),
           unlocksAt: Number(unlocksAt) * 1000,
         };
       })
@@ -77,7 +77,7 @@ export const createLegacyProviderApi = (
       functionName: 'shareBalanceOf',
       args: [account as Address],
     });
-    return fromUnits(
+    return tokens.templeToken.brFromBi(
       await client.readContract({
         ...contract,
         functionName: 'toTokenAmount',
@@ -105,10 +105,11 @@ export const createLegacyProviderApi = (
             ...contract,
             functionName: 'calculateClaimable',
           });
+    const { daiToken } = tokens;
     return {
-      allocation: fromUnits(allocated),
-      remaining: fromUnits(allocated - claimed),
-      claimable: fromUnits(claimable),
+      allocation: daiToken.brFromBi(allocated),
+      remaining: daiToken.brFromBi(allocated - claimed),
+      claimable: daiToken.brFromBi(claimable),
     };
   },
 });
@@ -124,7 +125,7 @@ export interface LegacySignerApi {
 }
 
 export const createLegacySignerApi = (
-  { contracts }: AppConfig,
+  { contracts, tokens }: AppConfig,
   sender: Sender
 ): LegacySignerApi => ({
   unlockOgTemple: ({ index }, onSafeWait) =>
@@ -145,7 +146,7 @@ export const createLegacySignerApi = (
         address: contracts.templeStaking.address as Address,
         abi: templeStakingAbi,
         functionName: 'unstake',
-        args: [toBaseUnits(amount)],
+        args: [tokens.ogTempleToken.biFromBr(amount)],
       },
       onSafeWait
     ),
@@ -156,7 +157,7 @@ export const createLegacySignerApi = (
         address: contracts.vaultEarlyExit.address as Address,
         abi: vaultEarlyWithdrawAbi,
         functionName: 'withdraw',
-        args: [getAddress(vault), toBaseUnits(amount)],
+        args: [getAddress(vault), tokens.templeToken.biFromBr(amount)],
       },
       onSafeWait
     ),

@@ -1,11 +1,11 @@
 import type { Hash, TransactionReceipt } from 'viem';
-import type { TokenConfig } from 'constants/config/types';
 import type { ProviderApi } from 'services/ProviderApi';
 import type { SignerApi } from 'services/SignerApi';
 import type { Amount } from 'utils/amount';
+import type { Token } from 'utils/token';
 
 export interface Spend {
-  token: TokenConfig;
+  token: Token;
   spender: string;
   amount: Amount;
   /** What to approve when the allowance is short, if not just the amount. */
@@ -46,13 +46,12 @@ export async function runTransaction(
     const allowance = await fetchAllowance(account, spender, token);
     signal.throwIfAborted();
     if (allowance.lt(amount)) {
-      const { address, decimals, symbol } = token;
       const sapi = await connect(signal);
       const { transactionHash } = await sapi.tokens.approve(
-        { token: address, spender, amount: approve, decimals },
+        { token, spender, amount: approve },
         onSafeWait
       );
-      onApproved(symbol, transactionHash);
+      onApproved(token.symbol, transactionHash);
     }
   }
   signal.throwIfAborted();

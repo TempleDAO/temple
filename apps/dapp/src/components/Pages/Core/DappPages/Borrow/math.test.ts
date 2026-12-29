@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import app from 'constants/config/preview';
 import { fromDecimal, ZERO } from 'utils/amount';
+import { newToken } from 'utils/token';
 import {
   borrowAt,
   isOverMaxLtv,
@@ -38,7 +40,13 @@ describe('typed', () => {
     ['1.123456789012345678', '1.12'],
     ['1.1234567890123456789', '0.00'],
   ])('reads %j as %s', (text, shown) => {
-    expect(typed(text).toDecimalString(2)).toBe(shown);
+    expect(typed(text, app.tokens.daiToken).toDecimalString(2)).toBe(shown);
+  });
+
+  it("allows only the token's own decimals", () => {
+    const token = newToken({ ...app.tokens.daiToken, decimals: 6 });
+    expect(typed('1.123456', token)).toEqual(d('1.123456'));
+    expect(typed('1.1234567', token)).toEqual(ZERO);
   });
 });
 

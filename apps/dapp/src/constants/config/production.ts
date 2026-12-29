@@ -1,5 +1,6 @@
 import { mainnet } from 'viem/chains';
-import { AppConfig, Chain, ContractConfig, TokenConfig } from './types';
+import { AppConfig, Chain, ContractConfig } from './types';
+import { newToken } from 'utils/token';
 
 const ETH_SPICE_BAZAAR_SUBGRAPH_URL =
   'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-mainnet/prod/gn';
@@ -20,101 +21,101 @@ const ETH_MAINNET: Chain = {
 // TOKENS
 ////////////////////////////////////////////////////////////
 
-const ENA_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const ENA_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'ENA',
   address: '0x57e114B691Db790C35207b2e685D4A43181e6061',
   decimals: 18,
   symbol: 'ENA',
-};
+});
 
-const S_ENA_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const S_ENA_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'sENA',
   address: '0x8bE3460A480c80728a8C4D7a5D5303c85ba7B3b9',
   decimals: 18,
   symbol: 'sENA',
-};
+});
 
-const TGLD_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const TGLD_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'Temple Gold',
   address: '0x0E7B53dDe30754A94D4B10C9CdCaCA1C749ECd1b',
   decimals: 18,
   symbol: 'TGLD',
-};
+});
 
-const OG_TEMPLE_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const OG_TEMPLE_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'OG Temple',
   address: '0x654590F810f01B51dc7B86915D4632977e49EA33',
   decimals: 18,
   symbol: 'OGTEMPLE',
-};
+});
 
-const FRAX_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const FRAX_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'FRAX',
   address: '0x853d955acef822db058eb8505911ed77f175b99e',
   decimals: 18,
   symbol: 'FRAX',
-};
+});
 
-const TEMPLE_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const TEMPLE_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'Temple',
   address: '0x470ebf5f030ed85fc1ed4c2d36b9dd02e77cf1b7',
   decimals: 18,
   symbol: 'TEMPLE',
-};
+});
 
-const USDC_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const USDC_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'USDC',
   address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
   decimals: 6,
   symbol: 'USDC',
-};
+});
 
-const USDT_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const USDT_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'USDT',
   address: '0xdac17f958d2ee523a2206206994597c13d831ec7',
   decimals: 6,
   symbol: 'USDT',
-};
+});
 
-const DAI_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const DAI_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'DAI',
   address: '0x6b175474e89094c44da98b954eedeac495271d0f',
   decimals: 18,
   symbol: 'DAI',
-};
+});
 
-const USDS_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const USDS_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'USDS',
   address: '0xdC035D45d973E3EC169d2276DDab16f1e407384F',
   decimals: 18,
   symbol: 'USDS',
-};
+});
 
-const WETH_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const WETH_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'WETH',
   address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
   decimals: 18,
   symbol: 'WETH',
-};
+});
 
-const OHM_TOKEN_ON_ETH_MAINNET: TokenConfig = {
+const OHM_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'OHM',
   address: '0x64aa3364f17a4d01c6f1751fd97c2bd3d7e7f1d5',
-  decimals: 18,
+  decimals: 9,
   symbol: 'OHM',
-};
+});
 
 ////////////////////////////////////////////////////////////
 // CONTRACTS
@@ -497,19 +498,19 @@ const config: AppConfig = {
     spiceAuctions: [
       {
         chainId: ETH_MAINNET.id,
-        auctionTokenSymbol: ENA_TOKEN_ON_ETH_MAINNET.symbol,
+        auctionToken: ENA_TOKEN_ON_ETH_MAINNET,
         contractConfig: TGLD_ENA_AUCTION_ON_ETH_MAINNET,
         subgraphUrl: ETH_SPICE_BAZAAR_SUBGRAPH_URL,
       },
       {
         chainId: ETH_MAINNET.id,
-        auctionTokenSymbol: S_ENA_TOKEN_ON_ETH_MAINNET.symbol,
+        auctionToken: S_ENA_TOKEN_ON_ETH_MAINNET,
         contractConfig: TGLD_S_ENA_AUCTION_ON_ETH_MAINNET,
         subgraphUrl: ETH_SPICE_BAZAAR_SUBGRAPH_URL,
       },
       {
         chainId: ETH_MAINNET.id,
-        auctionTokenSymbol: ENA_TOKEN_ON_ETH_MAINNET.symbol,
+        auctionToken: ENA_TOKEN_ON_ETH_MAINNET,
         contractConfig: TGLD_ENA_FIRST_AUCTION_ON_ETH_MAINNET,
         subgraphUrl: ETH_SPICE_BAZAAR_SUBGRAPH_URL,
       },

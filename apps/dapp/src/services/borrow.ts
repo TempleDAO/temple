@@ -4,7 +4,8 @@ import { templeCircuitBreakerAllUsersPerPeriodAbi } from 'constants/abis/TempleC
 import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
 import { treasuryReservesVaultAbi } from 'constants/abis/TreasuryReservesVault';
 import type { AppConfig, ChainId } from 'constants/config/types';
-import { type Amount, fromUnits, toBaseUnits } from 'utils/amount';
+import { type Amount, brFromWei } from 'utils/amount';
+import type { Token } from 'utils/token';
 import {
   type OnSafeWait,
   type Send,
@@ -39,6 +40,7 @@ export const createBorrowProviderApi = (
   getClient: (chainId: ChainId) => PublicClient
 ): BorrowProviderApi => {
   const { chainId } = contracts.tlc;
+  const { daiToken, templeToken } = tokens;
   const tlc = {
     address: contracts.tlc.address as Address,
     abi: templeLineOfCreditAbi,
@@ -47,11 +49,11 @@ export const createBorrowProviderApi = (
     address: contracts.trv.address as Address,
     abi: treasuryReservesVaultAbi,
   } as const;
-  const dai = tokens.daiToken.address as Address;
+  const dai = daiToken.address as Address;
   const strategy = strategies.tlcStrategy as Address;
 
   // What a circuit breaker still lets through in its current period.
-  const fetchRemaining = async (address: string) => {
+  const fetchRemaining = async (address: string, token: Token) => {
     const client = getClient(chainId);
     const breaker = {
       address: address as Address,
@@ -61,7 +63,7 @@ export const createBorrowProviderApi = (
       client.readContract({ ...breaker, functionName: 'cap' }),
       client.readContract({ ...breaker, functionName: 'currentUtilisation' }),
     ]);
-    return fromUnits(cap - used);
+    return token.brFromBi(cap - used);
   };
 
   return {
@@ -72,10 +74,10 @@ export const createBorrowProviderApi = (
         args: [account as Address],
       });
       return {
-        collateral: fromUnits(position.collateral),
-        currentDebt: fromUnits(position.currentDebt),
-        maxBorrow: fromUnits(position.maxBorrow),
-        loanToValueRatio: fromUnits(position.loanToValueRatio),
+        collateral: templeToken.brFromBi(position.collateral),
+        currentDebt: daiToken.brFromBi(position.currentDebt),
+        maxBorrow: daiToken.brFromBi(position.maxBorrow),
+        loanToValueRatio: brFromWei(position.loanToValueRatio),
       };
     },
 
@@ -100,19 +102,22 @@ export const createBorrowProviderApi = (
             args: [strategy, dai],
           }),
           client.readContract({ ...tlc, functionName: 'debtTokenDetails' }),
-          fetchRemaining(contracts.daiCircuitBreaker.address),
-          fetchRemaining(contracts.templeCircuitBreaker.address),
+          fetchRemaining(contracts.daiCircuitBreaker.address, daiToken),
+          fetchRemaining(contracts.templeCircuitBreaker.address, templeToken),
         ]);
       const [terms, state] = details;
       return {
-        interestRate: fromUnits(state.interestRate),
-        liquidationLtv: fromUnits(terms.maxLtvRatio),
-        debtCeiling: fromUnits(ceiling),
-        totalDebt: fromUnits(debt.totalDebt),
+        interestRate: brFromWei(state.interestRate),
+        liquidationLtv: brFromWei(terms.maxLtvRatio),
+        debtCeiling: daiToken.brFromBi(ceiling),
+        totalDebt: daiToken.brFromBi(debt.totalDebt),
         // the least of the treasury's cash, the line of credit's own ceiling
         // and the daily limit
         availableToBorrow: BigRational.min(
-          BigRational.min(fromUnits(cash), fromUnits(underCeiling)),
+          BigRational.min(
+            daiToken.brFromBi(cash),
+            daiToken.brFromBi(underCeiling)
+          ),
           daiLeft
         ),
         availableToWithdraw: templeLeft,
@@ -156,7 +161,7 @@ export const createBorrowSignerApi = (
         {
           ...tlc,
           functionName: 'addCollateral',
-          args: [toBaseUnits(amount, templeToken.decimals), account.address],
+          args: [templeToken.biFromBr(amount), account.address],
         },
         onSafeWait
       ),
@@ -166,7 +171,7 @@ export const createBorrowSignerApi = (
         {
           ...tlc,
           functionName: 'removeCollateral',
-          args: [toBaseUnits(amount, templeToken.decimals), account.address],
+          args: [templeToken.biFromBr(amount), account.address],
         },
         onSafeWait
       ),
@@ -176,7 +181,7 @@ export const createBorrowSignerApi = (
         {
           ...tlc,
           functionName: 'borrow',
-          args: [toBaseUnits(amount, daiToken.decimals), account.address],
+          args: [daiToken.biFromBr(amount), account.address],
         },
         onSafeWait
       ),
@@ -186,7 +191,7 @@ export const createBorrowSignerApi = (
         {
           ...tlc,
           functionName: 'repay',
-          args: [toBaseUnits(amount, daiToken.decimals), account.address],
+          args: [daiToken.biFromBr(amount), account.address],
         },
         onSafeWait
       ),
