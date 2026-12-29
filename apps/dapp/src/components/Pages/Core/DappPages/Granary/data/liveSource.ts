@@ -16,18 +16,15 @@ import type {
 } from 'constants/config/types';
 import {
   ERC20__factory,
-  IComplianceCheck__factory,
   IFixedPriceAuction,
   IFixedPriceAuction__factory,
   IWishingWell,
   IWishingWell__factory,
-  TempleGold,
-  TempleGold__factory,
   TempleGoldStaking,
   TempleGoldStaking__factory,
 } from 'types/typechain';
 import { getSafeThreshold, sleep, waitForSafeExecution } from './safeTx';
-import { estimateAndMine, isRevert } from 'utils/ethers';
+import { estimateAndMine } from 'utils/ethers';
 import {
   brFromWei,
   fromDecimal,
@@ -90,7 +87,6 @@ export type LiveSourceDeps = {
   // every token configured for the app; the source keeps the ones on its chain
   tokens: AppConfig['tokens'];
   staking?: ContractConfig<Contract>;
-  templeGold?: ContractConfig<Contract>;
   getWallet: () => GranaryWallet;
 };
 
@@ -263,10 +259,9 @@ export const createLiveSource = ({
   config,
   tokens,
   staking,
-  templeGold,
   getWallet,
 }: LiveSourceDeps): GranaryDataSource => {
-  const { templeToken, templeGoldToken } = tokens;
+  const { templeToken } = tokens;
   const provider = papi.getProvider(config.chainId);
   const indexer = config.subgraphUrl ? createIndexer(config.subgraphUrl) : null;
   const wellDeployed = isDeployed(config.wishingWell);
@@ -383,7 +378,7 @@ export const createLiveSource = ({
   };
 
   // The auction's tokens, for amounts sent to the contract.
-  const termsOf = async (a: Auction) => {
+  const termsOf = (a: Auction) => {
     const bid = tokenBySymbol(a.bidToken);
     const fill = tokenBySymbol(a.fillToken);
     if (!bid || !fill) throw new Error(`Unknown tokens for ${a.id}`);
@@ -548,7 +543,7 @@ export const createLiveSource = ({
 
   /* ----- staking ----- */
 
-  // TempleGoldStaking and TempleGold, when configured on the Granary's chain
+  // TempleGoldStaking, when configured on the Granary's chain
   const stakingOn = isDeployed(staking) && staking?.chainId === config.chainId;
   const stakingC = stakingOn
     ? (TempleGoldStaking__factory.connect(
@@ -556,25 +551,9 @@ export const createLiveSource = ({
         provider
       ) as TempleGoldStaking)
     : undefined;
-  const tgldC =
-    isDeployed(templeGold) && templeGold?.chainId === config.chainId
-      ? (TempleGold__factory.connect(
-          (templeGold as ContractConfig<Contract>).address,
-          provider
-        ) as TempleGold)
-      : undefined;
   const stakingContract = () => {
     if (!stakingC) throw new GranaryError('NotDeployed');
     return stakingC;
-  };
-  // the staking token (TEMPLE), read once
-  let stakingToken: Promise<string> | undefined;
-  const stakingTokenAddress = () => {
-    if (!stakingToken) {
-      stakingToken = stakingContract().stakingToken();
-      stakingToken.catch(() => (stakingToken = undefined));
-    }
-    return stakingToken;
   };
 
   // a Safe's stake that hasn't asked the wallet to stake yet
@@ -715,21 +694,7 @@ export const createLiveSource = ({
     /* ----- contract reads ----- */
 
     async getClaimable(account, a) {
-      const fpa = auctionAt(a.id);
-      const [t, c, deposit] = await Promise.all([
-        termsOf(a),
-        fpa.claimable(account),
-        fpa.deposits(account),
-      ]);
-      // by position: ethers results are arrays, so the `fill` name is taken
-      // by Array.prototype.fill and c.fill isn't the amount
-      const [fill, refund] = c;
-      if (fill.isZero() && refund.isZero()) return null;
-      return {
-        filledBid: t.bid.brFromBi(deposit.sub(refund).toBigInt()),
-        fill: t.fill.brFromBi(fill.toBigInt()),
-        refund: t.bid.brFromBi(refund.toBigInt()),
-      };
+      return papi.granary.fetchClaimable(a.id, account, termsOf(a));
     },
 
     async getBalances(account, symbols = []) {
@@ -744,11 +709,7 @@ export const createLiveSource = ({
       await Promise.all(
         Array.from(tokens.values()).map(async (t) => {
           try {
-            const v = await ERC20__factory.connect(
-              t.address,
-              provider
-            ).balanceOf(account);
-            out[t.symbol] = t.brFromBi(v.toBigInt());
+            out[t.symbol] = await papi.tokens.fetchBalance(account, t);
           } catch (err) {
             console.warn(`Granary: balanceOf failed for ${t.symbol}`, err);
           }
@@ -770,72 +731,38 @@ export const createLiveSource = ({
         dailyReward: ZERO,
       };
       if (!stakingC) return empty;
-      const s = stakingC;
-      const [total, rewardData, cooldown, paused, circulating] =
-        await Promise.all([
-          s.totalSupply(),
-          s.getRewardData(),
-          s.unstakeCooldown(),
-          s.paused(),
-          tgldC?.circulatingSupply() ?? constants.Zero,
-        ]);
-      // rewards accrue at rewardRate (TGLD/s) until periodFinish
-      const live = rewardData.periodFinish > Date.now() / 1000;
-      const perSecond = live
-        ? templeGoldToken.brFromBi(rewardData.rewardRate.toBigInt())
-        : ZERO;
-      const totalStaked = templeToken.brFromBi(total.toBigInt());
+      const p = await papi.staking.fetchPool();
+      const live = p.periodFinish > Date.now() / 1000;
+      const perSecond = live ? p.rewardPerSecond : ZERO;
       const pool = {
         ...empty,
-        totalStaked,
-        circulatingTgld: templeGoldToken.brFromBi(circulating.toBigInt()),
+        totalStaked: p.totalStaked,
+        circulatingTgld: p.circulatingTgld,
         weeklyRewards: perSecond.mul(whole(7 * 86_400)),
-        cooldownDays: Number(cooldown) / 86_400,
-        paused,
+        cooldownDays: p.cooldown / 86_400,
+        paused: p.paused,
       };
       if (!account) return pool;
-      const token = ERC20__factory.connect(
-        await stakingTokenAddress(),
-        provider
-      );
-      const [staked, earned, available, unstakeAt, delegatee] =
-        await Promise.all([
-          s.balanceOf(account),
-          s.earned(account),
-          token.balanceOf(account),
-          s.getAccountUnstakeTime(account),
-          s.delegates(account),
-        ]);
-      const mine = templeToken.brFromBi(staked.toBigInt());
+      const mine = await papi.staking.fetchAccount(account);
       return {
         ...pool,
-        staked: mine,
-        available: templeToken.brFromBi(available.toBigInt()),
-        rewards: templeGoldToken.brFromBi(earned.toBigInt()),
-        dailyReward: isPositive(totalStaked)
-          ? perSecond.mul(whole(86_400)).mul(mine).div(totalStaked)
+        staked: mine.staked,
+        available: mine.available,
+        rewards: mine.rewards,
+        dailyReward: isPositive(p.totalStaked)
+          ? perSecond.mul(whole(86_400)).mul(mine.staked).div(p.totalStaked)
           : ZERO,
-        unstakeAt: unstakeAt.isZero() ? undefined : toDate(unstakeAt),
-        delegate: delegatee === constants.AddressZero ? undefined : delegatee,
+        unstakeAt:
+          mine.unstakeAt === undefined ? undefined : toDate(mine.unstakeAt),
+        delegate: mine.delegate,
       };
     },
 
     async getFlaggedLists(account, lists) {
       const flagged = await Promise.all(
-        lists.map(async (list) => {
-          try {
-            return (await IComplianceCheck__factory.connect(
-              list,
-              provider
-            ).isFlagged(account))
-              ? list
-              : null;
-          } catch (err) {
-            // A reverted read counts as flagged; a network error is retried.
-            if (isRevert(err)) return list;
-            throw err;
-          }
-        })
+        lists.map(async (list) =>
+          (await papi.granary.fetchIsFlagged(list, account)) ? list : null
+        )
       );
       return flagged.filter((l): l is string => !!l);
     },
@@ -843,7 +770,7 @@ export const createLiveSource = ({
     /* ----- writes ----- */
 
     async deposit(account, a, amount, flow) {
-      const { bid } = await termsOf(a);
+      const { bid } = termsOf(a);
       const v = unitsToSend(amount, bid);
       const receipt = await sendSpending(
         account,
@@ -860,7 +787,7 @@ export const createLiveSource = ({
     },
 
     async withdrawDeposit(account, a, amount) {
-      const { bid } = await termsOf(a);
+      const { bid } = termsOf(a);
       const v =
         amount === 'all'
           ? (await auctionAt(a.id).deposits(account)).toBigInt()
@@ -918,7 +845,7 @@ export const createLiveSource = ({
       const order = ++stakesStarted;
       const s = stakingContract();
       const v = unitsToSend(amount, templeToken);
-      const temple = await stakingTokenAddress();
+      const temple = await papi.staking.fetchToken();
       // A Safe's approval can wait for days, past leaving the page: a new stake
       // takes over from one still waiting, so the wallet is asked to stake once.
       let abort: AbortController | undefined;

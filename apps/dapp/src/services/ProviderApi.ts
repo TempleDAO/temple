@@ -6,23 +6,20 @@ import {
 } from 'constants/config/types';
 import { createMemoizedAsyncMap, MemoizedAsyncMap } from 'utils/memoized';
 import { VMap } from 'utils/vmap';
-import type { Amount } from 'utils/amount';
-import type { Token } from 'utils/token';
 import { getPublicClient } from 'utils/viem/clients';
 import type { PublicClient } from 'utils/viem/types';
 import { Contract, providers, Signer } from 'ethers';
-import { type Address, erc20Abi } from 'viem';
-
+import { createGranaryProviderApi, type GranaryProviderApi } from './granary';
+import { createStakingProviderApi, type StakingProviderApi } from './staking';
+import { createTokensProviderApi, type TokensProviderApi } from './tokens';
 import { logged } from './utils';
-
-interface TokensApi {
-  fetchBalance: (account: string, token: Token) => Promise<Amount>;
-}
 
 export type ProviderApi = {
   chains: VMap<ChainId, Chain>;
   providers: VMap<ChainId, providers.JsonRpcProvider>;
-  tokens: TokensApi;
+  tokens: TokensProviderApi;
+  granary: GranaryProviderApi;
+  staking: StakingProviderApi;
   contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
   getProvider: (chainId: ChainId) => providers.JsonRpcProvider;
   getContract: <T extends Contract>(config: ContractConfig<T>) => Promise<T>;
@@ -32,10 +29,12 @@ export type ProviderApi = {
   ) => Promise<T>;
 };
 
-export class ProviderApiImpl implements ProviderApi {
+class ProviderApiImpl implements ProviderApi {
   chains: VMap<ChainId, Chain>;
   providers: VMap<ChainId, providers.JsonRpcProvider>;
-  tokens: TokensApi;
+  tokens: TokensProviderApi;
+  granary: GranaryProviderApi;
+  staking: StakingProviderApi;
   contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
 
   constructor(
@@ -52,17 +51,10 @@ export class ProviderApiImpl implements ProviderApi {
       cid.toString()
     );
 
-    this.tokens = {
-      fetchBalance: async (account, token) =>
-        token.brFromBi(
-          await getClient(token.chainId).readContract({
-            address: token.address as Address,
-            abi: erc20Abi,
-            functionName: 'balanceOf',
-            args: [account as Address],
-          })
-        ),
-    };
+    this.tokens = createTokensProviderApi(getClient);
+
+    this.granary = createGranaryProviderApi(config, getClient);
+    this.staking = createStakingProviderApi(config, getClient);
 
     this.contracts = createMemoizedAsyncMap(
       (c) => c.address + '/' + c.chainId,
@@ -127,6 +119,9 @@ export class ProviderApiImpl implements ProviderApi {
   }
 }
 
-export function createProviderApi(config: AppConfig): ProviderApiImpl {
-  return new ProviderApiImpl(config, getPublicClient);
+export function createProviderApi(
+  config: AppConfig,
+  getClient = getPublicClient
+): ProviderApi {
+  return new ProviderApiImpl(config, getClient);
 }
