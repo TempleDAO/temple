@@ -2,10 +2,10 @@
 
 set -e
 
-REPO_ROOT=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )/../../../../.." &> /dev/null && pwd )
+REPO_ROOT=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )/../../../.." &> /dev/null && pwd )
 
 PROTOCOL_DIR=$REPO_ROOT/protocol
-VIEM_ABI_DIR=$REPO_ROOT/apps/automation/automation-v2/src/abi
+VIEM_ABI_DIR=$REPO_ROOT/packages/automation/src/abi
 
 mk_viem_abi() {
    name=$1

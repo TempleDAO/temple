@@ -3,7 +3,7 @@ on:
   pull_request:
     types: [opened, synchronize]
     paths:
-      - 'apps/automation/automation-v2/**'
+      - 'packages/automation/**'
       - '.github/workflows/automation-tests.yaml'
 
 jobs:
@@ -14,7 +14,7 @@ jobs:
       contents: read
     defaults:
       run:
-        working-directory: apps/automation/automation-v2
+        working-directory: packages/automation
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
