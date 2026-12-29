@@ -459,6 +459,34 @@ describe('an ordinary wallet', () => {
       await expect(
         live().withdrawDeposit(OWNER, auction, tooFine)
       ).rejects.toThrow('InvalidAmount');
+      // with nothing to approve, the sends check it themselves
+      chain.allowance = 10n * ONE;
+      await expect(
+        live().deposit(OWNER, auction, tooFine, flow)
+      ).rejects.toThrow('InvalidAmount');
+      const tooFineTemple = fromDecimal('1.0000000000000000001');
+      await expect(live().stake(OWNER, tooFineTemple)).rejects.toThrow(
+        'InvalidAmount'
+      );
+      await expect(live().unstake(OWNER, tooFineTemple, false)).rejects.toThrow(
+        'InvalidAmount'
+      );
+      expect(chain.sent).toEqual([]);
+    });
+
+    it.each([
+      // the contract takes a wish for nothing as removing it
+      ['0', 'ExpectedNonZero'],
+      ['1.1234567', 'InvalidAmount'],
+    ])('makes no wish for %s', async (text, error) => {
+      await expect(
+        live().setWish(OWNER, {
+          give: bid.symbol,
+          get: fill.symbol,
+          amount: fromDecimal(text),
+          durationDays: 1,
+        })
+      ).rejects.toThrow(error);
       expect(chain.sent).toEqual([]);
     });
 
@@ -575,7 +603,6 @@ describe('amounts from the indexer', () => {
       totalDeposits: '3000000000000000000',
       funding: '1000000000000000000',
       filledBids: '0',
-      userRefund: '0',
       ...over,
     }) as RawAuction;
   const rawPosition = (
@@ -662,7 +689,7 @@ describe('amounts from the indexer', () => {
     expect(plain(shown.totalDeposits)).toBe('3');
     expect(plain(shown.funding)).toBe('1');
     const [wish] = await live.getWishes(OWNER);
-    expect(wish.counted && plain(wish.counted)).toBe('9.333333');
+    expect(wish.counted && plain(wish.counted)).toBe('9.333333333333333333');
   });
 
   it.each([
@@ -690,7 +717,7 @@ describe('amounts from the indexer', () => {
   });
 
   it("takes off a settled auction's filled share", async () => {
-    // 2 of 3 deposited; the refund rounds down, as the contract does
+    // 2 of the 3 deposited, of which the funding fills 2
     expect(
       await counted(
         rawPosition(
@@ -698,11 +725,11 @@ describe('amounts from the indexer', () => {
           {
             settlementEmitted: true,
             settledAt: '5',
-            userRefund: '1000000000000000000',
+            filledBids: '2000000000000000000',
           }
         )
       )
-    ).toBe('8.666666666666666666');
+    ).toBe('8.666666666666666667');
   });
 
   it("works out an unsettled auction's filled share from its funding", async () => {

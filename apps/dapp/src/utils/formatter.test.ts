@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { fromDecimal } from './amount';
-import { formatNumberAbbreviated, formatToken } from './formatter';
+import {
+  formatNumberAbbreviated,
+  formatToken,
+  formatTokenWithCommas,
+  formatUsd,
+} from './formatter';
 
 describe('formatNumberAbbreviated', () => {
   it.each([
@@ -25,5 +30,28 @@ describe('formatToken', () => {
     ['0.001', '0'],
   ])('formats %s as %s', (value, expected) => {
     expect(formatToken(fromDecimal(value))).toBe(expected);
+  });
+});
+
+describe('formatTokenWithCommas', () => {
+  it.each([
+    ['0', '0'],
+    ['999.99', '999.99'],
+    ['1234.5', '1,234.5'],
+    ['1234567.891', '1,234,567.89'],
+  ])('formats %s as %s', (value, expected) => {
+    expect(formatTokenWithCommas(fromDecimal(value))).toBe(expected);
+  });
+});
+
+describe('formatUsd', () => {
+  it.each([
+    ['0', '$0.00'],
+    ['1234.5', '$1,234.50'],
+    ['1234567.895', '$1,234,567.90'],
+    // more digits than a float holds
+    ['9007199254740993.01', '$9,007,199,254,740,993.01'],
+  ])('formats %s as %s', (value, expected) => {
+    expect(formatUsd(fromDecimal(value))).toBe(expected);
   });
 });

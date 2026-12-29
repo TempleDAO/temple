@@ -2,14 +2,15 @@ import { getAppConfig } from 'constants/config';
 import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
 import {
+  debtAt,
   ltvOf,
-  ltvSliderAt,
   MAX_LTV,
-  maxDebt,
   maxText,
   maxWithdraw,
   type Position,
+  showLimit,
   showLtv,
+  sliderAt,
   typed,
   withdrawAt,
 } from '../math';
@@ -113,20 +114,21 @@ export const Withdraw: React.FC<IProps> = ({
             }}
             min={0}
             max={100}
-            value={ltvSliderAt(ltv)}
-            progress={ltvSliderAt(ltv)}
+            value={sliderAt(ltv ?? ZERO, MAX_LTV)}
+            progress={sliderAt(ltv ?? ZERO, MAX_LTV)}
           />
           <FlexBetween>
             <RangeLabel>0%</RangeLabel>
-            <RangeLabel>{MAX_LTV}%</RangeLabel>
+            <RangeLabel>{showLimit(MAX_LTV)}</RangeLabel>
           </FlexBetween>
         </>
       )}
       <GradientContainer>
         <Copy style={{ textAlign: 'left' }}>
           You could borrow up to{' '}
-          {maxDebt(estimatedCollateral, prices.tpi).toDecimalString(2)} DAI with{' '}
-          {estimatedCollateral.toDecimalString(2)} total TEMPLE collateral.
+          {debtAt(MAX_LTV, estimatedCollateral, prices.tpi).toDecimalString(2)}{' '}
+          DAI with {estimatedCollateral.toDecimalString(2)} total TEMPLE
+          collateral.
         </Copy>
       </GradientContainer>
       <FlexColCenter>

@@ -6,7 +6,7 @@ import { Button } from 'components/Button/Button';
 import * as breakpoints from 'styles/breakpoints';
 import { useWallet } from 'providers/WalletProvider';
 import Loader from 'components/Loader/Loader';
-import { formatNumberWithCommas, formatToken } from 'utils/formatter';
+import { formatTokenWithCommas } from 'utils/formatter';
 import { getAppConfig } from 'constants/config';
 import { useClaimPastAuction } from '../hooks/use-claim-past-auction';
 import { useGoldAuctionUnclaimed } from '../hooks/use-gold-auction-unclaimed';
@@ -45,9 +45,7 @@ export const MyActivityTGLD = () => {
       <ContentContainer>
         <StatusContainer>
           <BalanceBox>
-            <StatusValue>
-              {formatNumberWithCommas(formatToken(balance.TGLD))}
-            </StatusValue>
+            <StatusValue>{formatTokenWithCommas(balance.TGLD)}</StatusValue>
             <StatusText>Wallet Balance (TGLD)</StatusText>
           </BalanceBox>
           <UnclaimedBox>
@@ -66,9 +64,7 @@ export const MyActivityTGLD = () => {
                   <Status>
                     <>
                       <StatusValue>
-                        {formatNumberWithCommas(
-                          formatToken(lastEpoch.unclaimedTgld)
-                        )}
+                        {formatTokenWithCommas(lastEpoch.unclaimedTgld)}
                         &nbsp;TGLD
                       </StatusValue>
                       <StatusText>
