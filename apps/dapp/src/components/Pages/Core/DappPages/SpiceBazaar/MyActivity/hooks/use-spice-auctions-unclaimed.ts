@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getAppConfig } from 'constants/config';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
-import { ZERO } from 'utils/amount';
+import { sumBr, ZERO } from 'utils/amount';
 import { lastEndedEpoch } from './last-ended-epoch';
 import { UNCLAIMED_KEY } from './use-claim-past-auction';
 
@@ -30,14 +30,14 @@ export const useSpiceAuctionsUnclaimed = () => {
             wallet,
             endedEpochs
           );
-          return claimable.reduce(
-            (sum, c) =>
-              sum.add(config.auctionToken.brFromBi(c.amount.toBigInt())),
-            ZERO
+          return sumBr(
+            claimable.map((c) =>
+              config.auctionToken.brFromBi(c.amount.toBigInt())
+            )
           );
         })
       );
-      return totals.reduce((sum, total) => sum.add(total), ZERO);
+      return sumBr(totals);
     },
     staleTime: 30 * 1000,
     refetchOnWindowFocus: false,

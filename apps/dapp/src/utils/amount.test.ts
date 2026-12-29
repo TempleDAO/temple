@@ -5,6 +5,7 @@ import {
   parsedAmount,
   plain,
   roundDown,
+  sumBr,
 } from './amount';
 
 it('rounds down to whole base units', () => {
@@ -48,4 +49,9 @@ describe('fromDecimal', () => {
   it.each(['', '.', 'abc', '0x10'])('refuses %j', (text) => {
     expect(() => fromDecimal(text)).toThrow();
   });
+});
+
+it('adds amounts up', () => {
+  expect(plain(sumBr([]))).toBe('0');
+  expect(plain(sumBr(['0.1', '0.2', '3'].map(fromDecimal)))).toBe('3.3');
 });

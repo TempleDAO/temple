@@ -33,6 +33,9 @@ export const parsedAmount = (
   return v?.eq(roundDown(v, decimals)) ? v : undefined;
 };
 
+export const sumBr = (values: Amount[]) =>
+  values.reduce((sum, v) => sum.add(v), ZERO);
+
 export const isPositive = (d?: Amount | null) => !!d && d.gt(ZERO);
 
 // For display and percentages only: a float, so the last digits can be off.

@@ -6,12 +6,13 @@ import {
   borrowAt,
   isOverMaxLtv,
   ltvOf,
-  ltvSliderAt,
   MAX_LTV,
   maxBorrow,
   maxText,
   type Position,
+  showLimit,
   showLtv,
+  sliderAt,
   typed,
 } from '../math';
 import {
@@ -31,7 +32,7 @@ import {
   TlcInfo,
   Warning,
 } from '../index';
-import { type Amount, isPositive, plain } from 'utils/amount';
+import { type Amount, isPositive, plain, ZERO } from 'utils/amount';
 import styled from 'styled-components';
 import { ReactNode, useState } from 'react';
 
@@ -144,12 +145,12 @@ export const Borrow: React.FC<IProps> = ({
         }}
         min={0}
         max={100}
-        value={ltvSliderAt(ltv)}
-        progress={ltvSliderAt(ltv)}
+        value={sliderAt(ltv ?? ZERO, MAX_LTV)}
+        progress={sliderAt(ltv ?? ZERO, MAX_LTV)}
       />
       <FlexBetween>
         <RangeLabel>0%</RangeLabel>
-        <RangeLabel>{MAX_LTV}%</RangeLabel>
+        <RangeLabel>{showLimit(MAX_LTV)}</RangeLabel>
       </FlexBetween>
       <GradientContainer>
         <Apy>

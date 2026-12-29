@@ -272,7 +272,6 @@ describe('amounts from the indexer', () => {
       totalDeposits: '3000000000000000000',
       funding: '1000000000000000000',
       filledBids: '0',
-      userRefund: '0',
       ...over,
     }) as RawAuction;
   const rawPosition = (
@@ -359,7 +358,7 @@ describe('amounts from the indexer', () => {
     expect(plain(shown.totalDeposits)).toBe('3');
     expect(plain(shown.funding)).toBe('1');
     const [wish] = await live.getWishes(OWNER);
-    expect(wish.counted && plain(wish.counted)).toBe('9.333333');
+    expect(wish.counted && plain(wish.counted)).toBe('9.333333333333333333');
   });
 
   it.each([
@@ -387,7 +386,7 @@ describe('amounts from the indexer', () => {
   });
 
   it("takes off a settled auction's filled share", async () => {
-    // 2 of 3 deposited; the refund rounds down, as the contract does
+    // 2 of the 3 deposited, of which the funding fills 2
     expect(
       await counted(
         rawPosition(
@@ -395,11 +394,11 @@ describe('amounts from the indexer', () => {
           {
             settlementEmitted: true,
             settledAt: '5',
-            userRefund: '1000000000000000000',
+            filledBids: '2000000000000000000',
           }
         )
       )
-    ).toBe('8.666666666666666666');
+    ).toBe('8.666666666666666667');
   });
 
   it("works out an unsettled auction's filled share from its funding", async () => {
