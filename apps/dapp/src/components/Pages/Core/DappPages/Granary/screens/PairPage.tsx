@@ -432,9 +432,9 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
       {step && step !== 'checking' && (
         <Note role="status">
           {step === 'approval'
-            ? `Waiting for your Safe to execute the ${a.bidToken} approval. Keep this page open, then confirm the deposit in your wallet.`
+            ? `Waiting for your Safe to execute the ${a.bidToken} approval. Keep this page open, then confirm the deposit in your Safe.`
             : step === 'confirm'
-              ? 'Confirm the deposit in your wallet.'
+              ? 'Confirm the deposit in your Safe.'
               : step === 'deposit'
                 ? 'Waiting for your Safe to execute the deposit.'
                 : 'Deposited. Updating your deposit…'}

@@ -31,6 +31,10 @@ Also reject one request in the wallet, and check that the dapp recovers.
 
 With the Safe, also:
 
+- for each Granary transaction (not the terms or past auction claims), check
+  that "Confirm in your Safe" shows until you sign or reject. Leave one prompt
+  open for 5 minutes, until the request expires: that message goes, and an
+  error saying the dapp lost contact stays until you close it;
 - revoke the auction's allowance first, so the deposit asks for an approval.
   Then press Stop waiting on the deposit's approval, then on the deposit
   itself. After the second, the amount clears and a note stays until you dismiss
