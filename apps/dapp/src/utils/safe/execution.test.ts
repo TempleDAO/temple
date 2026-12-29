@@ -383,6 +383,21 @@ describe('a Safe that executed at once', () => {
     expect(wait.result).toBe(SPED_UP);
   });
 
+  it('sees a speed-up when the RPC drops the original after one look', async () => {
+    const send = chain.send.bind(chain);
+    chain.send = async (method, params) => {
+      const answer = await send(method, params);
+      if (method === 'eth_getTransactionByHash') {
+        replaceWith('0x1234');
+        chain.mine(SPED_UP);
+      }
+      return answer;
+    };
+    const wait = start(TX_HASH);
+    await pass(10 * SECOND);
+    expect(wait.result).toBe(SPED_UP);
+  });
+
   it('stops at once on the signal', async () => {
     const wait = start(TX_HASH);
     await pass(5 * SECOND);
