@@ -55,7 +55,8 @@ yarn test
 
 In one terminal window:
 ```bash
-# Run a local node forked off mainnet
+# Run a local node forked off mainnet. The fork block is old, so this needs an archive node.
+export MAINNET_RPC_URL=...
 yarn local-fork:mainnet
 ```
 
