@@ -1,7 +1,8 @@
+packages:
+  - dapp
+
 minimumReleaseAge: 10080 # 7 days, in minutes
 blockExoticSubdeps: true
-# Run `pnpm run prepare` after the first install to set up the git hooks.
-ignoreScripts: true
 
 # Each of these packages has a parent that asks for a version with a known
 # vulnerability. Drop an entry once its parent asks for a fixed version.
@@ -16,3 +17,10 @@ overrides:
   # breaks: the connect view throws and the page goes blank. Drop this when
   # RainbowKit takes a cuer that has the fix (wevm/cuer#12).
   qr: 0.5.5
+
+allowBuilds:
+  esbuild: false
+  bufferutil: false
+  core-js: false
+  keccak: false
+  utf-8-validate: false

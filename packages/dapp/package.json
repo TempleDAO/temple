@@ -1,9 +1,6 @@
 {
   "name": "@temple/dapp",
   "version": "0.1.1",
-  "engines": {
-    "node": "26.x"
-  },
   "scripts": {
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives .",
     "lint:fix": "pnpm lint --fix",
@@ -14,7 +11,7 @@
     "dev": "vite",
     "compile": "tsc",
     "vite:build": "vite build",
-    "build": "pnpm run prepare && tsc && vite build",
+    "build": "tsc && vite build",
     "serve": "vite preview",
     "version:release": "standard-version",
     "version:prerelease": "standard-version --prerelease beta"
@@ -70,6 +67,5 @@
     "vite": "^7.3.6",
     "vite-plugin-svgr": "^4.2.0",
     "vitest": "4.1.10"
-  },
-  "packageManager": "pnpm@12.16.1"
+  }
 }

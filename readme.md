@@ -4,7 +4,7 @@
 ### Requirements
 * node 
 * yarn
-* pnpm (for packages/dapp; version pinned in its package.json)
+* pnpm (for `packages/`; Node and pnpm versions are pinned in `packages/package.json`)
 * Docker
 
 This repository uses `.nvmrc` to dictate the version of node required to compile and run the project. This will allow you to use `nvm` followed by either `nvm use` or `nvm install` to automatically set the right version of node in that terminal session.
@@ -84,9 +84,8 @@ The Dapp uses [Vite](https://vitejs.dev/) but we've created some convenience met
 # Enter the correct dir
 cd packages/dapp
 
-# Install the dependencies, then set up the git hooks
+# Install the dependencies and set up the git hooks
 pnpm install
-pnpm run prepare
 
 # Run the dapp in dev mode
 pnpm dev

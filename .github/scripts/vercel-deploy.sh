@@ -17,17 +17,19 @@ if [ -n "$PROD_FLAG" ]; then args+=("$PROD_FLAG"); fi
 
 vcl pull --yes --environment="$ENVIRONMENT"
 
-# Build packages/dapp whatever the project's Root Directory setting says.
-# `build` reads the setting from the pulled file. `deploy` asks Vercel for it,
-# and fails if that folder is missing, though it uploads only the finished
-# build.
+# The repo, not the Vercel dashboard, decides which folder to build and which
+# Node version runs the functions in api/. `build` reads both from the pulled
+# settings. Vercel takes a major version only.
 SETTINGS="$REPO_ROOT/.vercel/project.json"
-OLD_DIR="$(jq -r '.settings.rootDirectory // empty' "$SETTINGS")"
-if [ "$OLD_DIR" != "$APP_DIR" ]; then
-  jq --arg dir "$APP_DIR" '.settings.rootDirectory = $dir' "$SETTINGS" > "$SETTINGS.new"
-  mv "$SETTINGS.new" "$SETTINGS"
-  if [ -n "$OLD_DIR" ]; then mkdir -p "$REPO_ROOT/$OLD_DIR"; fi
-fi
+ROOT_DIR_SETTING="$(jq -r '.settings.rootDirectory // empty' "$SETTINGS")"
+NODE_MAJOR="$(jq -r '.engines.node | split(".")[0]' "$REPO_ROOT/packages/package.json")"
+jq --arg dir "$APP_DIR" --arg node "$NODE_MAJOR.x" \
+  '.settings += { rootDirectory: $dir, nodeVersion: $node }' "$SETTINGS" > "$SETTINGS.new"
+mv "$SETTINGS.new" "$SETTINGS"
+
+# `deploy` asks Vercel for the Root Directory setting and fails if that folder
+# is missing, though it uploads only the finished build.
+mkdir -p "$REPO_ROOT/$ROOT_DIR_SETTING"
 
 vcl build "${args[@]}"
 DEPLOYMENT_URL=$(vcl deploy --prebuilt "${args[@]}")

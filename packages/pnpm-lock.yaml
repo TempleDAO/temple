@@ -173,7 +173,9 @@ overrides:
 
 importers:
 
-  .:
+  .: {}
+
+  dapp:
     dependencies:
       '@cowprotocol/widget-react':
         specifier: ^0.12.0
