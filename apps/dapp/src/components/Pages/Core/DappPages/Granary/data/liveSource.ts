@@ -25,9 +25,8 @@ import {
   TempleGoldStaking,
   TempleGoldStaking__factory,
 } from 'types/typechain';
-import { sleep, waitForSafeExecution } from './safeTx';
+import { getSafeThreshold, sleep, waitForSafeExecution } from './safeTx';
 import { estimateAndMine, isRevert } from 'utils/ethers';
-import { getSafeThreshold } from 'utils/spiceBazaarTos';
 import { DecimalBigNumber, minDBN } from 'utils/DecimalBigNumber';
 import {
   fromUnits,
@@ -538,12 +537,13 @@ export const createLiveSource = ({
     { signal, onStep }: Partial<DepositFlow> = {}
   ) => {
     const checkSigner = async (signer: Signer) => {
-      const [address, chain] = await Promise.all([
-        signer.getAddress(),
+      // the signer keeps the address it was made for, so ask the wallet itself
+      const [[address], chain] = await Promise.all([
+        (signer.provider as providers.JsonRpcProvider).listAccounts(),
         signer.getChainId(),
       ]);
       signal?.throwIfAborted();
-      if (address.toLowerCase() !== account.toLowerCase())
+      if (address?.toLowerCase() !== account.toLowerCase())
         throw new Error('Wallet changed. Start again.');
       if (chain !== config.chainId) throw new GranaryError('WrongNetwork');
     };

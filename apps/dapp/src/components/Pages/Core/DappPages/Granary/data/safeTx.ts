@@ -1,5 +1,6 @@
-import { Contract, providers, utils } from 'ethers';
-import { SAFE_CHAINS } from 'utils/spiceBazaarTos';
+import { type BigNumber, Contract, providers, utils } from 'ethers';
+import { getAppConfig } from 'constants/config';
+import { isRevert } from 'utils/ethers';
 
 // how often to look on chain for the owners' execution: often at first
 const POLL_MS = 10_000;
@@ -62,6 +63,28 @@ export const sleep = (ms: number, signal?: AbortSignal) =>
     }, ms);
     signal?.addEventListener('abort', abort, { once: true });
   });
+
+/**
+ * A Safe's signing threshold; undefined for any other wallet. A failed read
+ * throws, so a Safe can't be taken for an ordinary wallet.
+ */
+export const getSafeThreshold = async (
+  walletAddress: string,
+  provider: providers.Provider
+): Promise<number | undefined> => {
+  if ((await provider.getCode(walletAddress)) === '0x') return undefined;
+  try {
+    const safe = new Contract(
+      walletAddress,
+      ['function getThreshold() view returns (uint256)'],
+      provider
+    );
+    return ((await safe.getThreshold()) as BigNumber).toNumber();
+  } catch (err) {
+    if (isRevert(err)) return undefined;
+    throw err;
+  }
+};
 
 // A Safe can catch a failed call to pay its executor, leaving the receipt a
 // success: its ExecutionFailure event says so. Given a safeTxHash, only that
@@ -146,7 +169,9 @@ export const waitForSafeExecution = async (
   provider: providers.BaseProvider,
   signal?: AbortSignal
 ): Promise<providers.TransactionReceipt> => {
-  const chain = SAFE_CHAINS[chainId];
+  const chain = getAppConfig().chains.find(
+    (c) => c.id === chainId
+  )?.safeShortName;
   const api = `https://api.safe.global/tx-service/${chain}/api/v2`;
   const hash = safeTxOrTxHash.toLowerCase();
   const safeContract = new Contract(

@@ -11,12 +11,10 @@ import {
 import { ZERO } from 'utils/bigNumber';
 import { useStaking } from 'providers/StakingProvider';
 import { BigNumber } from 'ethers';
-import { useConnectWallet } from '@web3-onboard/react';
 import { TradeButton } from '../../NewUI/Home';
 
 export const UnstakeOGT = () => {
-  const [, connect] = useConnectWallet();
-  const { wallet, signer, balance, updateBalance } = useWallet();
+  const { wallet, signer, balance, updateBalance, connect } = useWallet();
   const refreshWallet = useRefreshWalletState();
   const [unstakeAmount, setUnstakeAmount] = useState<string>('');
   const { lockedEntries, updateLockedEntries, claimOgTemple } = useStaking();
@@ -76,7 +74,7 @@ export const UnstakeOGT = () => {
             <TradeButton
               label={`Connect`}
               onClick={() => {
-                void connect();
+                connect();
               }}
             />
           ) : (
@@ -120,7 +118,7 @@ export const UnstakeOGT = () => {
               <TradeButton
                 label={`Connect`}
                 onClick={() => {
-                  void connect();
+                  connect();
                 }}
               />
             ) : (

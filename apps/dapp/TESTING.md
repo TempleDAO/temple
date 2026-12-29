@@ -1,11 +1,11 @@
 # Testing the dapp
 
 `pnpm test` runs the unit tests. They cover amounts, the Granary calculations
-and loading states, terms signatures, the subgraph cache, and the Granary's
-deposit, stake and Safe wait against a scripted chain. Nothing automated covers
-a real wallet or Safe, so run the checklist below on
-https://stage.templedao.link before a release that touches wallets, approvals
-or transactions.
+and loading states, terms signatures, Safe's service, the subgraph cache, the
+view-as wallet, which wallet a page load reconnects, and the Granary's deposit,
+stake and Safe wait against a scripted chain. Nothing automated covers a real
+wallet or Safe, so run the checklist below on https://stage.templedao.link before
+a release that touches wallets, approvals or transactions.
 
 Stage runs on Sepolia. Its addresses are in `src/constants/config/preview.ts`.
 
@@ -42,7 +42,7 @@ With the Safe, also:
 
 | Page                                  | Actions                                                                                 | Needs                                                 |
 | ------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `/dapp/granary`                       | Connect, disconnect, switch account, switch to the wrong network and back               |                                                       |
+| `/dapp/granary`                       | Connect, reload, disconnect, switch account, switch to the wrong network and back               |                                                       |
 | `/dapp/granary/auctions`, then a pair | Sign the terms. Deposit (approve, then deposit), withdraw a deposit                     | An auction open for deposits                          |
 | The same                              | Claim                                                                                   | A deposit in a settled or cancelled auction           |
 | The same                              | Withdraw an excluded deposit                                                            | A deposit the auction's operator excluded             |
@@ -53,6 +53,20 @@ With the Safe, also:
 | The same                              | Unstake with and without rewards                                                        | A stake past its lock. Staking more restarts the lock |
 | `/dapp/borrow`                        | Supply (approve, then supply), borrow, repay (approve, then repay), repay all, withdraw |                                                       |
 | `/dapp/trade`                         | Get a quote and place an order                                                          |                                                       |
+
+Connect once with each wallet in the picker as well: a browser wallet, Coinbase
+Wallet, WalletConnect by QR code, WalletConnect from a phone's browser, and the
+Safe app with the dapp opened inside it. Reload after each: the same wallet is
+back.
+
+With two browser wallets that both allow the dapp, connect one, lock it and
+reload: the dapp shows no wallet.
+
+## Checking an account without its keys
+
+Add `?view_as=0x…` to any page to see the dapp as that address. The wallet icon
+turns red, and every signature and transaction is refused. It stays on across
+pages and reloads until you disconnect or open `?view_as=0`.
 
 ## Not testable on stage
 

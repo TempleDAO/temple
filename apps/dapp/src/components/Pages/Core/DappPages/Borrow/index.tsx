@@ -22,7 +22,6 @@ import Supply from './TLC/Supply';
 import { getBigNumberFromString, getTokenInfo } from 'components/Vault/utils';
 import { useNotification } from 'providers/NotificationProvider';
 import { TlcChart } from './Chart';
-import { useConnectWallet } from '@web3-onboard/react';
 import Tooltip from 'components/Tooltip/Tooltip';
 import { estimateAndMine } from 'utils/ethers';
 import { aprToApy } from 'utils/helpers';
@@ -63,7 +62,6 @@ const minBN = (v1: BigNumber, v2: BigNumber): BigNumber => {
 };
 
 export const BorrowPage = () => {
-  const [, connect] = useConnectWallet();
   const {
     balance,
     wallet,
@@ -72,6 +70,7 @@ export const BorrowPage = () => {
     ensureAllowanceWithSigner,
     getConnectedSigner,
     switchNetwork,
+    connect,
   } = useWallet();
 
   const { papi } = useApiManager();
@@ -584,7 +583,7 @@ export const BorrowPage = () => {
                 ) : (
                   <TradeButton
                     onClick={() => {
-                      void connect();
+                      connect();
                     }}
                     style={{ whiteSpace: 'nowrap' }}
                   >
@@ -689,7 +688,7 @@ export const BorrowPage = () => {
                 ) : (
                   <TradeButton
                     onClick={() => {
-                      void connect();
+                      connect();
                     }}
                     style={{ whiteSpace: 'nowrap' }}
                   >

@@ -5,6 +5,7 @@ import {
   getSpiceBazaarTosStorageKey,
   isSpiceBazaarTosSignatureValid,
 } from 'utils/spiceBazaarTos';
+import { VIEW_AS } from 'utils/wallet/view-as';
 
 export const useTOSVerification = () => {
   /**
@@ -14,6 +15,8 @@ export const useTOSVerification = () => {
    */
   const isTOSSigned = (walletAddress: string | undefined): boolean => {
     if (!walletAddress) return false;
+    // It can't sign, and nothing it sends goes out: let it see what follows.
+    if (VIEW_AS) return true;
 
     const normalizedWallet = walletAddress.toLowerCase();
     const tosData =
