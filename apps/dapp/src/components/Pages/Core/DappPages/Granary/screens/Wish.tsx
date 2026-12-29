@@ -13,6 +13,7 @@ import { isPositive, plain, ZERO } from 'utils/amount';
 import {
   addDays,
   auctionName,
+  badAmountText,
   fmt,
   fmtAmount,
   fmtDayTime,
@@ -407,7 +408,7 @@ const WishPanel = ({
           </InputBox>
           <Note $bad={over || !typed}>
             {!typed
-              ? `Enter a number with at most ${decimals} decimal places`
+              ? badAmountText(decimals)
               : `${over ? 'More than the ' : ''}${fmt(
                   balance
                 )} ${give} you hold`}
