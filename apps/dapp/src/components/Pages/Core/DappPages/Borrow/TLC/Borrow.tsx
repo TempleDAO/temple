@@ -1,3 +1,4 @@
+import { getAppConfig } from 'constants/config';
 import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
 import checkmark from 'assets/images/newui-images/check.svg';
@@ -34,6 +35,8 @@ import { type Amount, isPositive, plain } from 'utils/amount';
 import styled from 'styled-components';
 import { ReactNode, useState } from 'react';
 
+const { daiToken } = getAppConfig().tokens;
+
 interface IProps {
   accountPosition: Position | undefined;
   state: State;
@@ -55,7 +58,7 @@ export const Borrow: React.FC<IProps> = ({
 }) => {
   const [checkbox, setCheckbox] = useState(false);
 
-  const borrowValue = typed(state.borrowValue);
+  const borrowValue = typed(state.borrowValue, daiToken);
   const max = maxText(
     maxBorrow(accountPosition, prices.tpi, tlcInfo?.availableToBorrow)
   );

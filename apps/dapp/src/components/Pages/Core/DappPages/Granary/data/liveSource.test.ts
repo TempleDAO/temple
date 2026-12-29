@@ -8,6 +8,7 @@ import {
   TempleGoldStaking__factory,
 } from 'types/typechain';
 import { fromDecimal, plain } from 'utils/amount';
+import { newToken } from 'utils/token';
 import { createLiveSource } from './liveSource';
 import type { RawAuction, RawPosition } from './indexer';
 import { OWNER, SAFE, ScriptedChain, TX_HASH } from './testChain';
@@ -41,7 +42,7 @@ const source = (subgraphUrl = '', wishTokens = app.granary.wishTokens) => {
   return createLiveSource({
     papi,
     config: { ...app.granary, subgraphUrl, wishTokens },
-    tokens: [],
+    tokens: app.tokens,
     staking: {
       ...app.contracts.templeGoldStaking,
       chainId: app.granary.chainId,
@@ -207,6 +208,22 @@ describe('an ordinary wallet', () => {
     expect(steps).toEqual(['updating']);
   });
 
+  it("sends an amount in the bid token's own decimals, and none finer", async () => {
+    const usdc = newToken({ ...token, decimals: 6 });
+    const live = source('', [usdc, app.granary.wishTokens[1]]);
+    const send = (amount: string) =>
+      live.deposit(OWNER, auction, fromDecimal(amount), {
+        signal: new AbortController().signal,
+        onStep: () => undefined,
+      });
+    await expect(send('1.1234567')).rejects.toThrow('InvalidAmount');
+    expect(chain.sent).toEqual([]);
+    await send('1.5');
+    expect(chain.sent.map((tx) => tx.data)).toEqual([
+      auctionAbi.encodeFunctionData('deposit', [1_500_000]),
+    ]);
+  });
+
   it('sends both of two quick stakes', async () => {
     const live = source();
     await Promise.all([
@@ -323,7 +340,7 @@ describe('amounts from the indexer', () => {
   });
 
   it('keeps a 6-decimal bid token apart from its 18-decimal fill', async () => {
-    const usdc = { ...bid, decimals: 6 };
+    const usdc = newToken({ ...bid, decimals: 6 });
     const a = rawAuction({
       bidToken: rawToken(usdc),
       fixedPrice: '1000000000000000000',

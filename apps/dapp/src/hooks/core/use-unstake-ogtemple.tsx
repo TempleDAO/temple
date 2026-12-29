@@ -4,10 +4,11 @@ import useRequestState from 'hooks/use-request-state';
 import { useWallet } from 'providers/WalletProvider';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { useStaking } from 'providers/StakingProvider';
-import { type Amount, toUnits } from 'utils/amount';
+import type { Amount } from 'utils/amount';
 import { getAppConfig } from 'constants/config';
 
-const { templeStaking } = getAppConfig().contracts;
+const { contracts, tokens } = getAppConfig();
+const { templeStaking } = contracts;
 
 export const useUnstakeOGTemple = (onSuccess: () => Promise<void>) => {
   const { wallet, signer, ensureAllowance } = useWallet();
@@ -32,7 +33,7 @@ export const useUnstakeOGTemple = (onSuccess: () => Promise<void>) => {
       TICKER_SYMBOL.OG_TEMPLE_TOKEN,
       ogTempleToken,
       templeStaking.address,
-      toUnits(amount)
+      tokens.ogTempleToken.biFromBr(amount)
     );
 
     await unstake(amount);

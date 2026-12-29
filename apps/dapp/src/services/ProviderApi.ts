@@ -3,11 +3,11 @@ import {
   Chain,
   ChainId,
   ContractConfig,
-  TokenConfig,
 } from 'constants/config/types';
 import { createMemoizedAsyncMap, MemoizedAsyncMap } from 'utils/memoized';
 import { VMap } from 'utils/vmap';
-import { type Amount, fromUnits } from 'utils/amount';
+import type { Amount } from 'utils/amount';
+import type { Token } from 'utils/token';
 import { Contract, providers, Signer } from 'ethers';
 
 import { ERC20, ERC20__factory } from 'types/typechain';
@@ -15,7 +15,7 @@ import { logged } from './utils';
 export type ProviderApi = {
   chains: VMap<ChainId, Chain>;
   providers: VMap<ChainId, providers.JsonRpcProvider>;
-  tokens: MemoizedAsyncMap<TokenConfig, Contract>;
+  tokens: MemoizedAsyncMap<Token, Contract>;
   contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
   getProvider: (chainId: ChainId) => providers.JsonRpcProvider;
   getContract: <T extends Contract>(config: ContractConfig<T>) => Promise<T>;
@@ -23,17 +23,14 @@ export type ProviderApi = {
     config: ContractConfig<T>,
     signer: Signer
   ) => Promise<T>;
-  getToken: (config: TokenConfig) => Promise<Contract>;
-  getTokenBalance: (
-    walletAddress: string,
-    token: TokenConfig
-  ) => Promise<Amount>;
+  getToken: (config: Token) => Promise<Contract>;
+  getTokenBalance: (walletAddress: string, token: Token) => Promise<Amount>;
 };
 
 export class ProviderApiImpl implements ProviderApi {
   chains: VMap<ChainId, Chain>;
   providers: VMap<ChainId, providers.JsonRpcProvider>;
-  tokens: MemoizedAsyncMap<TokenConfig, Contract>;
+  tokens: MemoizedAsyncMap<Token, Contract>;
   contracts: MemoizedAsyncMap<ContractConfig<Contract>, Contract>;
 
   constructor(readonly config: AppConfig) {
@@ -58,19 +55,15 @@ export class ProviderApiImpl implements ProviderApi {
     );
   }
 
-  async getTokenBalance(
-    walletAddress: string,
-    token: TokenConfig
-  ): Promise<Amount> {
+  async getTokenBalance(walletAddress: string, token: Token): Promise<Amount> {
     const tokenContract = (await this.getToken(token)) as ERC20;
-    return fromUnits(
-      await tokenContract.balanceOf(walletAddress),
-      token.decimals
+    return token.brFromBi(
+      (await tokenContract.balanceOf(walletAddress)).toBigInt()
     );
   }
 
   // TODO: Should we return a token? Or contract is Ok?
-  async getToken(config: TokenConfig): Promise<Contract> {
+  async getToken(config: Token): Promise<Contract> {
     return this.tokens.get(config);
   }
 
@@ -115,7 +108,7 @@ export class ProviderApiImpl implements ProviderApi {
     return config.contractFactory.connect(config.address, provider) as T;
   }
 
-  async loadTokenContract(tc: TokenConfig): Promise<Contract> {
+  async loadTokenContract(tc: Token): Promise<Contract> {
     const provider = this.getProvider(tc.chainId);
     if (provider === undefined) {
       throw new Error('No provider configured for chain id ' + tc.chainId);

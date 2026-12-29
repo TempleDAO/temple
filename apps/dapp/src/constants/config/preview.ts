@@ -27,7 +27,8 @@ import {
   VaultEarlyWithdraw,
   VaultEarlyWithdraw__factory,
 } from 'types/typechain';
-import { AppConfig, Chain, ContractConfig, TokenConfig } from './types';
+import { AppConfig, Chain, ContractConfig } from './types';
+import { newToken } from 'utils/token';
 
 const ETH_SEPOLIA_SPICE_BAZAAR_SUBGRAPH_URL =
   'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-sepolia/test/gn';
@@ -48,85 +49,93 @@ const ETH_SEPOLIA: Chain = {
 // TOKENS
 ////////////////////////////////////////////////////////////
 
-const TGLD_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const TGLD_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'Temple Gold',
   address: '0x2ae6318e34bb97ae3755AFcE75559452aA223A5D',
   decimals: 18,
   symbol: 'TGLD',
-};
+});
 
-const TEMPLE_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const TEMPLE_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'Temple',
   address: '0x64a925B0fA211c44337148C0807f959Bd44b0B67',
   decimals: 18,
   symbol: 'TEMPLE',
-};
+});
 
-const FRAX_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const FRAX_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'FRAX',
   address: '0x73651AD693531F9937528009cC204a4d9b696a68',
   decimals: 18,
   symbol: 'FRAX',
-};
+});
 
-const OG_TEMPLE_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const OG_TEMPLE_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'OG Temple',
   address: '', //"0x07d6c81fce4263ddeb0610c217c673b315e766f1",
   decimals: 18,
   symbol: 'OGTEMPLE',
-};
+});
 
-const USDC_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const USDC_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'USDC',
   address: '0x07865c6e87b9f70255377e024ace6630c1eaa37f',
   decimals: 18,
   symbol: 'USDC',
-};
+});
 
-const DAI_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const DAI_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'DAI',
   address: '0x33FA9618365F67c5345066d5Cfd7f3A2f183599A', //0x33FA9618365F67c5345066d5Cfd7f3A2f183599A addres
   decimals: 18,
   symbol: 'DAI',
-};
+});
 
-const USDS_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const USDS_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'USDS',
   address: '0xBe9162230D9e637218D74C7f41f62ef2385fEe64',
   decimals: 18,
   symbol: 'USDS',
-};
+});
 
-const WETH_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const WETH_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'WETH',
   address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
   decimals: 18,
   symbol: 'WETH',
-};
+});
 
-const USDT_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const USDT_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'USDT',
   address: '',
   decimals: 18,
   symbol: 'USDT',
-};
+});
 
-const OHM_TOKEN_ON_ETH_SEPOLIA: TokenConfig = {
+const OHM_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'OHM',
   address: '',
-  decimals: 18,
+  decimals: 9,
   symbol: 'OHM',
-};
+});
+
+const SPICE_TOKEN_ON_ETH_SEPOLIA = newToken({
+  chainId: ETH_SEPOLIA.id,
+  name: 'Spice Token A',
+  address: '0x34772e1683288fc2671bbfb4fd5b705ae04e5c29',
+  decimals: 18,
+  symbol: 'SPICE',
+});
 
 ////////////////////////////////////////////////////////////
 // CONTRACTS
@@ -279,7 +288,7 @@ const config: AppConfig = {
     spiceAuctions: [
       {
         chainId: ETH_SEPOLIA.id,
-        auctionTokenSymbol: 'SPICE',
+        auctionToken: SPICE_TOKEN_ON_ETH_SEPOLIA,
         contractConfig: SPICE_AUCTION_ON_ETH_SEPOLIA,
         subgraphUrl: ETH_SEPOLIA_SPICE_BAZAAR_SUBGRAPH_URL,
       },

@@ -1,3 +1,4 @@
+import { getAppConfig } from 'constants/config';
 import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
 import {
@@ -30,6 +31,8 @@ import {
 } from '../index';
 import { isPositive, ZERO } from 'utils/amount';
 
+const { templeToken } = getAppConfig().tokens;
+
 interface IProps {
   accountPosition: Position | undefined;
   state: State;
@@ -47,7 +50,7 @@ export const Withdraw: React.FC<IProps> = ({
   withdraw,
   prices,
 }) => {
-  const withdrawValue = typed(state.withdrawValue);
+  const withdrawValue = typed(state.withdrawValue, templeToken);
   const debt = accountPosition?.currentDebt ?? ZERO;
   const estimatedCollateral = (accountPosition?.collateral ?? ZERO).sub(
     withdrawValue

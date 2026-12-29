@@ -4,9 +4,9 @@ import type { Transaction } from '../DataTables/BidDataTable';
 import { useWallet } from 'providers/WalletProvider';
 import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
-import { type Amount, fromUnits, fromDecimal, isPositive } from 'utils/amount';
+import { type Amount, fromDecimal, isPositive } from 'utils/amount';
 
-const { contracts, subgraphs } = getAppConfig();
+const { contracts, subgraphs, tokens } = getAppConfig();
 const { daiGoldAuction } = contracts;
 
 export enum Auction {
@@ -55,11 +55,13 @@ export const useMyActivityBidsTGLDHistory =
             if (canClaim) {
               try {
                 const auction = await papi.getContract(daiGoldAuction);
-                claimableTokens = fromUnits(
-                  await auction.getClaimableAtEpoch(
-                    wallet,
-                    p.auctionInstance.epoch
-                  )
+                claimableTokens = tokens.templeGoldToken.brFromBi(
+                  (
+                    await auction.getClaimableAtEpoch(
+                      wallet,
+                      p.auctionInstance.epoch
+                    )
+                  ).toBigInt()
                 );
               } catch (err) {
                 console.error(
