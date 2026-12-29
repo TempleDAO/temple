@@ -27,7 +27,9 @@ import {
   debtAt,
   ltvOf,
   MAX_LTV,
+  minText,
   type Position,
+  repayAllNeeds,
   showLimit,
   showLtv,
   tpiAt,
@@ -267,21 +269,20 @@ export const BorrowPage = () => {
     );
   };
 
-  const repayAll = () =>
-    transact(
-      `Repaid ${
-        accountPosition
-          ? accountPosition.currentDebt.toDecimalString(2)
-          : state.repayValue
-      } DAI`,
+  const repayAll = () => {
+    if (!accountPosition) return;
+    const { currentDebt } = accountPosition;
+    return transact(
+      `Repaid ${minText(currentDebt)} DAI`,
       'Error repaying DAI',
       (sapi, onSafeWait) => sapi.borrow.repayAll(onSafeWait),
       {
         token: daiToken,
-        amount: typed(state.repayValue, daiToken),
+        amount: repayAllNeeds(currentDebt),
         approve: REPAY_ALL_ALLOWANCE,
       }
     );
+  };
 
   const getBorrowRate = () =>
     tlcInfo ? (tlcInfo.borrowRate * 100).toFixed(2) : 0;

@@ -3,10 +3,11 @@ import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
 import { formatToken } from 'utils/formatter';
 import {
+  isRepayAll,
   ltvOf,
-  maxText,
-  partAt,
+  maxRepay,
   type Position,
+  repayAt,
   showLtv,
   sliderAt,
   typed,
@@ -53,12 +54,11 @@ export const Repay: React.FC<IProps> = ({
       accountPosition && ltvOf(debt, accountPosition.collateral, prices.tpi)
     );
 
-  // Repaying it all is offered as the debt to the nearest cent
-  const debtText = formatToken(debt);
-  const shouldShowRepayAll =
-    isPositive(repayValue) && repayValue.eq(typed(debtText, daiToken));
-  const max = debt.gt(balance) ? maxText(balance) : debtText;
-  const isRepayValueGreaterThanBalance = repayValue.gt(balance);
+  const max = maxRepay(debt, balance);
+  const shouldShowRepayAll = isRepayAll(repayValue, debt, balance);
+  // Repay All takes the debt, not the amount typed
+  const isRepayValueGreaterThanBalance =
+    !shouldShowRepayAll && repayValue.gt(balance);
 
   return (
     <>
@@ -101,7 +101,7 @@ export const Repay: React.FC<IProps> = ({
 
           setState({
             ...state,
-            repayValue: partAt(e.target.value, debt).toDecimalString(2),
+            repayValue: repayAt(e.target.value, debt, balance),
           });
         }}
         min={0}
@@ -122,8 +122,12 @@ export const Repay: React.FC<IProps> = ({
               return repay();
             }
           }}
-          // Disable if repay amount is lte zero, or gt wallet balance
-          disabled={!isPositive(repayValue) || isRepayValueGreaterThanBalance}
+          // the contract refuses to take more than the debt
+          disabled={
+            !isPositive(repayValue) ||
+            isRepayValueGreaterThanBalance ||
+            (!shouldShowRepayAll && repayValue.gt(debt))
+          }
           style={{ width: 'auto' }}
         >
           {shouldShowRepayAll ? 'Repay All' : `Repay ${state.repayValue} DAI`}
