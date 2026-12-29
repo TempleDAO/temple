@@ -105,6 +105,7 @@ export type GranaryErrorCode =
   | 'UnstakeLocked'
   | 'NotDeployed'
   | 'WrongNetwork'
+  | 'SafeLostContact'
   | 'UserRejected';
 
 export class GranaryError extends Error {

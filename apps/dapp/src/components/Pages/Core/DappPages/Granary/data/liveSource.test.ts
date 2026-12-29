@@ -35,6 +35,10 @@ auction.fillToken = app.granary.wishTokens[1].symbol;
 let chain: ScriptedChain;
 let steps: string[];
 let notified: string[];
+// Safe prompts on show now, and at each request sent to the wallet
+let prompts: number;
+let promptsAtSend: number[];
+let promptsAtWait: number[];
 let ensureAllowance: (signer: Signer) => Promise<void>;
 
 const source = (subgraphUrl = '', wishTokens = app.granary.wishTokens) => {
@@ -53,7 +57,14 @@ const source = (subgraphUrl = '', wishTokens = app.granary.wishTokens) => {
       // tied to an address, as WalletProvider's are
       getSigner: async () => chain.getSigner(chain.accounts[0]),
       ensureAllowance: (_s, _t, _sp, _a, signer) => ensureAllowance(signer),
-      onSafeWait: (hash) => notified.push(hash),
+      showSafePrompt: () => {
+        prompts++;
+        return () => prompts--;
+      },
+      onSafeWait: (hash) => {
+        promptsAtWait.push(prompts);
+        notified.push(hash);
+      },
     }),
   });
 };
@@ -67,12 +78,16 @@ beforeEach(() => {
   chain = new ScriptedChain();
   // a Safe that needs one signature: each request executes at once
   chain.onSend = () => {
+    promptsAtSend.push(prompts);
     chain.transactions = [{ hash: TX_HASH, blockNumber: null }];
     chain.mine(TX_HASH);
     return TX_HASH;
   };
   steps = [];
   notified = [];
+  prompts = 0;
+  promptsAtSend = [];
+  promptsAtWait = [];
   ensureAllowance = async () => undefined;
   vi.stubGlobal('fetch', async () => Response.json({}, { status: 404 }));
 });
@@ -115,10 +130,38 @@ describe('a Safe', () => {
     expect(chain.sent).toEqual([]);
   });
 
+  it('shows each request until the Safe answers or refuses it', async () => {
+    await deposit(SAFE);
+    expect(promptsAtSend).toEqual([1, 1]);
+    expect(prompts).toBe(0);
+
+    chain.onSend = () => {
+      throw new Error('refused');
+    };
+    await expect(deposit(SAFE)).rejects.toThrow('refused');
+    expect(prompts).toBe(0);
+  });
+
+  it.each([
+    'Request expired. Please try again.',
+    'Failed to publish payload, please try again. id:1 tag:1108',
+    'User disconnected.',
+  ])('reports lost contact on "%s"', async (message) => {
+    chain.onSend = () => {
+      throw new Error(message);
+    };
+    await expect(deposit(SAFE)).rejects.toMatchObject({
+      code: 'SafeLostContact',
+    });
+    expect(prompts).toBe(0);
+  });
+
   it('approves, then stakes, with a notification for each', async () => {
     await source().stake(SAFE, fromDecimal('1'));
     expect(chain.sent.map((tx) => tx.data)).toEqual([APPROVE_STAKE, STAKE]);
     expect(notified).toEqual([TX_HASH, TX_HASH]);
+    // each prompt goes before the wait for the owners
+    expect(promptsAtWait).toEqual([0, 0]);
   });
 
   describe('staking again while an earlier stake waits', () => {
@@ -207,6 +250,7 @@ describe('an ordinary wallet', () => {
     expect(chain.sent.map((tx) => tx.data)).toEqual([DEPOSIT]);
     expect(chain.sent[0].gas).not.toBe('0x0');
     expect(steps).toEqual(['updating']);
+    expect(promptsAtSend).toEqual([0]);
   });
 
   it("sends an amount in the bid token's own decimals, and none finer", async () => {

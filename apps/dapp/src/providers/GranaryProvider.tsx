@@ -116,6 +116,8 @@ const ERROR_TEXT: Record<GranaryErrorCode, string> = {
   NotDeployed: 'Not deployed on this network yet',
   WrongNetwork: 'Switch your wallet to the Granary network',
   UserRejected: 'Transaction rejected',
+  SafeLostContact:
+    'Lost contact with your Safe. The transaction may still be there: check before you try again.',
 };
 
 const walletMessage = (err: unknown) => {
@@ -136,7 +138,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
     connect,
   } = useWallet();
   const { papi } = useApiManager();
-  const { openNotification } = useNotification();
+  const { openNotification, closeNotification } = useNotification();
 
   // The source asks for the wallet when it sends; keep the latest callbacks.
   const config = getAppConfig();
@@ -156,6 +158,15 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
       },
       ensureAllowance: (symbol, token, spender, amount, signer) =>
         ensureAllowanceWithSigner(symbol, token, spender, amount, true, signer),
+      showSafePrompt: () => {
+        const hash = `safe-prompt-${crypto.randomUUID()}`;
+        openNotification({
+          title: 'Confirm in your Safe and keep its tab open.',
+          hash,
+          persistent: true,
+        });
+        return () => closeNotification(hash);
+      },
       onSafeWait: (safeTxOrTxHash) =>
         openNotification({
           title: 'Sent to your Safe. Waiting for it to execute.',
@@ -306,6 +317,9 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
           title: reason ? `${label.fail}: ${reason}` : label.fail,
           hash: `error-${Date.now()}`,
           isError: true,
+          // the user may need to check their Safe before trying again
+          persistent:
+            err instanceof GranaryError && err.code === 'SafeLostContact',
         });
         return false;
       } finally {
