@@ -29,7 +29,9 @@ import {
   debtAt,
   ltvOf,
   MAX_LTV,
+  minText,
   type Position,
+  repayAllNeeds,
   showLimit,
   showLtv,
   tpiAt,
@@ -459,8 +461,10 @@ export const BorrowPage = () => {
   };
 
   const repayAll = async () => {
-    if (!signer || !wallet) return;
-    const amount = daiToken.biFromBr(typed(state.repayValue, daiToken));
+    if (!signer || !wallet || !accountPosition) return;
+    const amount = daiToken.biFromBr(
+      repayAllNeeds(accountPosition.currentDebt)
+    );
     try {
       const connectedSigner = await getTlcSigner();
 
@@ -485,11 +489,7 @@ export const BorrowPage = () => {
       );
 
       openNotification({
-        title: `Repaid ${
-          accountPosition
-            ? accountPosition.currentDebt.toDecimalString(2)
-            : state.repayValue
-        } DAI`,
+        title: `Repaid ${minText(accountPosition.currentDebt)} DAI`,
         hash: receipt.transactionHash,
       });
       void updateBalance();
