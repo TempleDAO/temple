@@ -25,8 +25,8 @@ import {
   roundDown,
   ZERO,
 } from 'utils/amount';
-import { newToken, type Token as TokenMeta } from 'utils/token';
-import { pairIdOf, whole } from './derive';
+import { AmountError, newToken, type Token as TokenMeta } from 'utils/token';
+import { fundedFraction, pairIdOf, whole } from './derive';
 import {
   createIndexer,
   RawAuction,
@@ -93,13 +93,6 @@ const fromIndexer = (text: string, decimals: number) =>
 const toDate = (secs: number | string) => new Date(Number(secs) * 1000);
 const optDate = (secs: string) => (secs === '0' ? undefined : toDate(secs));
 
-// Refuses an amount that the token can't hold.
-const checkAmount = (amount: Amount, decimals: number) => {
-  if (!isPositive(amount)) throw new GranaryError('ExpectedNonZero');
-  if (!roundDown(amount, decimals).eq(amount))
-    throw new GranaryError('InvalidAmount');
-};
-
 /* ---------- revert decoding ---------- */
 
 // Every custom error a Granary write can revert with: the auction's own, the
@@ -133,6 +126,7 @@ const toGranaryError = (err: unknown): unknown => {
   if (err instanceof SafeLostContactError)
     return new GranaryError('SafeLostContact');
   if (isUserRejection(err)) return new GranaryError('UserRejected');
+  if (err instanceof AmountError) return new GranaryError(err.code);
   if (!(err instanceof BaseError)) return err;
   const revert = err.walk((e) => e instanceof ContractFunctionRevertedError);
   if (!(revert instanceof ContractFunctionRevertedError)) return err;
@@ -148,6 +142,19 @@ const toGranaryError = (err: unknown): unknown => {
     return err;
   }
 };
+
+/* ---------- amounts ---------- */
+
+const amountsOf = (r: RawAuction, bid: TokenMeta, fill: TokenMeta) => ({
+  // fill tokens per whole bid token, scaled by 1e18
+  price: brFromWei(BigInt(r.fixedPrice)),
+  totalDeposits: bid.brFromBi(BigInt(r.totalDeposits)),
+  funding: fill.brFromBi(BigInt(r.funding)),
+  // the indexer sends 0 until the settlement is emitted
+  filledBids: r.settlementEmitted
+    ? bid.brFromBi(BigInt(r.filledBids))
+    : undefined,
+});
 
 /* ---------- wish demand (indexer docs, "Demand") ---------- */
 
@@ -166,7 +173,8 @@ const demandByPair = (
     `${from}${to.slice(2)}`.toLowerCase();
   for (const w of wishes) {
     const from = tokenOf(w.fromToken);
-    if (!from) continue;
+    const to = tokenOf(w.toToken);
+    if (!from || !to) continue;
     const active = w.fromAmount !== '0' && Number(w.expiresAt) > T;
     if (!active) continue;
     const wished = from.brFromBi(BigInt(w.fromAmount));
@@ -189,42 +197,11 @@ const demandByPair = (
       if (settleTime <= R) continue;
       const deposit = fromIndexer(p.totalBidAmount, from.decimals);
       if (!isPositive(deposit)) continue;
-      if (p.hasClaimed)
-        filled = filled.add(
-          deposit.sub(fromIndexer(p.claimedRefundAmount, from.decimals))
-        );
-      else if (a.totalDeposits !== '0') {
-        // The unfilled share of the deposit comes back as a refund. Once
-        // settled the indexer has the contract's refund; before anyone
-        // settles, its settlement fields are still zero, so work the filled
-        // share out from the funding, as the auction screens do.
-        let refund: Amount;
-        if (a.settlementEmitted)
-          refund = roundDown(
-            deposit
-              .mul(from.brFromBi(BigInt(a.userRefund)))
-              .div(from.brFromBi(BigInt(a.totalDeposits))),
-            from.decimals
-          );
-        else {
-          const fill = tokenOf(a.auctionToken.id);
-          if (!fill) continue;
-          const required = from
-            .brFromBi(BigInt(a.totalDeposits))
-            .mul(brFromWei(BigInt(a.fixedPrice)));
-          const share = isPositive(required)
-            ? BigRational.min(
-                BigRational.ONE,
-                fill.brFromBi(BigInt(a.funding)).div(required)
-              )
-            : ZERO;
-          refund = roundDown(
-            deposit.mul(BigRational.ONE.sub(share)),
-            from.decimals
-          );
-        }
-        filled = filled.add(deposit.sub(refund));
-      }
+      filled = filled.add(
+        p.hasClaimed
+          ? deposit.sub(fromIndexer(p.claimedRefundAmount, from.decimals))
+          : deposit.mul(fundedFraction(amountsOf(a, from, to)))
+      );
     }
     const left = wished.sub(filled);
     out.set(key, (out.get(key) ?? ZERO).add(BigRational.max(left, ZERO)));
@@ -260,6 +237,8 @@ export const createLiveSource = ({
     if (!known.has(key)) known.set(key, t);
   }
   const tokenOf = (address: string) => known.get(address.toLowerCase());
+  const tokenBySymbol = (symbol: Token) =>
+    Array.from(known.values()).find((t) => t.symbol === symbol);
 
   /* ----- the pinned block ----- */
 
@@ -326,8 +305,7 @@ export const createLiveSource = ({
       fillToken: fill.symbol,
       bidDecimals: bid.decimals,
       number: r.number,
-      // fill tokens per whole bid token, scaled by 1e18
-      price: brFromWei(BigInt(r.fixedPrice)),
+      ...amountsOf(r, bid, fill),
       createdAt: toDate(r.createdAt),
       depositStart: toDate(r.depositStart),
       depositEnd: toDate(r.depositEnd),
@@ -338,12 +316,6 @@ export const createLiveSource = ({
       cancelledAt:
         r.outcome === 'Cancelled' ? optDate(r.cancelledAt) : undefined,
       paused: r.paused,
-      totalDeposits: bid.brFromBi(BigInt(r.totalDeposits)),
-      funding: fill.brFromBi(BigInt(r.funding)),
-      // the indexer sends 0 until the settlement is emitted
-      filledBids: r.settlementEmitted
-        ? bid.brFromBi(BigInt(r.filledBids))
-        : undefined,
       minDeposit: bid.brFromBi(BigInt(r.minDeposit)),
       complianceCheck: r.complianceDisabled
         ? undefined
@@ -354,9 +326,8 @@ export const createLiveSource = ({
 
   // The auction's tokens, for amounts sent to the contract.
   const termsOf = (a: Auction) => {
-    const ts = Array.from(known.values());
-    const bid = ts.find((t) => t.symbol === a.bidToken);
-    const fill = ts.find((t) => t.symbol === a.fillToken);
+    const bid = tokenBySymbol(a.bidToken);
+    const fill = tokenBySymbol(a.fillToken);
     if (!bid || !fill) throw new Error(`Unknown tokens for ${a.id}`);
     return { bid, fill };
   };
@@ -679,7 +650,6 @@ export const createLiveSource = ({
 
     async deposit(account, a, amount, flow) {
       const { bid } = termsOf(a);
-      checkAmount(amount, bid.decimals);
       const receipt = await sendSpending(
         account,
         bid,
@@ -705,7 +675,6 @@ export const createLiveSource = ({
           : wanted;
       if (wanted === 'all' && !isPositive(amount))
         throw new GranaryError('NothingToClaim');
-      checkAmount(amount, bid.decimals);
       return send(account, (sapi, onSafeWait) =>
         sapi.granary.withdrawDeposit(
           { auction: a.id, token: bid, amount },
@@ -731,7 +700,6 @@ export const createLiveSource = ({
       const g = wishToken(give);
       const r = wishToken(get);
       if (!g || !r || g === r) throw new GranaryError('InvalidAmount');
-      checkAmount(amount, g.decimals);
       // the expiry is set from the wall clock (indexer docs, render rules)
       const expiresAt = Math.floor(Date.now() / 1000 + durationDays * 86_400);
       const receipt = await send(account, (sapi, onSafeWait) =>
@@ -751,25 +719,11 @@ export const createLiveSource = ({
 
     async revokeWish(account, w) {
       if (!wellDeployed) throw new GranaryError('NotDeployed');
-      const g = tokenOf(
-        Array.from(known.values()).find((t) => t.symbol === w.give)?.address ??
-          ''
-      );
-      const r = tokenOf(
-        Array.from(known.values()).find((t) => t.symbol === w.get)?.address ??
-          ''
-      );
+      const g = tokenBySymbol(w.give);
+      const r = tokenBySymbol(w.get);
       if (!g || !r) throw new GranaryError('InvalidAmount');
       const receipt = await send(account, (sapi, onSafeWait) =>
-        sapi.granary.wish(
-          {
-            give: g,
-            get: r,
-            amount: ZERO,
-            expiresAt: 0,
-          },
-          onSafeWait
-        )
+        sapi.granary.revokeWish({ give: g, get: r }, onSafeWait)
       );
       madeThisSession.delete(wishKey(account, w.give, w.get));
       return receipt;
@@ -778,7 +732,6 @@ export const createLiveSource = ({
     async stake(account, amount) {
       const order = ++stakesStarted;
       const spender = requireStaking();
-      checkAmount(amount, templeToken.decimals);
       const temple = await papi.staking.fetchToken();
       // A Safe's approval can wait for days, past leaving the page: a new stake
       // takes over from one still waiting, so the wallet is asked to stake once.
@@ -808,7 +761,6 @@ export const createLiveSource = ({
 
     async unstake(account, amount, claimRewards) {
       requireStaking();
-      checkAmount(amount, templeToken.decimals);
       return send(
         account,
         (sapi, onSafeWait) =>

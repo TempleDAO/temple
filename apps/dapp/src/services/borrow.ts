@@ -5,7 +5,7 @@ import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
 import { treasuryReservesVaultAbi } from 'constants/abis/TreasuryReservesVault';
 import type { AppConfig, ChainId } from 'constants/config/types';
 import { type Amount, brFromWei } from 'utils/amount';
-import type { Token } from 'utils/token';
+import { baseUnits, type Token } from 'utils/token';
 import {
   type OnSafeWait,
   type Send,
@@ -161,7 +161,7 @@ export const createBorrowSignerApi = (
         {
           ...tlc,
           functionName: 'addCollateral',
-          args: [templeToken.biFromBr(amount), account.address],
+          args: [baseUnits(templeToken, amount), account.address],
         },
         onSafeWait
       ),
@@ -171,7 +171,7 @@ export const createBorrowSignerApi = (
         {
           ...tlc,
           functionName: 'removeCollateral',
-          args: [templeToken.biFromBr(amount), account.address],
+          args: [baseUnits(templeToken, amount), account.address],
         },
         onSafeWait
       ),
@@ -181,7 +181,7 @@ export const createBorrowSignerApi = (
         {
           ...tlc,
           functionName: 'borrow',
-          args: [daiToken.biFromBr(amount), account.address],
+          args: [baseUnits(daiToken, amount), account.address],
         },
         onSafeWait
       ),
@@ -191,7 +191,7 @@ export const createBorrowSignerApi = (
         {
           ...tlc,
           functionName: 'repay',
-          args: [daiToken.biFromBr(amount), account.address],
+          args: [baseUnits(daiToken, amount), account.address],
         },
         onSafeWait
       ),

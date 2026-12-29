@@ -45,6 +45,28 @@ const config = {
   },
 };
 
+const connect = () => {
+  const chain = new ScriptedChain();
+  chain.onSend = () => {
+    chain.mine(hashOf('sent'));
+    return hashOf('sent');
+  };
+  const walletClient = createWalletClient({
+    account: OWNER,
+    chain: sepolia,
+    transport: custom({
+      request: ({ method, params }) => chain.send(method, params),
+    }),
+  });
+  const { signal } = new AbortController();
+  const sapi = createSignerApi(config, {
+    walletClient,
+    publicClient: chain.client,
+    signal,
+  });
+  return { chain, sapi };
+};
+
 it.each<[string, Abi, (sapi: SignerApi) => Promise<unknown>, unknown[]]>([
   [
     'takes a lock out by its place',
@@ -95,30 +117,24 @@ it.each<[string, Abi, (sapi: SignerApi) => Promise<unknown>, unknown[]]>([
     [TLC, 'repay', 1_000_000n, OWNER],
   ],
 ])('%s', async (_, abi, act, call) => {
-  const chain = new ScriptedChain();
-  chain.onSend = () => {
-    chain.mine(hashOf('sent'));
-    return hashOf('sent');
-  };
-  const walletClient = createWalletClient({
-    account: OWNER,
-    chain: sepolia,
-    transport: custom({
-      request: ({ method, params }) => chain.send(method, params),
-    }),
-  });
-  const { signal } = new AbortController();
-  await act(
-    createSignerApi(config, {
-      walletClient,
-      publicClient: chain.client,
-      signal,
-    })
-  );
+  const { chain, sapi } = connect();
+  await act(sapi);
   const [{ to, data }] = chain.sent;
   const { functionName, args = [] } = decodeFunctionData({
     abi,
     data: data as Hex,
   });
   expect([to.toLowerCase(), functionName, ...args]).toEqual(call);
+});
+
+it('sends no OGTEMPLE or TEMPLE amount finer than a base unit', () => {
+  const { chain, sapi } = connect();
+  const tooFine = { amount: fromDecimal('1.0000000000000000001') };
+  expect(() => sapi.legacy.unstakeOgTemple(tooFine, () => {})).toThrow(
+    'at most 18 decimal places'
+  );
+  expect(() =>
+    sapi.legacy.exitVault({ vault: OTHER, ...tooFine }, () => {})
+  ).toThrow('at most 18 decimal places');
+  expect(chain.sent).toEqual([]);
 });
