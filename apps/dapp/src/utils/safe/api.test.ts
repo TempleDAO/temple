@@ -10,6 +10,7 @@ import {
   hashMessage,
   hashTypedData,
   http,
+  numberToHex,
 } from 'viem';
 import { mainnet } from 'viem/chains';
 
@@ -43,9 +44,9 @@ function wallet(
     createPublicClient({ chain: mainnet, transport: http('http://unused') }),
     {
       getCode: async () => code,
-      // Answered here too where a test needs it, so nothing reaches a
-      // transport that is not there.
-      ...(readContract ? { readContract } : {}),
+      // Answered here too, so nothing reaches a transport that is not there:
+      // a Safe's threshold unless a test needs another call.
+      readContract: readContract ?? (async () => 2n),
     }
   );
 }
@@ -212,19 +213,45 @@ describe('asking a Safe deployment about one wallet', () => {
     expect(found._unsafeUnwrapErr()).toEqual({ kind: 'notASafe' });
   });
 
-  it('says nothing rather than no when the service cannot answer', async () => {
-    // Reading this as "not a multisig" would last as long as the caller holds
-    // it, so the two are told apart.
-    const { fetch } = answering(() => ({ status: 500 }));
+  // Reading a failure as "not a multisig" would last as long as the caller
+  // holds it, so the chain has to rule the multisig out.
+  const answers =
+    (returnData: `0x${string}`, success = true) =>
+    () =>
+      encodeFunctionResult({
+        abi: multicall3Abi,
+        functionName: 'aggregate3',
+        result: [{ success, returnData }],
+      });
+  it.each<[string, () => unknown, 'notASafe' | 'unidentifiedContract']>([
+    ['a contract that reverts', answers('0x', false), 'notASafe'],
+    ['a contract that returns nothing', answers('0x'), 'notASafe'],
+    ['a Safe', answers(numberToHex(2, { size: 32 })), 'unidentifiedContract'],
+    ['a contract with a short answer', answers('0x01'), 'unidentifiedContract'],
+    [
+      'a node that fails',
+      () => {
+        throw new Error('node unreachable');
+      },
+      'unidentifiedContract',
+    ],
+  ])('asks the chain while the service is down: %s', async (_, call, kind) => {
+    const { fetch } = answering(() => ({ status: 422 }));
+    const client = createPublicClient({
+      chain: mainnet,
+      batch: { multicall: true },
+      transport: custom(
+        {
+          request: async ({ method }: { method: string }) =>
+            method === 'eth_getCode' ? '0x6080' : call(),
+        },
+        { retryCount: 0 }
+      ),
+    });
 
-    const found = await SafeApi.create(
-      SERVICE,
-      wallet('0x6080'),
-      ADDRESS,
-      fetch
-    );
+    const found = await SafeApi.create(SERVICE, client, ADDRESS, fetch);
 
-    expect(found._unsafeUnwrapErr().kind).toBe('unidentifiedContract');
+    expect(found._unsafeUnwrapErr().kind).toBe(kind);
   });
 
   it('refuses a nonce that is not written in digits', async () => {

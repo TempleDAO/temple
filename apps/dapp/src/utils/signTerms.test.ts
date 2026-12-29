@@ -117,8 +117,9 @@ const publicClient = Object.assign(
   {
     getCode: async ({ address }: { address: Address }) =>
       address === SAFE ? '0x6001' : undefined,
-    readContract: async ({ args }: { args: [Hex, Hex] }) =>
-      args[1] === JOINED ? MAGIC_VALUE : '0xffffffff',
+    // Without args it's a Safe's threshold; with them, a signature to check.
+    readContract: async ({ args }: { args?: [Hex, Hex] }) =>
+      args ? (args[1] === JOINED ? MAGIC_VALUE : '0xffffffff') : 2n,
     verifyMessage: async () => false,
   }
 ) as unknown as PublicClient;
