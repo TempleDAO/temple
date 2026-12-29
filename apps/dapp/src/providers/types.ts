@@ -1,4 +1,4 @@
-import { BigNumber, ethers, Signer } from 'ethers';
+import { ethers, Signer } from 'ethers';
 import type { Amount } from 'utils/amount';
 import { Nullable } from 'types/util';
 import { TransactionReceipt } from '@ethersproject/abstract-provider';
@@ -48,14 +48,14 @@ export interface WalletState {
     tokenName: string,
     token: ERC20,
     spender: string,
-    minAllowance: BigNumber
+    minAllowance: bigint
   ): Promise<void>;
 
   ensureAllowanceWithSigner(
     tokenName: string,
     tokenAddress: string,
     spenderAddress: string,
-    minAllowance: BigNumber,
+    minAllowance: bigint,
     shouldUseMinAllowance?: boolean,
     signer?: Signer
   ): Promise<void>;

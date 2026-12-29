@@ -2,10 +2,12 @@ import { BigRational } from '@mountainpath9/big-rational';
 import {
   type Amount,
   isPositive,
+  parsedAmount,
   roundDown,
   toNumber,
   ZERO,
 } from 'utils/amount';
+import type { Token } from 'utils/token';
 
 export const MAX_LTV = 85;
 const MAX_LTV_RATIO = BigRational.from(BigInt(MAX_LTV), 100n);
@@ -19,11 +21,9 @@ export type Position = {
 };
 
 // What's typed in an input. Nothing, anything that isn't a number, or an amount
-// finer than the tokens' 18 decimals is zero, which no form sends.
-export const typed = (text: string): Amount => {
-  const v = BigRational.parseDecimalString(text);
-  return v?.eq(roundDown(v, 18)) ? v : ZERO;
-};
+// finer than the token's base unit is zero, which no form sends.
+export const typed = (text: string, token: Token): Amount =>
+  parsedAmount(text, token.decimals) ?? ZERO;
 
 // The most an input can hold: cut to cents, as rounding up would go over it.
 export const maxText = (max: Amount) => roundDown(max, 2).toDecimalString(2);
@@ -96,7 +96,7 @@ export const ltvSliderAt = (ltv?: Amount) =>
   ltv ? sliderAt(ltv, BigRational.from(BigInt(MAX_LTV), 1n)) : 0;
 
 export const partAt = (slider: string, whole: Amount) =>
-  typed(slider).div(BigRational.ONE_HUNDRED).mul(whole);
+  BigRational.fromDecimalString(slider).div(BigRational.ONE_HUNDRED).mul(whole);
 
 const positiveText = (d: Amount) => (isPositive(d) ? maxText(d) : '0');
 

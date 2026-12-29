@@ -4,7 +4,7 @@ import { useWallet } from 'providers/WalletProvider';
 import type { Transaction } from '../DataTables/BidDataTable';
 import { Auction } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForTGLD/hooks/use-myActivity-bidsTGLDHistory';
 import { useApiManager } from 'hooks/use-api-manager';
-import { type Amount, fromUnits, fromDecimal, isPositive } from 'utils/amount';
+import { type Amount, fromDecimal, isPositive } from 'utils/amount';
 import { getAppConfig } from 'constants/config';
 import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
 
@@ -77,7 +77,9 @@ export const useMyActivityBidsSpiceHistory = (): {
               const [claimable] = await auction.getClaimableForEpochs(wallet, [
                 p.auctionInstance.epoch,
               ]);
-              claimableTokens = fromUnits(claimable.amount);
+              claimableTokens = targetAuction.auctionToken.brFromBi(
+                claimable.amount.toBigInt()
+              );
             } catch (err) {
               console.error(
                 `Failed to fetch claimable tokens for epoch ${p.auctionInstance.epoch}`,
@@ -96,7 +98,7 @@ export const useMyActivityBidsSpiceHistory = (): {
             ).toDecimalString(5),
             bidTotal: fromDecimal(p.totalBidAmount).toDecimalString(2),
             auctionStaticConfig: targetAuction,
-            token: targetAuction?.auctionTokenSymbol,
+            token: targetAuction?.auctionToken.symbol,
             name: p.auctionInstance.spiceAuction?.name || '-',
           };
         })

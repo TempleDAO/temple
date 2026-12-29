@@ -3,7 +3,8 @@ import { complianceCheckAbi } from 'constants/abis/ComplianceCheck';
 import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
 import { wishingWellAbi } from 'constants/abis/WishingWell';
 import type { AppConfig, ChainId } from 'constants/config/types';
-import { type Amount, fromUnits, toBaseUnits } from 'utils/amount';
+import type { Amount } from 'utils/amount';
+import type { Token } from 'utils/token';
 import { isSafe } from 'utils/safe/execution';
 import { isRevert } from 'utils/viem/errors';
 import { type Send, sendCall, type Sender } from 'utils/viem/send';
@@ -14,13 +15,13 @@ export interface GranaryProviderApi {
   fetchDeposit: (
     auction: string,
     account: string,
-    decimals: number
+    token: Token
   ) => Promise<Amount>;
   /** What an account's deposit bought, or null if it has nothing to claim. */
   fetchClaimable: (
     auction: string,
     account: string,
-    decimals: { bid: number; fill: number }
+    tokens: { bid: Token; fill: Token }
   ) => Promise<{ filledBid: Amount; fill: Amount; refund: Amount } | null>;
   /** Whether a compliance list bars the account. */
   fetchIsFlagged: (list: string, account: string) => Promise<boolean>;
@@ -33,19 +34,18 @@ export const createGranaryProviderApi = (
   fetchIsSafe: (account) =>
     isSafe(getClient(granary.chainId), account as Address),
 
-  async fetchDeposit(auction, account, decimals) {
-    return fromUnits(
+  async fetchDeposit(auction, account, token) {
+    return token.brFromBi(
       await getClient(granary.chainId).readContract({
         address: auction as Address,
         abi: fixedPriceAuctionAbi,
         functionName: 'deposits',
         args: [account as Address],
-      }),
-      decimals
+      })
     );
   },
 
-  async fetchClaimable(auction, account, decimals) {
+  async fetchClaimable(auction, account, { bid, fill: fillToken }) {
     const client = getClient(granary.chainId);
     const contract = {
       address: auction as Address,
@@ -65,9 +65,9 @@ export const createGranaryProviderApi = (
     ]);
     if (fill === 0n && refund === 0n) return null;
     return {
-      filledBid: fromUnits(deposit - refund, decimals.bid),
-      fill: fromUnits(fill, decimals.fill),
-      refund: fromUnits(refund, decimals.bid),
+      filledBid: bid.brFromBi(deposit - refund),
+      fill: fillToken.brFromBi(fill),
+      refund: bid.brFromBi(refund),
     };
   },
 
@@ -87,7 +87,7 @@ export const createGranaryProviderApi = (
   },
 });
 
-type TokenAmount = { amount: Amount; decimals: number };
+type TokenAmount = { token: Token; amount: Amount };
 
 export interface GranarySignerApi {
   deposit: Send<{ auction: string } & TokenAmount>;
@@ -95,7 +95,7 @@ export interface GranarySignerApi {
   withdrawExcluded: Send<{ auction: string }>;
   claim: Send<{ auction: string }>;
   /** Sets the wish for a pair of tokens. An amount of zero removes it. */
-  wish: Send<{ give: string; get: string; expiresAt: number } & TokenAmount>;
+  wish: Send<{ give: Token; get: Token; amount: Amount; expiresAt: number }>;
 }
 
 export const createGranarySignerApi = (
@@ -106,23 +106,23 @@ export const createGranarySignerApi = (
     ({ address: getAddress(address), abi: fixedPriceAuctionAbi }) as const;
 
   return {
-    deposit: ({ auction, amount, decimals }, onSafeWait) =>
+    deposit: ({ auction, token, amount }, onSafeWait) =>
       sendCall(
         sender,
         {
           ...auctionAt(auction),
           functionName: 'deposit',
-          args: [toBaseUnits(amount, decimals)],
+          args: [token.biFromBr(amount)],
         },
         onSafeWait
       ),
-    withdrawDeposit: ({ auction, amount, decimals }, onSafeWait) =>
+    withdrawDeposit: ({ auction, token, amount }, onSafeWait) =>
       sendCall(
         sender,
         {
           ...auctionAt(auction),
           functionName: 'withdrawDeposit',
-          args: [toBaseUnits(amount, decimals)],
+          args: [token.biFromBr(amount)],
         },
         onSafeWait
       ),
@@ -138,7 +138,7 @@ export const createGranarySignerApi = (
         { ...auctionAt(auction), functionName: 'claim' },
         onSafeWait
       ),
-    wish: ({ give, get, amount, decimals, expiresAt }, onSafeWait) =>
+    wish: ({ give, get, amount, expiresAt }, onSafeWait) =>
       sendCall(
         sender,
         {
@@ -146,9 +146,9 @@ export const createGranarySignerApi = (
           abi: wishingWellAbi,
           functionName: 'wish',
           args: [
-            getAddress(give),
-            getAddress(get),
-            toBaseUnits(amount, decimals),
+            getAddress(give.address),
+            getAddress(get.address),
+            give.biFromBr(amount),
             BigInt(expiresAt),
           ],
         },
