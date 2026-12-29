@@ -2,12 +2,15 @@
 
 ## Getting Started
 ### Requirements
-* node 
-* yarn
-* pnpm (for `packages/`; Node and pnpm versions are pinned in `packages/package.json`)
-* Docker
+* Node and pnpm for `packages/`, at the versions pinned in `packages/package.json`
+* Node 20 and Yarn 1 for `protocol/`
+* Foundry for `protocol/`
+* Docker, to build the automations' image
 
-This repository uses `.nvmrc` to dictate the version of node required to compile and run the project. This will allow you to use `nvm` followed by either `nvm use` or `nvm install` to automatically set the right version of node in that terminal session.
+You can install these however you like. Two setups in the repository install most of them:
+
+* **[proto](https://moonrepo.dev/proto)**: run `proto trust .prototools`, then `proto install`, in the root for Foundry. In `packages/`, proto reads the Node and pnpm versions from `package.json`. It doesn't install Yarn.
+* **[Nix](https://nixos.org)**: run `nix develop ./nix` for a shell with Node 26, pnpm, Yarn and Foundry. With [direnv](https://direnv.net), run `direnv allow` once and the shell loads when you enter the repository. It doesn't support Intel Macs. `protocol/` needs Node 20, which the shell doesn't have.
 
 If developing on Windows, some scripts are currently written in bash so WSL is recommended to run those. For most developments tasks you'll likely only need to run the steps in Protocol local deployment and Dapp.
 
