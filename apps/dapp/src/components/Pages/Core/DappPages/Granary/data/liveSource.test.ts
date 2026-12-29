@@ -445,6 +445,25 @@ describe('an ordinary wallet', () => {
       await act();
       expect(calls()).toEqual([call]);
     });
+
+    it("approves and deposits at the token's own decimals", async () => {
+      chain.allowance = 999_999n;
+      await live().deposit(OWNER, auction, fromDecimal('1'), {
+        signal: new AbortController().signal,
+        onStep: () => undefined,
+      });
+      expect(calls()).toEqual([
+        [
+          lower(bid.address),
+          encodeFunctionData({
+            abi: erc20Abi,
+            functionName: 'approve',
+            args: [AUCTION, 1_000_000n],
+          }),
+        ],
+        granaryCall('deposit', [1_000_000n]),
+      ]);
+    });
   });
 
   describe('a transaction replaced in the wallet', () => {
