@@ -2,7 +2,7 @@
 
 ## Dev Setup
 ```
-# Needs Node 20
+# Needs Node 26
 yarn
 yarn test
 ```
