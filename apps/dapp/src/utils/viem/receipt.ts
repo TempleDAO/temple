@@ -24,7 +24,8 @@ const fewBefore = (block: bigint) => (block > 5n ? block - 5n : 0n);
  * A replacement is found by the first transaction's nonce. The wallet, if given,
  * is asked for that one too: the dapp's RPC may never have held it. sentAtBlock is
  * the newest block before the send. Without it, one mined before the first look
- * that gets an answer can be missed.
+ * that gets an answer can be missed. tx is the transaction, if already read: the
+ * RPC may drop it once a replacement is sent.
  */
 export async function waitForReceipt(
   client: PublicClient,
@@ -33,9 +34,14 @@ export async function waitForReceipt(
     signal,
     wallet,
     sentAtBlock,
-  }: { signal?: AbortSignal; wallet?: Client; sentAtBlock?: bigint } = {}
+    tx,
+  }: {
+    signal?: AbortSignal;
+    wallet?: Client;
+    sentAtBlock?: bigint;
+    tx?: Transaction;
+  } = {}
 ): Promise<TransactionReceipt | undefined> {
-  let tx: Transaction | undefined;
   // the first block that can hold a replacement
   let searchFrom =
     sentAtBlock === undefined ? undefined : fewBefore(sentAtBlock);

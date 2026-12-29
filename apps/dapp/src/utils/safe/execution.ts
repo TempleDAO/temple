@@ -142,7 +142,10 @@ export const waitForSafeExecution = async (
       if (!proposal) {
         const sent = await client.getTransaction({ hash }).catch(() => null);
         if (sent) {
-          const receipt = await waitForReceipt(client, hash, { signal });
+          const receipt = await waitForReceipt(client, hash, {
+            signal,
+            tx: sent,
+          });
           if (!receipt)
             throw new Error(
               `The transaction was replaced in the wallet. ${MAY_STILL_EXECUTE}`
