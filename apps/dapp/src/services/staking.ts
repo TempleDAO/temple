@@ -1,0 +1,114 @@
+import { type Address, erc20Abi, zeroAddress } from 'viem';
+import { templeGoldAbi } from 'constants/abis/TempleGold';
+import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
+import type { AppConfig, ChainId } from 'constants/config/types';
+import { type Amount, fromUnits } from 'utils/amount';
+import type { PublicClient } from 'utils/viem/types';
+
+export interface StakingProviderApi {
+  /** The token that is staked, TEMPLE. */
+  fetchToken: () => Promise<Address>;
+  fetchPool: () => Promise<{
+    totalStaked: Amount;
+    circulatingTgld: Amount;
+    rewardPerSecond: Amount;
+    // when the rewards run out, and the lock on a stake, in seconds
+    periodFinish: number;
+    cooldown: number;
+    paused: boolean;
+  }>;
+  fetchAccount: (account: string) => Promise<{
+    staked: Amount;
+    // unstaked TEMPLE
+    available: Amount;
+    rewards: Amount;
+    // when the lock ends, in seconds; undefined without a stake
+    unstakeAt: number | undefined;
+    delegate: Address | undefined;
+  }>;
+}
+
+export const createStakingProviderApi = (
+  { contracts }: AppConfig,
+  getClient: (chainId: ChainId) => PublicClient
+): StakingProviderApi => {
+  const { templeGoldStaking, templeGold } = contracts;
+  const { chainId } = templeGoldStaking;
+  const staking = {
+    address: templeGoldStaking.address as Address,
+    abi: templeGoldStakingAbi,
+  } as const;
+
+  let token: Promise<Address> | undefined;
+  const fetchToken = () => {
+    if (!token) {
+      token = getClient(chainId).readContract({
+        ...staking,
+        functionName: 'stakingToken',
+      });
+      token.catch(() => (token = undefined));
+    }
+    return token;
+  };
+
+  return {
+    fetchToken,
+
+    async fetchPool() {
+      const client = getClient(chainId);
+      const [total, rewards, cooldown, paused, circulating] = await Promise.all(
+        [
+          client.readContract({ ...staking, functionName: 'totalSupply' }),
+          client.readContract({ ...staking, functionName: 'getRewardData' }),
+          client.readContract({ ...staking, functionName: 'unstakeCooldown' }),
+          client.readContract({ ...staking, functionName: 'paused' }),
+          templeGold.address && templeGold.chainId === chainId
+            ? client.readContract({
+                address: templeGold.address as Address,
+                abi: templeGoldAbi,
+                functionName: 'circulatingSupply',
+              })
+            : 0n,
+        ]
+      );
+      return {
+        totalStaked: fromUnits(total),
+        circulatingTgld: fromUnits(circulating),
+        rewardPerSecond: fromUnits(rewards.rewardRate),
+        periodFinish: rewards.periodFinish,
+        cooldown: Number(cooldown),
+        paused,
+      };
+    },
+
+    async fetchAccount(account) {
+      const client = getClient(chainId);
+      const temple = await fetchToken();
+      const args = [account as Address] as const;
+      const [staked, earned, available, unstakeAt, delegate] =
+        await Promise.all([
+          client.readContract({ ...staking, functionName: 'balanceOf', args }),
+          client.readContract({ ...staking, functionName: 'earned', args }),
+          client.readContract({
+            address: temple,
+            abi: erc20Abi,
+            functionName: 'balanceOf',
+            args,
+          }),
+          client.readContract({
+            ...staking,
+            functionName: 'getAccountUnstakeTime',
+            args,
+          }),
+          client.readContract({ ...staking, functionName: 'delegates', args }),
+        ]);
+      return {
+        staked: fromUnits(staked),
+        available: fromUnits(available),
+        rewards: fromUnits(earned),
+        unstakeAt: unstakeAt === 0n ? undefined : Number(unstakeAt),
+        delegate: delegate === zeroAddress ? undefined : delegate,
+      };
+    },
+  };
+};

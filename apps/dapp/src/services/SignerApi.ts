@@ -1,23 +1,13 @@
-import type {
-  Account,
-  Address,
-  Chain,
-  Hex,
-  Transport,
-  WalletClient,
-} from 'viem';
+import type { Account, Address, Chain, Transport, WalletClient } from 'viem';
 import type { ChainId } from 'constants/config/types';
-import { buildSpiceBazaarTosMessage } from 'utils/spiceBazaarTos';
+import { createTermsSignerApi, type TermsSignerApi } from './terms';
 
 /**
  * What the dapp asks the wallet to do, as one account on one chain. Each thing
  * has a function here; there is none to sign or send just anything.
  */
 export interface SignerApi {
-  terms: {
-    /** Signs the Granary terms as agreed to at timestamp. */
-    sign: (timestamp: string) => Promise<Hex>;
-  };
+  terms: TermsSignerApi;
 }
 
 /**
@@ -29,17 +19,8 @@ export type ConnectSigner = (
   signal: AbortSignal
 ) => Promise<SignerApi>;
 
-export function createSignerApi(
+export const createSignerApi = (
   walletClient: WalletClient<Transport, Chain, Account>
-): SignerApi {
-  const { account } = walletClient;
-  return {
-    terms: {
-      sign: (timestamp) =>
-        walletClient.signMessage({
-          account,
-          message: buildSpiceBazaarTosMessage(account.address, timestamp),
-        }),
-    },
-  };
-}
+): SignerApi => ({
+  terms: createTermsSignerApi(walletClient),
+});

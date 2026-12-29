@@ -174,7 +174,6 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
           (t): t is NonNullable<typeof t> => !!t
         ),
         staking: config.contracts.templeGoldStaking,
-        templeGold: config.contracts.templeGold,
         getWallet: () => {
           if (!wallet.current) throw new Error('No wallet');
           return wallet.current;

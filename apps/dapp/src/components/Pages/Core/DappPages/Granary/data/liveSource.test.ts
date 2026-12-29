@@ -36,7 +36,7 @@ let notified: string[];
 let ensureAllowance: (signer: Signer) => Promise<void>;
 
 const source = (subgraphUrl = '', wishTokens = app.granary.wishTokens) => {
-  const papi = createProviderApi(app);
+  const papi = createProviderApi(app, () => chain.publicClient());
   papi.providers.put(app.granary.chainId, chain);
   return createLiveSource({
     papi,

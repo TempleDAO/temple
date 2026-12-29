@@ -1,4 +1,11 @@
-import { BaseError, UserRejectedRequestError } from 'viem';
+import {
+  BaseError,
+  ContractFunctionRevertedError,
+  ContractFunctionZeroDataError,
+  InternalRpcError,
+  isHex,
+  UserRejectedRequestError,
+} from 'viem';
 
 /**
  * The wallet left the account or network a request was for, so it was asked for
@@ -22,6 +29,25 @@ export function isUserRejection(e: unknown): boolean {
   return (
     e instanceof BaseError &&
     e.walk((cause) => cause instanceof UserRejectedRequestError) !== null
+  );
+}
+
+/**
+ * Whether a contract refused a read, or isn't there. Any other failure says
+ * nothing about the contract.
+ */
+export function isRevert(e: unknown): boolean {
+  if (!(e instanceof BaseError)) return false;
+  if (e.walk((c) => c instanceof ContractFunctionZeroDataError)) return true;
+  const revert = e.walk((c) => c instanceof ContractFunctionRevertedError);
+  if (!(revert instanceof ContractFunctionRevertedError)) return false;
+  // viem calls a node's internal error a revert too. That one has no revert
+  // data, and doesn't say "revert".
+  const internal = e.walk((c) => c instanceof InternalRpcError);
+  return (
+    isHex(revert.raw) ||
+    !(internal instanceof InternalRpcError) ||
+    /revert/i.test(internal.details)
   );
 }
 
