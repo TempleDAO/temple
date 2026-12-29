@@ -1,0 +1,36 @@
+name: Automation Tests
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'apps/automation/automation-v2/**'
+      - '.github/workflows/automation-tests.yaml'
+
+jobs:
+  build:
+    name: Automation Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/automation/automation-v2
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 26
+      # node 26 ships without yarn
+      - name: Install yarn
+        run: npm install --global --ignore-scripts yarn@1.22.21
+      - name: Install Dependencies
+        run: yarn install
+      - name: Check formatting
+        run: yarn format:check
+      - name: Build
+        run: yarn build
+      - name: Test
+        run: yarn test --run
