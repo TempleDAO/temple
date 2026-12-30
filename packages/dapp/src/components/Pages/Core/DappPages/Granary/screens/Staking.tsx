@@ -1,4 +1,10 @@
-import { ReactNode, useState } from 'react';
+import {
+  MutableRefObject,
+  ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import styled from 'styled-components';
 import { isAddress } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
@@ -62,6 +68,13 @@ export const StakingCard = () => {
   const { account } = useGranaryWallet();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('Stake');
+  // Leaving the page stops a stake that waits for its approval. It is kept here,
+  // not in the form, so that switching tabs doesn't.
+  const page = useRef(new AbortController());
+  useEffect(() => {
+    const controller = (page.current = new AbortController());
+    return () => controller.abort();
+  }, []);
   // zeros would look like an empty pool, and every action would be hidden
   if (staking.failed)
     return (
@@ -144,7 +157,7 @@ export const StakingCard = () => {
       </Seg>
       {s &&
         (tab === 'Stake' ? (
-          <StakeForm s={s} />
+          <StakeForm s={s} page={page} />
         ) : tab === 'Unstake' ? (
           <UnstakeForm s={s} />
         ) : tab === 'Delegate' ? (
@@ -206,7 +219,13 @@ const AmountField = ({
   </Field>
 );
 
-const StakeForm = ({ s }: { s: StakingSummary }) => {
+const StakeForm = ({
+  s,
+  page,
+}: {
+  s: StakingSummary;
+  page: MutableRefObject<AbortController>;
+}) => {
   const { stake } = useStakingActions();
   const { account } = useGranaryWallet();
   const [text, setText] = useState('');
@@ -253,7 +272,7 @@ const StakeForm = ({ s }: { s: StakingSummary }) => {
         <TxBtn
           disabled={!ok}
           onClick={async () => {
-            if (typed && (await stake(typed))) {
+            if (typed && (await stake(typed, page.current.signal))) {
               setText('');
               setBridged(false);
               setLocked(false);

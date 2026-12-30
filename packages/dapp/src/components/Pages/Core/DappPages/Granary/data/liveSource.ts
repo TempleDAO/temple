@@ -65,8 +65,9 @@ export type GranaryWallet = {
   // network first.
   connectSigner: (account: Address, signal: AbortSignal) => Promise<SignerApi>;
   onApproved: (symbol: string, hash: string) => void;
-  // a write is waiting for the account's Safe to execute it
-  onSafeWait: (safeTxOrTxHash: string) => void;
+  // The account's Safe has a write to execute. isDropped: it was stopped before
+  // the Safe answered, so nothing waits for it.
+  onSafeWait: (safeTxOrTxHash: string, isDropped: boolean) => void;
 };
 
 export type LiveSourceDeps = {
@@ -363,7 +364,7 @@ export const createLiveSource = ({
     {
       indexed = true,
       signal = new AbortController().signal,
-      onSafeWait = getWallet().onSafeWait,
+      onSafeWait = (hash) => getWallet().onSafeWait(hash, signal.aborted),
     }: {
       indexed?: boolean;
       // stops the write before the wallet is asked, and a Safe's wait after
@@ -728,16 +729,18 @@ export const createLiveSource = ({
       return receipt;
     },
 
-    async stake(account, amount) {
+    async stake(account, amount, signal) {
+      const abort = new AbortController();
+      const drop = () => abort.abort();
+      signal.addEventListener('abort', drop);
+      if (signal.aborted) drop();
       const order = ++stakesStarted;
       const spender = requireStaking();
       const temple = await papi.staking.fetchToken();
-      // A Safe's approval can wait for days, past leaving the page: a new stake
-      // takes over from one still waiting, so the wallet is asked to stake once.
-      let abort: AbortController | undefined;
+      // A Safe's approval can wait for days: a new stake takes over from one
+      // still waiting, so the wallet is asked to stake once.
       if (await papi.granary.fetchIsSafe(account)) {
-        abort = new AbortController();
-        if (order < latestSafeStake) abort.abort();
+        if (order < latestSafeStake) drop();
         else {
           latestSafeStake = order;
           unsentStake?.abort();
@@ -752,9 +755,13 @@ export const createLiveSource = ({
         (sapi, onSafeWait) => {
           // about to ask for this stake: a later one mustn't stop its wait
           if (unsentStake === abort) unsentStake = undefined;
-          return sapi.staking.stake({ amount }, onSafeWait);
+          return sapi.staking.stake({ amount }, (hash) => {
+            // the stake is in the Safe, so leaving no longer stops the wait
+            signal.removeEventListener('abort', drop);
+            onSafeWait(hash);
+          });
         },
-        { signal: abort?.signal }
+        { signal: abort.signal }
       );
     },
 

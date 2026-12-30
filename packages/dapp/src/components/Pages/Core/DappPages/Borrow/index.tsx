@@ -200,6 +200,14 @@ export const BorrowPage = () => {
     );
   };
 
+  // The open form's transaction, dropped when the user closes the form.
+  const formTransaction = useRef<AbortController>();
+  const closeForm = () => {
+    formTransaction.current?.abort();
+    formTransaction.current = undefined;
+    setModal('closed');
+  };
+
   // Sends one transaction, then refreshes the page and closes the form. With a
   // Safe the form closes as its owners are waited for, and another may be open
   // by the time they are done.
@@ -210,10 +218,12 @@ export const BorrowPage = () => {
     spend?: Omit<Spend, 'spender'>
   ) => {
     if (!wallet) return;
-    let isClosed = false;
+    const controller = (formTransaction.current = new AbortController());
+    // it goes on after this, so closing another form mustn't drop it
     const close = () => {
-      if (!isClosed) setModal('closed');
-      isClosed = true;
+      if (formTransaction.current !== controller) return;
+      formTransaction.current = undefined;
+      setModal('closed');
     };
     const isMined = await sendTransaction({
       chainId: tlc.chainId,
@@ -224,6 +234,7 @@ export const BorrowPage = () => {
       fail,
       explain: refusalText,
       onWaiting: close,
+      signal: controller.signal,
     });
     if (!isMined) return;
     void updateBalance();
@@ -523,7 +534,7 @@ export const BorrowPage = () => {
       {/* Modal for executing supply/withdraw/borrow/repay */}
       <Popover
         isOpen={modal != 'closed'}
-        onClose={() => setModal('closed')}
+        onClose={closeForm}
         closeOnClickOutside
         showCloseButton
       >

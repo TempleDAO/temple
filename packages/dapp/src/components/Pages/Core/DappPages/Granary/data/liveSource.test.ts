@@ -78,9 +78,9 @@ const source = (subgraphUrl = '', wishTokens = app.granary.wishTokens) => {
           return () => prompts--;
         }),
       onApproved: (symbol) => approved.push(symbol),
-      onSafeWait: (hash) => {
+      onSafeWait: (hash, isDropped) => {
         promptsAtWait.push(prompts);
-        notified.push(hash);
+        notified.push(isDropped ? `dropped ${hash}` : hash);
       },
     }),
   });
@@ -90,6 +90,8 @@ const deposit = (account: string, signal = new AbortController().signal) =>
     signal,
     onStep: (step) => steps.push(step),
   });
+
+const stay = new AbortController().signal;
 
 const lower = (address: string) => address.toLowerCase();
 // each transaction the wallet was asked for: the contract, and the call
@@ -141,7 +143,7 @@ describe('a Safe', () => {
     ['0', 'ExpectedNonZero'],
     ['0.0000000000000000001', 'InvalidAmount'],
   ])('sends nothing for an amount of %s', async (text, error) => {
-    await expect(source().stake(SAFE, fromDecimal(text))).rejects.toThrow(
+    await expect(source().stake(SAFE, fromDecimal(text), stay)).rejects.toThrow(
       error
     );
     expect(chain.sent).toEqual([]);
@@ -192,7 +194,7 @@ describe('a Safe', () => {
   });
 
   it('approves, then stakes, with a notification for each', async () => {
-    await source().stake(SAFE, fromDecimal('1'));
+    await source().stake(SAFE, fromDecimal('1'), stay);
     expect(calls()).toEqual([
       [TOKEN, APPROVE_STAKE],
       [lower(STAKING), STAKE],
@@ -221,9 +223,11 @@ describe('a Safe', () => {
 
     it('asks for one stake when the earlier waits for its approval', async () => {
       const live = source();
-      const first = live.stake(SAFE, fromDecimal('1')).catch((err) => err.name);
+      const first = live
+        .stake(SAFE, fromDecimal('1'), stay)
+        .catch((err) => err.name);
       await pass();
-      const second = live.stake(SAFE, fromDecimal('1'));
+      const second = live.stake(SAFE, fromDecimal('1'), stay);
       await pass();
       expect(sent()).toEqual([APPROVE_STAKE, APPROVE_STAKE]);
       execute(1);
@@ -246,9 +250,11 @@ describe('a Safe', () => {
         return send(method, params);
       };
       const live = source();
-      const first = live.stake(SAFE, fromDecimal('2')).catch((err) => err.name);
+      const first = live
+        .stake(SAFE, fromDecimal('2'), stay)
+        .catch((err) => err.name);
       await pass();
-      const second = live.stake(SAFE, fromDecimal('1'));
+      const second = live.stake(SAFE, fromDecimal('1'), stay);
       await pass();
       endCheck?.();
       await pass();
@@ -261,12 +267,48 @@ describe('a Safe', () => {
       expect((await second).hash).toBe(hash(2));
     });
 
+    it('asks for no stake when left while its approval waits', async () => {
+      const page = new AbortController();
+      const stake = source()
+        .stake(SAFE, fromDecimal('1'), page.signal)
+        .catch((err) => err.name);
+      await pass();
+      page.abort();
+      execute(1);
+      await pass();
+      expect(await stake).toBe('AbortError');
+      expect(sent()).toEqual([APPROVE_STAKE]);
+    });
+
+    it('says to check the Safe when left before it answers', async () => {
+      const page = new AbortController();
+      chain.onSend = () => {
+        page.abort();
+        return hash(chain.sent.length);
+      };
+      await expect(
+        source().stake(SAFE, fromDecimal('1'), page.signal)
+      ).rejects.toMatchObject({ name: 'AbortError' });
+      expect(notified).toEqual([`dropped ${hash(1)}`]);
+    });
+
+    it('still follows a proposed stake after leaving', async () => {
+      chain.allowance = ONE;
+      const page = new AbortController();
+      const stake = source().stake(SAFE, fromDecimal('1'), page.signal);
+      await pass();
+      page.abort();
+      execute(1);
+      await pass();
+      expect((await stake).hash).toBe(hash(1));
+    });
+
     it('still follows an earlier stake already proposed', async () => {
       chain.allowance = ONE;
       const live = source();
-      const first = live.stake(SAFE, fromDecimal('0.000000000001'));
+      const first = live.stake(SAFE, fromDecimal('0.000000000001'), stay);
       await pass();
-      const second = live.stake(SAFE, fromDecimal('0.000000000001'));
+      const second = live.stake(SAFE, fromDecimal('0.000000000001'), stay);
       await pass();
       execute(1);
       execute(2);
@@ -297,8 +339,8 @@ describe('an ordinary wallet', () => {
     chain.allowance = ONE;
     const live = source();
     await Promise.all([
-      live.stake(OWNER, fromDecimal('1')),
-      live.stake(OWNER, fromDecimal('1')),
+      live.stake(OWNER, fromDecimal('1'), stay),
+      live.stake(OWNER, fromDecimal('1'), stay),
     ]);
     expect(chain.sent.map((tx) => tx.data)).toEqual([STAKE, STAKE]);
   });
@@ -320,6 +362,31 @@ describe('an ordinary wallet', () => {
     };
     await expect(deposit(OWNER, controller.signal)).rejects.toThrow(/abort/i);
     expect(chain.sent.map((tx) => tx.data)).toEqual([APPROVE, APPROVE]);
+  });
+
+  it('is not asked to stake after leaving mid-approval', async () => {
+    const mineApproval = chain.onSend;
+    const page = new AbortController();
+    chain.onSend = () => {
+      page.abort();
+      return mineApproval();
+    };
+    await expect(
+      source().stake(OWNER, fromDecimal('1'), page.signal)
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(chain.sent.map((tx) => tx.data)).toEqual([APPROVE_STAKE]);
+  });
+
+  it('still follows a stake that was sent before leaving', async () => {
+    chain.allowance = ONE;
+    const mine = chain.onSend;
+    const page = new AbortController();
+    chain.onSend = () => {
+      page.abort();
+      return mine();
+    };
+    const { hash } = await source().stake(OWNER, fromDecimal('1'), page.signal);
+    expect(hash).toBe(TX_HASH);
   });
 
   it('ends quietly when it is left and the account changed, mid-approval', async () => {
@@ -466,7 +533,7 @@ describe('an ordinary wallet', () => {
         live().deposit(OWNER, auction, tooFine, flow)
       ).rejects.toThrow('InvalidAmount');
       const tooFineTemple = fromDecimal('1.0000000000000000001');
-      await expect(live().stake(OWNER, tooFineTemple)).rejects.toThrow(
+      await expect(live().stake(OWNER, tooFineTemple, stay)).rejects.toThrow(
         'InvalidAmount'
       );
       await expect(live().unstake(OWNER, tooFineTemple, false)).rejects.toThrow(
