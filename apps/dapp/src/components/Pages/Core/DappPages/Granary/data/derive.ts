@@ -1,5 +1,11 @@
-import { BigNumber, utils } from 'ethers';
-import { DBN_ZERO, DecimalBigNumber, minDBN } from 'utils/DecimalBigNumber';
+import { BigRational } from '@mountainpath9/big-rational';
+import {
+  isPositive,
+  parsedAmount,
+  roundDown,
+  toNumber,
+  ZERO,
+} from 'utils/amount';
 import type { Amount, Auction, Phase, Token } from './types';
 
 // Client-side derivations over auction fields. Pass the indexer's block time
@@ -50,57 +56,46 @@ export const deadlineOf = (a: Auction, p: Phase) =>
 
 /* ---------- amounts ---------- */
 
-export const ZERO = DBN_ZERO;
-const ONE = DecimalBigNumber.fromBN(BigNumber.from(1), 0);
-
 // A whole number as an Amount, e.g. seconds in a day.
-export const whole = (n: number) =>
-  DecimalBigNumber.fromBN(BigNumber.from(n), 0);
-
-// Base units (or their decimal string) with the token's decimals.
-export const fromUnits = (v: BigNumber | string, decimals: number) =>
-  DecimalBigNumber.fromBN(BigNumber.from(v), decimals);
-
-// Rounds to `decimals` places: a product's decimals add up, so this keeps
-// estimates at their token's precision.
-export const roundTo = (d: Amount, decimals: number) =>
-  DecimalBigNumber.fromBN(d.toBN(decimals), decimals);
-
-export const isPositive = (d?: Amount | null) => !!d && d.gt(ZERO);
-
-// For display and percentages only: a float, so the last digits can be off.
-export const toNumber = (d: Amount) => Number(d.formatUnits());
-
-// For an input box or a URL: "4950", not "4950.0".
-export const plain = (d: Amount) => d.formatUnits().replace(/\.0$/, '');
+export const whole = (n: number) => BigRational.from(BigInt(n), 1n);
 
 // A typed amount, or null if it isn't a valid number with at most `decimals`
 // decimal places. Commas only group thousands: "1,5" is rejected, not read
 // as 15.
-export const parseTyped = (text: string, decimals = 18): Amount | null => {
+export const parseTyped = (text: string, decimals: number): Amount | null => {
   const t = text.trim();
   if (t.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(t)) return null;
-  try {
-    const v = utils.parseUnits(t.replace(/,/g, '') || '0', decimals);
-    return DecimalBigNumber.fromBN(v, decimals);
-  } catch {
-    return null;
-  }
+  return parsedAmount(t.replace(/,/g, '') || '0', decimals) ?? null;
 };
+
+// Shown when parseTyped returns null.
+export const badAmountText = (decimals: number) =>
+  `Enter a number with at most ${decimals} decimal places`;
 
 /* ---------- auction outcome ---------- */
 
+type Outcome = Pick<
+  Auction,
+  'price' | 'totalDeposits' | 'funding' | 'filledBids'
+>;
+
 // The share of the deposits the funding fills, from 0 to 1.
-export const fundedFraction = (a: Auction): Amount => {
+export const fundedFraction = (a: Outcome): Amount => {
   // settlement().filledBids: exact, including the contract's rounding
-  if (a.filledBids && !a.totalDeposits.isZero())
-    return minDBN(ONE, a.filledBids.div(a.totalDeposits, 18));
-  const required = a.totalDeposits.mul(a.price);
-  return required.isZero() ? ZERO : minDBN(ONE, a.funding.div(required, 18));
+  const [funded, needed] = a.filledBids
+    ? [a.filledBids, a.totalDeposits]
+    : [a.funding, a.totalDeposits.mul(a.price)];
+  return isPositive(needed)
+    ? BigRational.min(BigRational.ONE, funded.div(needed))
+    : ZERO;
 };
 
 export const fillPct = (a: Auction) =>
   Math.round(toNumber(fundedFraction(a)) * 100);
+
+// The unfilled part of a deposit, rounded down like claim() does.
+export const refundFor = (a: Outcome, deposit: Amount, decimals: number) =>
+  roundDown(deposit.sub(deposit.mul(fundedFraction(a))), decimals);
 
 // What claim() pays one depositor: the pro-rata fill and the unfilled refund.
 export const settlementFor = (a: Auction, deposit: Amount, now: Date) => {
@@ -108,15 +103,10 @@ export const settlementFor = (a: Auction, deposit: Amount, now: Date) => {
   if (p === 'Cancelled')
     return { filledBid: ZERO, fill: ZERO, refund: deposit };
   if (p !== 'Settlement') return null;
-  const filledBid = roundTo(
-    deposit.mul(fundedFraction(a)),
-    deposit.getDecimals()
-  );
-  return {
-    filledBid,
-    fill: filledBid.mul(a.price),
-    refund: deposit.sub(filledBid),
-  };
+  const refund = refundFor(a, deposit, a.bidDecimals);
+  // The fill is its own share: the unit the refund rounds off buys nothing.
+  const fill = deposit.mul(fundedFraction(a)).mul(a.price);
+  return { filledBid: deposit.sub(refund), fill, refund };
 };
 
 /* ---------- formatting ---------- */
@@ -135,10 +125,6 @@ export const fmtAmount = (d: Amount) => {
   const s = fmt(d);
   return s === '0' && isPositive(d) ? '<0.01' : s;
 };
-
-// A typed amount, rounded for display, e.g. in a notification. The amount
-// sent is still the typed one, in full.
-export const fmtTyped = (text: string) => fmtAmount(parseTyped(text) ?? ZERO);
 
 const fmtWhole = (n: number) =>
   n.toLocaleString('en-US', { maximumFractionDigits: 0 });

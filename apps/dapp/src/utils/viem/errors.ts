@@ -1,9 +1,53 @@
-import { BaseError, UserRejectedRequestError } from 'viem';
+import {
+  BaseError,
+  ContractFunctionRevertedError,
+  ContractFunctionZeroDataError,
+  InternalRpcError,
+  isHex,
+  UserRejectedRequestError,
+} from 'viem';
+
+/**
+ * The wallet left the account or network a request was for, so it was asked for
+ * nothing more.
+ */
+export class WalletChangedError extends BaseError {
+  override name = 'WalletChangedError';
+  constructor(what: 'account' | 'network') {
+    super(
+      `Your wallet's ${what} changed, so it was not asked for anything more. Try again.`
+    );
+  }
+}
+
+/** The wallet refused, or was never asked. */
+export function endedUnsigned(e: unknown): boolean {
+  return isUserRejection(e) || e instanceof WalletChangedError;
+}
 
 export function isUserRejection(e: unknown): boolean {
   return (
     e instanceof BaseError &&
     e.walk((cause) => cause instanceof UserRejectedRequestError) !== null
+  );
+}
+
+/**
+ * Whether a contract refused a read, or isn't there. Any other failure says
+ * nothing about the contract.
+ */
+export function isRevert(e: unknown): boolean {
+  if (!(e instanceof BaseError)) return false;
+  if (e.walk((c) => c instanceof ContractFunctionZeroDataError)) return true;
+  const revert = e.walk((c) => c instanceof ContractFunctionRevertedError);
+  if (!(revert instanceof ContractFunctionRevertedError)) return false;
+  // viem calls a node's internal error a revert too. That one has no revert
+  // data, and doesn't say "revert".
+  const internal = e.walk((c) => c instanceof InternalRpcError);
+  return (
+    isHex(revert.raw) ||
+    !(internal instanceof InternalRpcError) ||
+    /revert/i.test(internal.details)
   );
 }
 

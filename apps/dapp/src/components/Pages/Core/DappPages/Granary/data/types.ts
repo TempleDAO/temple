@@ -1,11 +1,10 @@
-import type { DecimalBigNumber } from 'utils/DecimalBigNumber';
+import type { Amount } from 'utils/amount';
 
 // Shapes the Granary screens read. The data source (see source.ts) produces
 // them from the Granary indexer and the contracts.
 
-// A token amount in whole tokens, exact: it carries its token's decimals.
 // derive.ts formats it for display.
-export type Amount = DecimalBigNumber;
+export type { Amount };
 
 // A token's symbol, as configured in constants/config for its address.
 export type Token = string;
@@ -34,6 +33,7 @@ export type Auction = {
   id: string; // the auction contract's address
   bidToken: Token;
   fillToken: Token;
+  bidDecimals: number; // the bid token's
   number: number; // per pair, in creation order
   price: Amount; // fillToken per whole bidToken
   createdAt?: Date;
@@ -122,7 +122,7 @@ export type Balances = Partial<Record<Token, Amount>>;
 export type SetWishRequest = {
   give: Token;
   get: Token;
-  amount: string; // whole tokens of give, no separators
+  amount: Amount; // of give
   durationDays: number;
 };
 

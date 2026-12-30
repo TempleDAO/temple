@@ -1,4 +1,5 @@
 import type {
+  Amount,
   Auction,
   Balances,
   IndexerStatus,
@@ -53,14 +54,14 @@ export interface GranaryDataSource {
   deposit(
     account: string,
     auction: Auction,
-    amount: string,
+    amount: Amount,
     flow: DepositFlow
   ): Promise<TxReceipt>;
   // FixedPriceAuction.withdrawDeposit(amount); 'all' withdraws the exact deposit
   withdrawDeposit(
     account: string,
     auction: Auction,
-    amount: string
+    amount: Amount | 'all'
   ): Promise<TxReceipt>;
   // FixedPriceAuction.claim()
   claim(account: string, auction: Auction): Promise<TxReceipt>;
@@ -74,11 +75,11 @@ export interface GranaryDataSource {
   /* ---------- staking writes: resolve once mined (not indexed) ---------- */
   // TempleGoldStaking.stake(amount), after ensuring the TEMPLE allowance.
   // With a Safe, a new stake aborts an earlier one still waiting for its approval
-  stake(account: string, amount: string): Promise<TxReceipt>;
+  stake(account: string, amount: Amount): Promise<TxReceipt>;
   // TempleGoldStaking.withdraw(amount, claimRewards)
   unstake(
     account: string,
-    amount: string,
+    amount: Amount,
     claimRewards: boolean
   ): Promise<TxReceipt>;
   // TempleGoldStaking.getReward(account)

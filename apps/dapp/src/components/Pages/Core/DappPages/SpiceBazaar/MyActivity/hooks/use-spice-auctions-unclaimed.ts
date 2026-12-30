@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { getAppConfig } from 'constants/config';
 import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
-import { fromAtto } from 'utils/bigNumber';
+import { sumBr, ZERO } from 'utils/amount';
+import { pastAuctionKeys } from 'utils/react-query-helpers';
 import { lastEndedEpoch } from './last-ended-epoch';
-import { UNCLAIMED_KEY } from './use-claim-past-auction';
 
 const { spiceAuctions } = getAppConfig().spiceBazaar;
 
@@ -14,9 +14,9 @@ export const useSpiceAuctionsUnclaimed = () => {
   const { papi } = useApiManager();
 
   return useQuery({
-    queryKey: [UNCLAIMED_KEY, 'spice', wallet],
+    queryKey: pastAuctionKeys.unclaimedSpice(wallet),
     queryFn: async () => {
-      if (!wallet) return 0;
+      if (!wallet) return ZERO;
 
       const totals = await Promise.all(
         spiceAuctions.map(async (config) => {
@@ -30,10 +30,14 @@ export const useSpiceAuctionsUnclaimed = () => {
             wallet,
             endedEpochs
           );
-          return claimable.reduce((sum, c) => sum + fromAtto(c.amount), 0);
+          return sumBr(
+            claimable.map((c) =>
+              config.auctionToken.brFromBi(c.amount.toBigInt())
+            )
+          );
         })
       );
-      return totals.reduce((sum, total) => sum + total, 0);
+      return sumBr(totals);
     },
     staleTime: 30 * 1000,
     refetchOnWindowFocus: false,

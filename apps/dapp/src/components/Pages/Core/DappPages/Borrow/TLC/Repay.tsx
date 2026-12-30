@@ -1,7 +1,17 @@
+import { getAppConfig } from 'constants/config';
 import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
 import { formatToken } from 'utils/formatter';
-import { ITlcDataTypes } from 'types/typechain/contracts/interfaces/v2/templeLineOfCredit/ITempleLineOfCredit';
+import {
+  isRepayAll,
+  ltvOf,
+  maxRepay,
+  type Position,
+  repayAt,
+  showLtv,
+  sliderAt,
+  typed,
+} from '../math';
 import {
   FlexBetween,
   FlexColCenter,
@@ -15,11 +25,12 @@ import {
   Warning,
   Prices,
 } from '../index';
-import { ZERO, fromAtto } from 'utils/bigNumber';
-import { useMemo } from 'react';
+import { type Amount, isPositive, ZERO } from 'utils/amount';
+
+const { daiToken } = getAppConfig().tokens;
 
 interface IProps {
-  accountPosition: ITlcDataTypes.AccountPositionStructOutput | undefined;
+  accountPosition: Position | undefined;
   state: State;
   setState: React.Dispatch<React.SetStateAction<State>>;
   repay: () => void;
@@ -35,55 +46,19 @@ export const Repay: React.FC<IProps> = ({
   repayAll,
   prices,
 }) => {
-  // used for the range slider label
-  const maxPossibleLTV = useMemo(() => {
-    if (!accountPosition) return 0;
-
-    const newDebt = fromAtto(accountPosition.currentDebt);
-    const adjustedNewDebt = Math.max(newDebt, 0);
-    const estimatedLTV = (
-      (adjustedNewDebt / (fromAtto(accountPosition.collateral) * prices.tpi)) *
-      100
-    ).toFixed(2);
-
-    return Number(estimatedLTV);
-  }, [prices.tpi, accountPosition]);
-
-  // used for the estimated LTV label
-  const getEstimatedLTV = (): string => {
-    if (!accountPosition) return '0.00';
-
-    // Calculate the new debt after repayment.
-    const newDebt =
-      fromAtto(accountPosition.currentDebt) - Number(state.repayValue);
-
-    // Ensure newDebt does not become negative, which could happen with incorrect repayValue.
-    const adjustedNewDebt = Math.max(newDebt, 0);
-
-    // Calculate the estimated LTV after repayment.
-    const estimatedLTV = (
-      (adjustedNewDebt / (fromAtto(accountPosition.collateral) * prices.tpi)) *
-      100
-    ).toFixed(2);
-
-    return estimatedLTV;
-  };
-
-  const shouldShowRepayAll = useMemo(() => {
-    return (
-      parseFloat(state.repayValue) ===
-      parseFloat(
-        formatToken(
-          accountPosition ? accountPosition.currentDebt : ZERO,
-          state.outputToken
-        )
-      )
+  const repayValue = typed(state.repayValue, daiToken);
+  const debt = accountPosition?.currentDebt ?? ZERO;
+  const balance = state.outputTokenBalance;
+  const ltvAt = (debt: Amount) =>
+    showLtv(
+      accountPosition && ltvOf(debt, accountPosition.collateral, prices.tpi)
     );
-  }, [accountPosition, state.outputToken, state.repayValue]);
 
-  const isRepayValueGreaterThanBalance = useMemo(() => {
-    return fromAtto(state.outputTokenBalance) < Number(state.repayValue);
-  }, [state.outputTokenBalance, state.repayValue]);
+  const max = maxRepay(debt, balance);
+  const shouldShowRepayAll = isRepayAll(repayValue, debt, balance);
+  // Repay All takes the debt, not the amount typed
+  const isRepayValueGreaterThanBalance =
+    !shouldShowRepayAll && repayValue.gt(balance);
 
   return (
     <>
@@ -101,22 +76,11 @@ export const Repay: React.FC<IProps> = ({
         onHintClick={() => {
           setState({
             ...state,
-            repayValue: accountPosition
-              ? accountPosition.currentDebt.gt(state.outputTokenBalance)
-                ? formatToken(state.outputTokenBalance, state.outputToken)
-                : formatToken(accountPosition.currentDebt, state.outputToken)
-              : '0',
+            repayValue: max,
           });
         }}
         min={0}
-        hint={`Max: ${formatToken(
-          accountPosition
-            ? accountPosition.currentDebt.gt(state.outputTokenBalance)
-              ? state.outputTokenBalance
-              : accountPosition.currentDebt
-            : ZERO,
-          state.outputToken
-        )}`}
+        hint={`Max: ${max}`}
         width="100%"
       />
       {isRepayValueGreaterThanBalance && (
@@ -125,38 +89,28 @@ export const Repay: React.FC<IProps> = ({
             <p>i</p>
           </InfoCircle>
           <p>
-            Amount exceeds your wallet balance of{' '}
-            {formatToken(state.outputTokenBalance, state.outputToken)} DAI
+            Amount exceeds your wallet balance of {formatToken(balance)} DAI
           </p>
         </Warning>
       )}
       <MarginTop />
-      <RangeLabel>Estimated DAI LTV: {getEstimatedLTV()}%</RangeLabel>
+      <RangeLabel>Estimated DAI LTV: {ltvAt(debt.sub(repayValue))}</RangeLabel>
       <RangeSlider
         onChange={(e) => {
           if (!accountPosition) return;
 
-          const sliderValue = Number(e.target.value); // This is between 0 and 100
-          const maxRepayable = fromAtto(accountPosition.currentDebt); // Maximum that can be repaid
-          const repayAmount = (sliderValue / 100) * maxRepayable; // Direct mapping of slider to repay amount
-
-          setState({ ...state, repayValue: repayAmount.toFixed(2) });
+          setState({
+            ...state,
+            repayValue: repayAt(e.target.value, debt, balance),
+          });
         }}
         min={0}
         max={100}
-        value={
-          (Number(state.repayValue) /
-            fromAtto(accountPosition ? accountPosition.currentDebt : ZERO)) *
-          100
-        }
-        progress={
-          (Number(state.repayValue) /
-            fromAtto(accountPosition ? accountPosition.currentDebt : ZERO)) *
-          100
-        }
+        value={sliderAt(repayValue, debt)}
+        progress={sliderAt(repayValue, debt)}
       />
       <FlexBetween>
-        <RangeLabel>{maxPossibleLTV}%</RangeLabel>
+        <RangeLabel>{ltvAt(debt)}</RangeLabel>
         <RangeLabel>0%</RangeLabel>
       </FlexBetween>
       <FlexColCenter>
@@ -168,9 +122,11 @@ export const Repay: React.FC<IProps> = ({
               return repay();
             }
           }}
-          // Disable if repay amount is lte zero, or gt wallet balance
+          // the contract refuses to take more than the debt
           disabled={
-            Number(state.repayValue) <= 0 || isRepayValueGreaterThanBalance
+            !isPositive(repayValue) ||
+            isRepayValueGreaterThanBalance ||
+            (!shouldShowRepayAll && repayValue.gt(debt))
           }
           style={{ width: 'auto' }}
         >

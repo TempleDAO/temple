@@ -7,11 +7,8 @@ import { TopNav } from 'components/Pages/Core/DappPages/SpiceBazaar/components/T
 import { MobileTopNav } from 'components/Pages/Core/DappPages/SpiceBazaar/components/MobileTopNav';
 import Loader from 'components/Loader/Loader';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  GranaryProvider,
-  granaryKeys,
-  useGranary,
-} from 'providers/GranaryProvider';
+import { GranaryProvider, useGranary } from 'providers/GranaryProvider';
+import { granaryKeys } from 'utils/react-query-helpers';
 import { NowProvider, useTickingNow, WallClockProvider } from './data/hooks';
 import { BASE, paths } from './paths';
 import { Btn, Note, Stack } from './ui';

@@ -9,6 +9,7 @@ import {
 } from 'viem';
 import { mainnet } from 'viem/chains';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WalletChangedError } from 'utils/viem/errors';
 import type { PublicClient } from 'utils/viem/types';
 import { lcAddress } from './address';
 import { createSafeApi } from './api';
@@ -617,33 +618,36 @@ describe('safeSignature', () => {
     expect(result).toEqual(ok(PREPARED));
   });
 
-  it('points to Safe before the wallet answers, then throws its rejection', async () => {
-    const { publicClient } = scriptedChain(CHAIN);
-    const service = scriptedSafeService([{}]);
-    const safe = (
-      await createSafeApi(SERVICE, publicClient, SAFE, service.fetchFn)
-    )._unsafeUnwrap();
-    const rejection = new UserRejectedRequestError(
-      new Error('User rejected the request.')
-    );
-    let reject: (e: Error) => void = () => {};
-    const waiting: SafeWaiting[] = [];
-    const answer = safeSignature(
-      {
-        wallet: { kind: 'safe', safe },
-        request: {
-          kind: 'send',
-          request: () => new Promise<Hex>((_, r) => (reject = r)),
+  it.each([
+    ['rejection', new UserRejectedRequestError(new Error('User denied'))],
+    ['change of account', new WalletChangedError('account')],
+  ])(
+    'points to Safe before the wallet answers, then throws its %s',
+    async (_, rejection) => {
+      const { publicClient } = scriptedChain(CHAIN);
+      const service = scriptedSafeService([{}]);
+      const safe = (
+        await createSafeApi(SERVICE, publicClient, SAFE, service.fetchFn)
+      )._unsafeUnwrap();
+      let reject: (e: Error) => void = () => {};
+      const waiting: SafeWaiting[] = [];
+      const answer = safeSignature(
+        {
+          wallet: { kind: 'safe', safe },
+          request: {
+            kind: 'send',
+            request: () => new Promise<Hex>((_, r) => (reject = r)),
+          },
+          signable: SIGNABLE,
+          onWaiting: (w) => waiting.push(w),
         },
-        signable: SIGNABLE,
-        onWaiting: (w) => waiting.push(w),
-      },
-      new AbortController().signal
-    );
-    expect(waiting).toEqual([SIGN_IN_SAFE]);
-    reject(rejection);
-    await expect(answer).rejects.toBe(rejection);
-  });
+        new AbortController().signal
+      );
+      expect(waiting).toEqual([SIGN_IN_SAFE]);
+      reject(rejection);
+      await expect(answer).rejects.toBe(rejection);
+    }
+  );
 
   it.each<{
     name: string;

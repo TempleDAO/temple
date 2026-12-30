@@ -1,6 +1,4 @@
-import { formatBigNumber, getTokenInfo } from 'components/Vault/utils';
-import { TICKER_SYMBOL } from 'enums/ticker-symbol';
-import { BigNumber } from 'ethers';
+import type { Amount } from './amount';
 
 /**
  * Formats the input number to 2 decimals if it has decimals or no decimals if no decimals
@@ -11,22 +9,11 @@ export const formatNumber = (n: number | string): number => {
   return n % 1 === 0 ? n : +Number(n).toFixed(2);
 };
 
-export const formatNumberWithCommas = (n: number | string): string => {
-  if (typeof n === 'string') n = Number(n);
-  return formatNumber(n)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-};
+const groupThousands = (text: string) =>
+  text.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
-export const formatNumberWithCommasAndDecimals = (
-  n: number | string
-): string => {
-  if (typeof n === 'string') n = Number(n);
-  const fixed = Number(n).toFixed(2);
-  const parts = fixed.split('.');
-  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return parts.join('.');
-};
+export const formatNumberWithCommas = (n: number | string): string =>
+  groupThousands(formatNumber(n).toString());
 
 export const formatNumberFixedDecimals = (
   n: number | string,
@@ -36,16 +23,17 @@ export const formatNumberFixedDecimals = (
   return +Number(n).toFixed(decimals);
 };
 
-export const formatToken = (
-  value: BigNumber | undefined,
-  token: TICKER_SYMBOL
-) => {
-  if (!value) return '0';
-  return `${formatNumberFixedDecimals(
-    formatBigNumber(value, getTokenInfo(token).decimals),
-    2
-  )}`;
-};
+// Up to two decimals: "1234.5", "0".
+export const formatToken = (value: Amount) =>
+  value.toDecimalString(2).replace(/\.?0+$/, '');
+
+// "$1,234.50"
+export const formatUsd = (value: Amount) =>
+  `$${value.toDecimalString(2, { thousandsSeparator: ',' })}`;
+
+// "1,234.5". Not for an input box, which takes no commas.
+export const formatTokenWithCommas = (value: Amount) =>
+  groupThousands(formatToken(value));
 
 export const formatNumberAbbreviated = (number: number) => {
   const stringified = number.toString();

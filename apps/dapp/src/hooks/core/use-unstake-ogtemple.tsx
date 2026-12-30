@@ -4,16 +4,17 @@ import useRequestState from 'hooks/use-request-state';
 import { useWallet } from 'providers/WalletProvider';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { useStaking } from 'providers/StakingProvider';
-import { getBigNumberFromString } from 'components/Vault/utils';
+import type { Amount } from 'utils/amount';
 import { getAppConfig } from 'constants/config';
 
-const { templeStaking } = getAppConfig().contracts;
+const { contracts, tokens } = getAppConfig();
+const { templeStaking } = contracts;
 
-export const useUnstakeOGTemple = (onSuccess?: () => void) => {
+export const useUnstakeOGTemple = (onSuccess: () => Promise<void>) => {
   const { wallet, signer, ensureAllowance } = useWallet();
   const { unstake } = useStaking();
 
-  const unstakeRequest = async (amount: string) => {
+  const unstakeRequest = async (amount: Amount) => {
     if (!wallet || !signer) {
       console.error(
         'Missing wallet or signer when trying to unstake OGTemple.'
@@ -27,18 +28,18 @@ export const useUnstakeOGTemple = (onSuccess?: () => void) => {
     );
     const ogTempleAddress = await stakingContract.OG_TEMPLE();
     const ogTempleToken = new OGTemple__factory(signer).attach(ogTempleAddress);
-    const bigAmount = getBigNumberFromString(amount);
 
     await ensureAllowance(
       TICKER_SYMBOL.OG_TEMPLE_TOKEN,
       ogTempleToken,
       templeStaking.address,
-      bigAmount
+      tokens.ogTempleToken.biFromBr(amount)
     );
 
-    await unstake(bigAmount);
+    await unstake(amount);
 
-    onSuccess?.();
+    // the button stays disabled until the new balance is in
+    await onSuccess();
   };
 
   return useRequestState(unstakeRequest);

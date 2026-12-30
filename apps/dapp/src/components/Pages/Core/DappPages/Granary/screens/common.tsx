@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import linkSvg from 'assets/icons/link.svg?react';
 import type { Auction, Pair } from '../data/types';
+import { isPositive } from 'utils/amount';
 import {
   auctionName,
   deadlineOf,
@@ -13,7 +14,6 @@ import {
   fmtLeft,
   fmtM,
   fmtMonth,
-  isPositive,
   isRunning,
   pairIdOf,
   phaseOf,

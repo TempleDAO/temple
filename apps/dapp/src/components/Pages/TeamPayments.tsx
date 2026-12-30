@@ -8,7 +8,7 @@ import React, {
 import styled from 'styled-components';
 
 import { TempleTeamPayments__factory } from 'types/typechain';
-import { fromAtto } from 'utils/bigNumber';
+import { type Amount, isPositive, plain, toNumber, ZERO } from 'utils/amount';
 import { useWallet } from 'providers/WalletProvider';
 
 import Image from 'components/Image/Image';
@@ -16,9 +16,8 @@ import { Button } from 'components/Button/Button';
 import { InputSelect } from 'components/InputSelect/InputSelect';
 import eyeImage from 'assets/images/no-pupil-eye.png';
 import { getAppConfig } from 'constants/config';
-import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 
-const { teamPayments } = getAppConfig();
+const { teamPayments, tokens } = getAppConfig();
 
 type ReducerState = {
   collectingFixed: boolean;
@@ -26,9 +25,9 @@ type ReducerState = {
 };
 
 type TeamPaymentsState = ReducerState & {
-  allocationFixed: number;
-  claimableFixed: number;
-  remainingAllocationFixed: number;
+  allocationFixed: Amount;
+  claimableFixed: Amount;
+  remainingAllocationFixed: Amount;
   setSelectedEpoch: React.Dispatch<SetStateAction<number>>;
   onCollectTeamFixedPayment(): void;
 };
@@ -39,7 +38,8 @@ type Action =
   | { type: 'success-fixed' }
   | { type: 'failure-fixed' };
 
-const PAYMENT_TOKEN = TICKER_SYMBOL.DAI;
+const { daiToken } = tokens;
+const PAYMENT_TOKEN = daiToken.symbol;
 
 const reducerInitialState: ReducerState = {
   collectingFixed: false,
@@ -95,28 +95,31 @@ const TeamPayments = () => {
         </div>
 
         <TotalAllocation
-          title={`Total epoch allocation: ${allocationFixed} ${PAYMENT_TOKEN}`}
+          title={`Total epoch allocation: ${plain(allocationFixed)} ${PAYMENT_TOKEN}`}
         >
-          Total epoch allocation: {allocationFixed.toLocaleString()}{' '}
+          Total epoch allocation: {toNumber(allocationFixed).toLocaleString()}{' '}
           {PAYMENT_TOKEN}
         </TotalAllocation>
 
         <ButtonArea>
           <CollectionValues>
-            <label title={`Collectable: ${claimableFixed} ${PAYMENT_TOKEN}`}>
-              Collectable: {claimableFixed.toLocaleString()} {PAYMENT_TOKEN}
+            <label
+              title={`Collectable: ${plain(claimableFixed)} ${PAYMENT_TOKEN}`}
+            >
+              Collectable: {toNumber(claimableFixed).toLocaleString()}{' '}
+              {PAYMENT_TOKEN}
             </label>
             <label
-              title={`Vested: ${remainingAllocationFixed} ${PAYMENT_TOKEN}`}
+              title={`Vested: ${plain(remainingAllocationFixed)} ${PAYMENT_TOKEN}`}
             >
-              Vested: {remainingAllocationFixed.toLocaleString()}{' '}
+              Vested: {toNumber(remainingAllocationFixed).toLocaleString()}{' '}
               {PAYMENT_TOKEN}
             </label>
           </CollectionValues>
           <Button
             label={labelFixed}
             isUppercase
-            disabled={collectingFixed || claimableFixed <= 0}
+            disabled={collectingFixed || !isPositive(claimableFixed)}
             onClick={() => onCollectTeamFixedPayment()}
           />
         </ButtonArea>
@@ -146,11 +149,12 @@ function useTempleTeamPayments(): TeamPaymentsState {
     teamPayments ? teamPayments.length - 1 : 0
   );
 
-  const [claimableFixed, setClaimableFixed] = useState(0);
+  const [claimableFixed, setClaimableFixed] = useState(ZERO);
 
-  const [allocationFixed, setAllocationFixed] = useState(0);
+  const [allocationFixed, setAllocationFixed] = useState(ZERO);
 
-  const [remainingAllocationFixed, setRemainingAllocationFixed] = useState(0);
+  const [remainingAllocationFixed, setRemainingAllocationFixed] =
+    useState(ZERO);
 
   const [claimed, setClaimed] = useState(false);
 
@@ -196,29 +200,34 @@ function useTempleTeamPayments(): TeamPaymentsState {
         const fixedAllocation = await fixedTeamPayments.allocation(wallet);
         const fixedClaimedAmount = await fixedTeamPayments.claimed(wallet);
         if (stale) return;
-        const convertedFixedAlloc = fromAtto(fixedAllocation);
+        const convertedFixedAlloc = daiToken.brFromBi(
+          fixedAllocation.toBigInt()
+        );
         setRemainingAllocationFixed(
-          fromAtto(fixedAllocation.sub(fixedClaimedAmount))
+          daiToken.brFromBi(fixedAllocation.sub(fixedClaimedAmount).toBigInt())
         );
 
         setAllocationFixed(convertedFixedAlloc);
 
-        if (convertedFixedAlloc > 0) {
+        if (isPositive(convertedFixedAlloc)) {
           const fixedClaimable =
             await fixedTeamPayments.calculateClaimable(wallet);
           if (stale) return;
-          const convertedFixedClaimable = fromAtto(fixedClaimable);
+          const convertedFixedClaimable = daiToken.brFromBi(
+            fixedClaimable.toBigInt()
+          );
 
-          if (convertedFixedClaimable > 0) dispatch({ type: 'default-fixed' });
+          if (isPositive(convertedFixedClaimable))
+            dispatch({ type: 'default-fixed' });
           setClaimableFixed(convertedFixedClaimable);
         }
       }
     };
 
     // clear the last epoch's or wallet's amounts while these load
-    setAllocationFixed(0);
-    setRemainingAllocationFixed(0);
-    setClaimableFixed(0);
+    setAllocationFixed(ZERO);
+    setRemainingAllocationFixed(ZERO);
+    setClaimableFixed(ZERO);
     void getAllocationAndClaimableAmounts();
 
     return () => {

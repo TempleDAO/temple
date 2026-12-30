@@ -1,14 +1,26 @@
+import { getAppConfig } from 'constants/config';
 import { TradeButton } from '../../../NewUI/Home';
 import { Input } from '../../../NewUI/HomeInput';
 import checkmark from 'assets/images/newui-images/check.svg';
-import { ITlcDataTypes } from 'types/typechain/contracts/interfaces/v2/templeLineOfCredit/ITempleLineOfCredit';
+import {
+  borrowAt,
+  isOverMaxLtv,
+  ltvOf,
+  MAX_LTV,
+  maxBorrow,
+  maxText,
+  type Position,
+  showLimit,
+  showLtv,
+  sliderAt,
+  typed,
+} from '../math';
 import {
   Copy,
   FlexBetween,
   FlexColCenter,
   GradientContainer,
   InfoCircle,
-  MAX_LTV,
   MarginTop,
   Prices,
   RangeLabel,
@@ -20,16 +32,18 @@ import {
   TlcInfo,
   Warning,
 } from '../index';
-import { fromAtto, toAtto, ZERO } from 'utils/bigNumber';
+import { type Amount, isPositive, plain, ZERO } from 'utils/amount';
 import styled from 'styled-components';
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useState } from 'react';
+
+const { daiToken } = getAppConfig().tokens;
 
 interface IProps {
-  accountPosition: ITlcDataTypes.AccountPositionStructOutput | undefined;
+  accountPosition: Position | undefined;
   state: State;
   tlcInfo: TlcInfo | undefined;
   prices: Prices;
-  liquidationInfo: (debt?: number) => ReactNode;
+  liquidationInfo: (debt?: Amount) => ReactNode;
   setState: React.Dispatch<React.SetStateAction<State>>;
   borrow: () => void;
 }
@@ -45,32 +59,18 @@ export const Borrow: React.FC<IProps> = ({
 }) => {
   const [checkbox, setCheckbox] = useState(false);
 
-  const getEstimatedLTV = (): string => {
-    const tpi = prices.tpi;
-    return accountPosition
-      ? (
-          ((fromAtto(accountPosition.currentDebt) + Number(state.borrowValue)) /
-            (fromAtto(accountPosition?.collateral) * tpi)) *
-          100
-        ).toFixed(2)
-      : '0.00';
-  };
-
-  const maxBorrowValue = useMemo((): number => {
-    const userMaxBorrow = accountPosition
-      ? fromAtto(accountPosition.collateral) * prices.tpi * (MAX_LTV / 100) -
-        fromAtto(accountPosition.currentDebt)
-      : 0;
-
-    const userMaxBorrowBigNumber = toAtto(userMaxBorrow);
-
-    // Check if trvAvailable from the contract is less than the user max borrow
-    if (tlcInfo && tlcInfo.availableToBorrow.lt(userMaxBorrowBigNumber)) {
-      return fromAtto(tlcInfo.availableToBorrow || ZERO);
-    }
-
-    return userMaxBorrow;
-  }, [tlcInfo, accountPosition, prices.tpi]);
+  const borrowValue = typed(state.borrowValue, daiToken);
+  const max = maxText(
+    maxBorrow(accountPosition, prices.tpi, tlcInfo?.availableToBorrow)
+  );
+  const ltv =
+    accountPosition &&
+    ltvOf(
+      accountPosition.currentDebt.add(borrowValue),
+      accountPosition.collateral,
+      prices.tpi
+    );
+  const overAvailable = !!tlcInfo && borrowValue.gt(tlcInfo.availableToBorrow);
 
   return (
     <>
@@ -88,25 +88,26 @@ export const Borrow: React.FC<IProps> = ({
         onHintClick={() => {
           setState({
             ...state,
-            borrowValue: maxBorrowValue.toFixed(2),
+            borrowValue: max,
           });
         }}
         min={1000}
-        hint={`Max: ${maxBorrowValue.toFixed(2)}`}
+        hint={`Max: ${max}`}
         width="100%"
       />
 
-      {tlcInfo && tlcInfo.minBorrow > Number(state.borrowValue) && (
+      {tlcInfo && tlcInfo.minBorrow.gt(borrowValue) && (
         <Warning>
           <InfoCircle>
             <p>i</p>
           </InfoCircle>
           <p>
-            You must borrow at least {tlcInfo.minBorrow} {state.outputToken}
+            You must borrow at least {plain(tlcInfo.minBorrow)}{' '}
+            {state.outputToken}
           </p>
         </Warning>
       )}
-      {tlcInfo && tlcInfo.minBorrow < Number(state.borrowValue) && (
+      {tlcInfo && tlcInfo.minBorrow.lt(borrowValue) && (
         <Warning>
           <InfoCircle>
             <p>i</p>
@@ -117,50 +118,39 @@ export const Borrow: React.FC<IProps> = ({
           </p>
         </Warning>
       )}
-      {tlcInfo &&
-        fromAtto(tlcInfo.availableToBorrow) < Number(state.borrowValue) && (
-          <Warning>
-            <InfoCircle>
-              <p>i</p>
-            </InfoCircle>
-            <p>
-              Amount exceeds available DAI.
-              <br />
-              Current max borrow:{' '}
-              {tlcInfo.availableToBorrow
-                ? fromAtto(tlcInfo.availableToBorrow).toFixed(4)
-                : 0}{' '}
-              DAI
-            </p>
-          </Warning>
-        )}
+      {overAvailable && (
+        <Warning>
+          <InfoCircle>
+            <p>i</p>
+          </InfoCircle>
+          <p>
+            Amount exceeds available DAI.
+            <br />
+            Current max borrow: {tlcInfo.availableToBorrow.toDecimalString(
+              4
+            )}{' '}
+            DAI
+          </p>
+        </Warning>
+      )}
       <MarginTop />
-      <RangeLabel>Estimated DAI LTV: {getEstimatedLTV()}%</RangeLabel>
+      <RangeLabel>Estimated DAI LTV: {showLtv(ltv)}</RangeLabel>
       <RangeSlider
         onChange={(e) => {
           if (!accountPosition) return;
-          let ltvPercent = ((Number(e.target.value) / 100) * MAX_LTV) / 100;
-          // Min LTV allowed is the current LTV
-          const minLtv = fromAtto(accountPosition.loanToValueRatio);
-          if (ltvPercent < minLtv) ltvPercent = minLtv;
-          // Compute the DAI value for the input element based on the LTV change
-          const daiValue = (
-            fromAtto(accountPosition.collateral) * prices.tpi * ltvPercent -
-            fromAtto(accountPosition.currentDebt)
-          ).toFixed(2);
           setState({
             ...state,
-            borrowValue: `${Number(daiValue) > 0 ? daiValue : '0'}`,
+            borrowValue: borrowAt(e.target.value, accountPosition, prices.tpi),
           });
         }}
         min={0}
         max={100}
-        value={(Number(getEstimatedLTV()) / MAX_LTV) * 100}
-        progress={(Number(getEstimatedLTV()) / MAX_LTV) * 100}
+        value={sliderAt(ltv ?? ZERO, MAX_LTV)}
+        progress={sliderAt(ltv ?? ZERO, MAX_LTV)}
       />
       <FlexBetween>
         <RangeLabel>0%</RangeLabel>
-        <RangeLabel>{MAX_LTV}%</RangeLabel>
+        <RangeLabel>{showLimit(MAX_LTV)}</RangeLabel>
       </FlexBetween>
       <GradientContainer>
         <Apy>
@@ -168,7 +158,7 @@ export const Borrow: React.FC<IProps> = ({
           <span>interest rate</span>
         </Apy>
         <Rule />
-        <Copy>{liquidationInfo(Number(state.borrowValue))}</Copy>
+        <Copy>{liquidationInfo(borrowValue)}</Copy>
       </GradientContainer>
       <RiskAcknowledgement>
         <Checkbox
@@ -188,14 +178,11 @@ export const Borrow: React.FC<IProps> = ({
           onClick={() => borrow()}
           disabled={
             !checkbox ||
-            (accountPosition &&
-              fromAtto(accountPosition.maxBorrow) <
-                Number(state.borrowValue)) ||
-            (tlcInfo && tlcInfo.minBorrow > Number(state.borrowValue)) ||
-            (tlcInfo &&
-              fromAtto(tlcInfo.availableToBorrow) <
-                Number(state.borrowValue)) ||
-            Number(getEstimatedLTV()) > MAX_LTV
+            !isPositive(borrowValue) ||
+            (accountPosition && accountPosition.maxBorrow.lt(borrowValue)) ||
+            (tlcInfo && tlcInfo.minBorrow.gt(borrowValue)) ||
+            overAvailable ||
+            isOverMaxLtv(ltv)
           }
         >
           Borrow

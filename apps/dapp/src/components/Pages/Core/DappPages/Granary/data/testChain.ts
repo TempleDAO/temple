@@ -1,4 +1,6 @@
 import { BigNumber, providers, utils } from 'ethers';
+import { createPublicClient, custom } from 'viem';
+import { sepolia } from 'viem/chains';
 
 export const SAFE = '0x1111111111111111111111111111111111111111';
 export const OWNER = '0x2222222222222222222222222222222222222222';
@@ -28,6 +30,16 @@ export class ScriptedChain extends providers.StaticJsonRpcProvider {
 
   constructor() {
     super('http://unused.invalid', 11155111);
+  }
+
+  /** The same chain, for the reads that use viem. */
+  publicClient() {
+    return createPublicClient({
+      chain: sepolia,
+      transport: custom({
+        request: ({ method, params }) => this.send(method, params),
+      }),
+    });
   }
 
   mine(hash: string, status = 1, logs: RpcLog[] = []) {
