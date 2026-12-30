@@ -4,6 +4,7 @@
   "scripts": {
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives .",
     "lint:fix": "pnpm lint --fix",
+    "ci:fix": "pnpm check && pnpm lint:fix && pnpm format",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "vitest run",
