@@ -10,6 +10,8 @@ export interface WalletState {
   walletAddress: string | undefined;
   // current
   balance: Balance;
+  // the balances couldn't be read, so the zeros in `balance` mean nothing
+  isBalanceUnknown: boolean;
 
   isConnected: boolean;
   // true while a page load restores the last wallet
