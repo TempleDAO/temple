@@ -4,10 +4,18 @@ import type { Token } from 'utils/token';
 export type ChainId = number;
 export type ContractAddress = string;
 
+export type Rpc = {
+  url: string;
+  // the most requests it takes in one JSON-RPC batch, if it has a low limit
+  maxBatch?: number;
+};
+
 export type Chain = {
   id: number;
   viemChain: ViemChain;
-  rpcUrl: string;
+  // Public endpoints, so none may carry a key. The first is preferred until they
+  // are ranked, and is the one a WalletConnect wallet reads from.
+  rpcs: [Rpc, ...Rpc[]];
   // the chain's name in Safe's service and app links: eth:0x1234…
   safeShortName: string;
   explorer: {

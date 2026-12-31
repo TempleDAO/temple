@@ -10,7 +10,11 @@ const ETH_SPICE_BAZAAR_SUBGRAPH_URL =
 const ETH_MAINNET: Chain = {
   id: mainnet.id,
   viemChain: mainnet,
-  rpcUrl: 'https://ethereum-rpc.publicnode.com',
+  rpcs: [
+    { url: 'https://ethereum-rpc.publicnode.com' },
+    { url: 'https://xrpc.cl/eth', maxBatch: 2 },
+    { url: 'https://eth.drpc.org', maxBatch: 3 },
+  ],
   safeShortName: 'eth',
   explorer: {
     contractUrl: (address: string) => `https://etherscan.io/address/${address}`,
