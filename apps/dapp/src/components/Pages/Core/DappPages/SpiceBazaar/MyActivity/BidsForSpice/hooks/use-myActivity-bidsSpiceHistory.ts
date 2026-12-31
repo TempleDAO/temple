@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import { user, cachedSubgraphQuery } from 'utils/subgraph';
 import { useWallet } from 'providers/WalletProvider';
 import type { Transaction } from '../DataTables/BidDataTable';
@@ -71,14 +71,11 @@ export const useMyActivityBidsSpiceHistory = (): {
             );
           } else if (canClaim) {
             try {
-              const auction = await papi.getContract(
-                targetAuction.contractConfig
-              );
-              const [claimable] = await auction.getClaimableForEpochs(wallet, [
-                p.auctionInstance.epoch,
-              ]);
-              claimableTokens = targetAuction.auctionToken.brFromBi(
-                claimable.amount.toBigInt()
+              [claimableTokens] = await papi.pastAuctions.fetchClaimableSpice(
+                targetAuction.contractConfig,
+                targetAuction.auctionToken,
+                wallet,
+                [Number(p.auctionInstance.epoch)]
               );
             } catch (err) {
               console.error(
@@ -112,14 +109,16 @@ export const useMyActivityBidsSpiceHistory = (): {
     }
   }, [wallet, papi]);
 
+  // Refetches for the wallet of that moment: a Safe's claim can end after the
+  // user moved to another one.
+  const [refreshes, refetch] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     void fetchData();
-    // oxlint-disable-next-line react/exhaustive-deps
-  }, [wallet]);
+  }, [fetchData, refreshes]);
 
   return {
     data,
     loading,
-    refetch: fetchData,
+    refetch,
   };
 };

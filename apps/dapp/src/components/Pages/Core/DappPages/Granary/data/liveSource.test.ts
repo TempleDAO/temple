@@ -1,32 +1,54 @@
-import { BigNumber, Signer, utils } from 'ethers';
+import {
+  type Abi,
+  type Address,
+  encodeErrorResult,
+  encodeFunctionData,
+  erc20Abi,
+  type Hex,
+} from 'viem';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import app from 'constants/config/preview';
 import { createProviderApi } from 'services/ProviderApi';
-import {
-  ERC20__factory,
-  IFixedPriceAuction__factory,
-  TempleGoldStaking__factory,
-} from 'types/typechain';
+import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
+import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
+import { wishingWellAbi } from 'constants/abis/WishingWell';
+import type { ConnectSigner } from 'services/SignerApi';
 import { fromDecimal, plain } from 'utils/amount';
 import { newToken } from 'utils/token';
 import { fmt } from './derive';
 import { createLiveSource } from './liveSource';
 import type { RawAuction, RawPosition } from './indexer';
-import { OWNER, SAFE, ScriptedChain, TX_HASH } from './testChain';
-import type { Auction } from './types';
+import {
+  hashOf,
+  OWNER,
+  SAFE,
+  ScriptedChain,
+  TOKEN,
+  TX_HASH,
+} from 'utils/viem/testChain';
+import type { Auction, Wish } from './types';
 
 const AUCTION = '0x3333333333333333333333333333333333333333';
-const STAKING = '0x4444444444444444444444444444444444444444';
-const ONE = BigNumber.from(10).pow(18);
-const erc20 = ERC20__factory.createInterface();
-const auctionAbi = IFixedPriceAuction__factory.createInterface();
-const APPROVE = erc20.encodeFunctionData('approve', [AUCTION, ONE]);
-const APPROVE_STAKE = erc20.encodeFunctionData('approve', [STAKING, ONE]);
-const STAKE = TempleGoldStaking__factory.createInterface().encodeFunctionData(
-  'stake',
-  [ONE]
-);
-const DEPOSIT = auctionAbi.encodeFunctionData('deposit', [ONE]);
+const STAKING = app.contracts.templeGoldStaking.address as Address;
+const ONE = 10n ** 18n;
+const approve = (spender: Address) =>
+  encodeFunctionData({
+    abi: erc20Abi,
+    functionName: 'approve',
+    args: [spender, ONE],
+  });
+const APPROVE = approve(AUCTION);
+const APPROVE_STAKE = approve(STAKING);
+const STAKE = encodeFunctionData({
+  abi: templeGoldStakingAbi,
+  functionName: 'stake',
+  args: [ONE],
+});
+const DEPOSIT = encodeFunctionData({
+  abi: fixedPriceAuctionAbi,
+  functionName: 'deposit',
+  args: [ONE],
+});
 
 const token = app.granary.wishTokens[0];
 const auction = { id: AUCTION, bidToken: token.symbol } as Auction;
@@ -35,32 +57,27 @@ auction.fillToken = app.granary.wishTokens[1].symbol;
 let chain: ScriptedChain;
 let steps: string[];
 let notified: string[];
+let approved: string[];
+let connectSigner: ConnectSigner;
 // Safe prompts on show now, and at each request sent to the wallet
 let prompts: number;
 let promptsAtSend: number[];
 let promptsAtWait: number[];
-let ensureAllowance: (signer: Signer) => Promise<void>;
 
 const source = (subgraphUrl = '', wishTokens = app.granary.wishTokens) => {
-  const papi = createProviderApi(app, () => chain.publicClient());
-  papi.providers.put(app.granary.chainId, chain);
+  const papi = createProviderApi(app, () => chain.client);
   return createLiveSource({
     papi,
     config: { ...app.granary, subgraphUrl, wishTokens },
     tokens: app.tokens,
-    staking: {
-      ...app.contracts.templeGoldStaking,
-      chainId: app.granary.chainId,
-      address: STAKING,
-    },
+    staking: app.contracts.templeGoldStaking,
     getWallet: () => ({
-      // tied to an address, as WalletProvider's are
-      getSigner: async () => chain.getSigner(chain.accounts[0]),
-      ensureAllowance: (_s, _t, _sp, _a, signer) => ensureAllowance(signer),
-      showSafePrompt: () => {
-        prompts++;
-        return () => prompts--;
-      },
+      connectSigner: (account, signal) =>
+        connectSigner({ account, chainId: app.granary.chainId }, signal, () => {
+          prompts++;
+          return () => prompts--;
+        }),
+      onApproved: (symbol) => approved.push(symbol),
       onSafeWait: (hash) => {
         promptsAtWait.push(prompts);
         notified.push(hash);
@@ -74,8 +91,13 @@ const deposit = (account: string, signal = new AbortController().signal) =>
     onStep: (step) => steps.push(step),
   });
 
-beforeEach(() => {
+const lower = (address: string) => address.toLowerCase();
+// each transaction the wallet was asked for: the contract, and the call
+const calls = () => chain.sent.map(({ to, data }) => [lower(to), data]);
+
+beforeEach(async () => {
   chain = new ScriptedChain();
+  connectSigner = await chain.connectWallet();
   // a Safe that needs one signature: each request executes at once
   chain.onSend = () => {
     promptsAtSend.push(prompts);
@@ -85,10 +107,10 @@ beforeEach(() => {
   };
   steps = [];
   notified = [];
+  approved = [];
   prompts = 0;
   promptsAtSend = [];
   promptsAtWait = [];
-  ensureAllowance = async () => undefined;
   vi.stubGlobal('fetch', async () => Response.json({}, { status: 404 }));
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -96,17 +118,18 @@ afterEach(() => vi.unstubAllGlobals());
 describe('a Safe', () => {
   it('approves, then deposits, sending no gas for Safe to turn into safeTxGas', async () => {
     await deposit(SAFE);
-    expect(chain.sent.map(({ data, gas }) => ({ data, gas }))).toEqual([
-      { data: APPROVE, gas: '0x0' },
-      { data: DEPOSIT, gas: '0x0' },
+    expect(calls()).toEqual([
+      [lower(token.address), APPROVE],
+      [AUCTION, DEPOSIT],
     ]);
+    expect(chain.sent.map((tx) => tx.gas)).toEqual(['0x0', '0x0']);
     expect(steps).toEqual(['approval', 'confirm', 'deposit', 'updating']);
     // the deposit card shows this wait itself
     expect(notified).toEqual([]);
   });
 
   it('skips the approval when the allowance is enough', async () => {
-    chain.allowance = 2 ** 40;
+    chain.allowance = ONE;
     await source().deposit(SAFE, auction, fromDecimal('0.000000000001'), {
       signal: new AbortController().signal,
       onStep: (step) => steps.push(step),
@@ -156,16 +179,31 @@ describe('a Safe', () => {
     expect(prompts).toBe(0);
   });
 
+  it('reports lost contact after the page is left', async () => {
+    const controller = new AbortController();
+    chain.onSend = () => {
+      controller.abort();
+      throw new Error('Request expired. Please try again.');
+    };
+    await expect(deposit(SAFE, controller.signal)).rejects.toMatchObject({
+      code: 'SafeLostContact',
+    });
+    expect(prompts).toBe(0);
+  });
+
   it('approves, then stakes, with a notification for each', async () => {
     await source().stake(SAFE, fromDecimal('1'));
-    expect(chain.sent.map((tx) => tx.data)).toEqual([APPROVE_STAKE, STAKE]);
+    expect(calls()).toEqual([
+      [TOKEN, APPROVE_STAKE],
+      [lower(STAKING), STAKE],
+    ]);
     expect(notified).toEqual([TX_HASH, TX_HASH]);
     // each prompt goes before the wait for the owners
     expect(promptsAtWait).toEqual([0, 0]);
   });
 
   describe('staking again while an earlier stake waits', () => {
-    const hash = (n: number) => utils.id(`request ${n}`);
+    const hash = (n: number) => hashOf(`request ${n}`);
     // the owners execute the nth request sent to the wallet
     const execute = (n: number) => {
       chain.transactions.push({ hash: hash(n), blockNumber: null });
@@ -178,7 +216,6 @@ describe('a Safe', () => {
       chain.onSend = () => hash(chain.sent.length);
     });
     afterEach(() => {
-      chain.removeAllListeners();
       vi.useRealTimers();
     });
 
@@ -225,7 +262,7 @@ describe('a Safe', () => {
     });
 
     it('still follows an earlier stake already proposed', async () => {
-      chain.allowance = 2 ** 40;
+      chain.allowance = ONE;
       const live = source();
       const first = live.stake(SAFE, fromDecimal('0.000000000001'));
       await pass();
@@ -245,31 +282,19 @@ describe('an ordinary wallet', () => {
     chain.accounts = [OWNER];
   });
 
-  it('deposits with its own gas and no Safe steps', async () => {
+  it('approves, then deposits, with gas to spare and no Safe steps', async () => {
     await deposit(OWNER);
-    expect(chain.sent.map((tx) => tx.data)).toEqual([DEPOSIT]);
-    expect(chain.sent[0].gas).not.toBe('0x0');
+    expect(chain.sent.map((tx) => tx.data)).toEqual([APPROVE, DEPOSIT]);
+    // a quarter over the 21,000 estimated
+    expect(chain.sent.map((tx) => Number(tx.gas))).toEqual([26_250, 26_250]);
     expect(steps).toEqual(['updating']);
-    expect(promptsAtSend).toEqual([0]);
-  });
-
-  it("sends an amount in the bid token's own decimals, and none finer", async () => {
-    const usdc = newToken({ ...token, decimals: 6 });
-    const live = source('', [usdc, app.granary.wishTokens[1]]);
-    const send = (amount: string) =>
-      live.deposit(OWNER, auction, fromDecimal(amount), {
-        signal: new AbortController().signal,
-        onStep: () => undefined,
-      });
-    await expect(send('1.1234567')).rejects.toThrow('InvalidAmount');
-    expect(chain.sent).toEqual([]);
-    await send('1.5');
-    expect(chain.sent.map((tx) => tx.data)).toEqual([
-      auctionAbi.encodeFunctionData('deposit', [1_500_000]),
-    ]);
+    expect(approved).toEqual([token.symbol]);
+    expect(notified).toEqual([]);
+    expect(promptsAtSend).toEqual([0, 0]);
   });
 
   it('sends both of two quick stakes', async () => {
+    chain.allowance = ONE;
     const live = source();
     await Promise.all([
       live.stake(OWNER, fromDecimal('1')),
@@ -279,16 +304,278 @@ describe('an ordinary wallet', () => {
   });
 
   it('is not asked to deposit after switching account, or leaving, mid-approval', async () => {
-    ensureAllowance = async () => {
+    const mineApproval = chain.onSend;
+    chain.onSend = () => {
       chain.accounts = [AUCTION];
+      return mineApproval();
     };
-    await expect(deposit(OWNER)).rejects.toThrow('Wallet changed');
+    await expect(deposit(OWNER)).rejects.toThrow('account changed');
+    expect(chain.sent.map((tx) => tx.data)).toEqual([APPROVE]);
 
     chain.accounts = [OWNER];
     const controller = new AbortController();
-    ensureAllowance = async () => controller.abort();
+    chain.onSend = () => {
+      controller.abort();
+      return mineApproval();
+    };
     await expect(deposit(OWNER, controller.signal)).rejects.toThrow(/abort/i);
+    expect(chain.sent.map((tx) => tx.data)).toEqual([APPROVE, APPROVE]);
+  });
+
+  it('ends quietly when it is left and the account changed, mid-approval', async () => {
+    const mineApproval = chain.onSend;
+    const controller = new AbortController();
+    chain.onSend = () => {
+      controller.abort();
+      chain.accounts = [AUCTION];
+      return mineApproval();
+    };
+    await expect(deposit(OWNER, controller.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+  });
+
+  it.each([
+    [fixedPriceAuctionAbi, 'IsPaused', 'IsPaused'],
+    [templeGoldStakingAbi, 'EnforcedPause', 'StakingPaused'],
+  ] as const)('names the refusal in %#', async (abi, errorName, code) => {
+    chain.refusal = encodeErrorResult({ abi: abi as Abi, errorName });
+    await expect(source().claim(OWNER, auction)).rejects.toThrow(code);
     expect(chain.sent).toEqual([]);
+  });
+
+  describe('a call to a contract', () => {
+    // a bid token whose decimals aren't the usual 18
+    const bid = newToken({ ...token, decimals: 6 });
+    const fill = app.granary.wishTokens[1];
+    const live = () => source('', [bid, fill]);
+    const granaryCall = (functionName: string, args: unknown[] = []) => [
+      AUCTION,
+      encodeFunctionData({
+        abi: fixedPriceAuctionAbi as Abi,
+        functionName,
+        args,
+      }),
+    ];
+    const stakingCall = (functionName: string, args: unknown[]) => [
+      lower(STAKING),
+      encodeFunctionData({
+        abi: templeGoldStakingAbi as Abi,
+        functionName,
+        args,
+      }),
+    ];
+    const wishCall = (amount: bigint, expiresAt: bigint) => [
+      lower(app.granary.wishingWell.address),
+      encodeFunctionData({
+        abi: wishingWellAbi,
+        functionName: 'wish',
+        args: [
+          bid.address as Address,
+          fill.address as Address,
+          amount,
+          expiresAt,
+        ],
+      }),
+    ];
+    beforeEach(() => {
+      vi.useFakeTimers({ now: 1_000_000, toFake: ['Date'] });
+      chain.deposit = 7_000_000n;
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each<[string, () => Promise<unknown>, unknown[]]>([
+      [
+        'withdraws part of a deposit',
+        () => live().withdrawDeposit(OWNER, auction, fromDecimal('2.5')),
+        granaryCall('withdrawDeposit', [2_500_000n]),
+      ],
+      [
+        'withdraws a whole deposit',
+        () => live().withdrawDeposit(OWNER, auction, 'all'),
+        granaryCall('withdrawDeposit', [7_000_000n]),
+      ],
+      [
+        'withdraws an excluded deposit',
+        () => live().withdrawExcluded(OWNER, auction),
+        granaryCall('withdrawExcluded'),
+      ],
+      ['claims', () => live().claim(OWNER, auction), granaryCall('claim')],
+      [
+        'makes a wish',
+        () =>
+          live().setWish(OWNER, {
+            give: bid.symbol,
+            get: fill.symbol,
+            amount: fromDecimal('3'),
+            durationDays: 1,
+          }),
+        wishCall(3_000_000n, 87_400n),
+      ],
+      [
+        'removes a wish',
+        () =>
+          live().revokeWish(OWNER, {
+            give: bid.symbol,
+            get: fill.symbol,
+          } as Wish),
+        wishCall(0n, 0n),
+      ],
+      [
+        'unstakes, and claims the rewards',
+        () => live().unstake(OWNER, fromDecimal('1'), true),
+        stakingCall('withdraw', [ONE, true]),
+      ],
+      [
+        'unstakes, and leaves the rewards',
+        () => live().unstake(OWNER, fromDecimal('1'), false),
+        stakingCall('withdraw', [ONE, false]),
+      ],
+      [
+        'claims the staking rewards',
+        () => live().claimStakingRewards(OWNER),
+        stakingCall('getReward', [OWNER]),
+      ],
+      [
+        'delegates',
+        () => live().delegate(OWNER, SAFE),
+        stakingCall('delegate', [SAFE]),
+      ],
+    ])('%s', async (_, act, call) => {
+      await act();
+      expect(calls()).toEqual([call]);
+    });
+
+    it("refuses an amount finer than the token's decimals", async () => {
+      const tooFine = fromDecimal('1.1234567');
+      const flow = {
+        signal: new AbortController().signal,
+        onStep: () => undefined,
+      };
+      await expect(
+        live().deposit(OWNER, auction, tooFine, flow)
+      ).rejects.toThrow('InvalidAmount');
+      await expect(
+        live().withdrawDeposit(OWNER, auction, tooFine)
+      ).rejects.toThrow('InvalidAmount');
+      // with nothing to approve, the sends check it themselves
+      chain.allowance = 10n * ONE;
+      await expect(
+        live().deposit(OWNER, auction, tooFine, flow)
+      ).rejects.toThrow('InvalidAmount');
+      const tooFineTemple = fromDecimal('1.0000000000000000001');
+      await expect(live().stake(OWNER, tooFineTemple)).rejects.toThrow(
+        'InvalidAmount'
+      );
+      await expect(live().unstake(OWNER, tooFineTemple, false)).rejects.toThrow(
+        'InvalidAmount'
+      );
+      expect(chain.sent).toEqual([]);
+    });
+
+    it.each([
+      // the contract takes a wish for nothing as removing it
+      ['0', 'ExpectedNonZero'],
+      ['1.1234567', 'InvalidAmount'],
+    ])('makes no wish for %s', async (text, error) => {
+      await expect(
+        live().setWish(OWNER, {
+          give: bid.symbol,
+          get: fill.symbol,
+          amount: fromDecimal(text),
+          durationDays: 1,
+        })
+      ).rejects.toThrow(error);
+      expect(chain.sent).toEqual([]);
+    });
+
+    it("approves and deposits at the token's own decimals", async () => {
+      chain.allowance = 999_999n;
+      await live().deposit(OWNER, auction, fromDecimal('1'), {
+        signal: new AbortController().signal,
+        onStep: () => undefined,
+      });
+      expect(calls()).toEqual([
+        [
+          lower(bid.address),
+          encodeFunctionData({
+            abi: erc20Abi,
+            functionName: 'approve',
+            args: [AUCTION, 1_000_000n],
+          }),
+        ],
+        granaryCall('deposit', [1_000_000n]),
+      ]);
+    });
+  });
+
+  describe('a transaction replaced in the wallet', () => {
+    const NEW_HASH = hashOf('replacement');
+    // the dapp's RPC never holds the first one: only the wallet's node does
+    const claimThenReplaceWith = async (
+      data: (sent: Hex) => Hex,
+      { downUntilBlock }: { downUntilBlock?: number } = {}
+    ) => {
+      chain.onSend = () => {
+        chain.down = downUntilBlock !== undefined;
+        const sent = chain.sent[0].data as Hex;
+        chain.unseen = [
+          { hash: TX_HASH, blockNumber: null, data: sent, to: AUCTION },
+        ];
+        return TX_HASH;
+      };
+      const claim = source()
+        .claim(OWNER, auction)
+        .then(
+          ({ hash }) => hash,
+          (e: Error) => e.message
+        );
+      await vi.advanceTimersByTimeAsync(10_000);
+      chain.down = false;
+      chain.block = downUntilBlock ?? 102;
+      chain.ownerNonce = 4;
+      const sent = chain.sent[0].data as Hex;
+      chain.transactions = [
+        { hash: NEW_HASH, blockNumber: 101, data: data(sent), to: AUCTION },
+      ];
+      chain.mine(NEW_HASH);
+      await vi.advanceTimersByTimeAsync(10_000);
+      return claim;
+    };
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('is a success when it is the same call sped up', async () => {
+      expect(await claimThenReplaceWith((sent) => sent)).toBe(NEW_HASH);
+    });
+
+    it('is found when it was mined long before the RPC was back', async () => {
+      expect(
+        await claimThenReplaceWith((sent) => sent, { downUntilBlock: 221 })
+      ).toBe(NEW_HASH);
+    });
+
+    it('is a failure when it is anything else', async () => {
+      expect(await claimThenReplaceWith(() => '0x')).toBe(
+        'The transaction was replaced in the wallet.'
+      );
+    });
+  });
+
+  it('reports a transaction that failed', async () => {
+    chain.onSend = () => {
+      chain.mine(TX_HASH, 0);
+      return TX_HASH;
+    };
+    await expect(source().claim(OWNER, auction)).rejects.toThrow(
+      'The transaction failed.'
+    );
   });
 });
 

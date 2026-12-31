@@ -30,7 +30,7 @@ screens → data/hooks.ts → providers/GranaryProvider.tsx → GranaryDataSourc
                                                                  └─ contracts over RPC
 ```
 
-- **`GranaryProvider`** (mounted by `GranaryLayout`) owns every read (react-query, keyed under `['granary', …]`) and every write. A write checks for a wallet (prompting a connect if there is none), switches it to the Granary chain, sends the transaction (with a message telling a Safe user to confirm it there), waits until it executes (for a Safe, until its owners execute the proposal: `data/safeTx.ts`), waits for the indexer to reach its block (staking writes skip this: the indexer doesn't track staking), shows a notification, then refetches all Granary queries. Each action resolves `true` once done and `false` on failure. A deposit can be stopped while it waits for a Safe, and a new stake stops an earlier one still waiting for its approval: the stopped action resolves `false` with no notification, and the proposal stays in the Safe.
+- **`GranaryProvider`** (mounted by `GranaryLayout`) owns every read (react-query, keyed under `['granary', …]`) and every write. A write checks for a wallet (prompting a connect if there is none), switches it to the Granary chain, sends the transaction (with a message telling a Safe user to confirm it there), waits until it executes (for a Safe, until its owners execute the proposal: `utils/safe/execution.ts`), waits for the indexer to reach its block (staking writes skip this: the indexer doesn't track staking), shows a notification, then refetches all Granary queries. Each action resolves `true` once done and `false` on failure. A deposit can be stopped while it waits for a Safe, and a new stake stops an earlier one still waiting for its approval: the stopped action resolves `false` with no notification, and the proposal stays in the Safe.
 - **Indexer reads** (`data/indexer.ts`): auctions, pairs, positions, wishes and wish demand. They come from the Spice Bazaar subgraph's Granary entities (v0.6.1 on Sepolia), following `docs/granary.md` and `docs/granary-queries.graphql` on `TempleDAO/spice-bazaar-subgraph` (branch `feat/granary-indexer`). Each read is pinned to the block `_meta` reports.
 - **Contract reads**: wallet balances, `claimable(me)`, `TempleGoldStaking` (pool totals without a wallet; stake, rewards, unlock time and delegate with one), and `isFlagged(me)` on each compliance list the auctions use (the docs' design A).
 - **Clocks**: `useNow()` is the indexer's block time; phases and countdowns use it so they agree with the data. `useWallClock()` is the browser's, used only for "updated N min ago", the chart's today line, and wish expiry dates.
@@ -64,7 +64,7 @@ Actions are disabled, with a note, when the wallet is on the auction's complianc
 
 Staking uses `contracts.templeGoldStaking` and `contracts.templeGold`, and only when they're on the Granary chain.
 
-ABIs for the dapp's typechain are in `apps/dapp/abi/contracts/interfaces/templegold/`, compiled from the PR #1312 interfaces with `solc --abi`. `IFixedPriceAuction` and `IFixedPriceAuctionFactory` also carry `CommonEventsAndErrors`' errors so reverts decode. Regenerate them if the interfaces change before merge.
+The Granary contracts' ABIs are in `src/constants/abis/`, from the PR #1312 interfaces compiled with `solc --abi`. `fixedPriceAuctionAbi` also carries `CommonEventsAndErrors`' errors so reverts decode. Regenerate them if the interfaces change before merge.
 
 ## Indexer gaps
 

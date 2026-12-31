@@ -4,7 +4,6 @@ import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
 import { sumBr, ZERO } from 'utils/amount';
 import { pastAuctionKeys } from 'utils/react-query-helpers';
-import { lastEndedEpoch } from './last-ended-epoch';
 
 const { spiceAuctions } = getAppConfig().spiceBazaar;
 
@@ -19,22 +18,20 @@ export const useSpiceAuctionsUnclaimed = () => {
       if (!wallet) return ZERO;
 
       const totals = await Promise.all(
-        spiceAuctions.map(async (config) => {
-          const auction = await papi.getContract(config.contractConfig);
-          const lastEpoch = await lastEndedEpoch(auction);
+        spiceAuctions.map(async ({ contractConfig, auctionToken }) => {
+          const lastEpoch =
+            await papi.pastAuctions.fetchLastEndedEpoch(contractConfig);
           const endedEpochs = Array.from(
             { length: lastEpoch },
             (_, i) => i + 1
           );
-          const claimable = await auction.getClaimableForEpochs(
+          const claimable = await papi.pastAuctions.fetchClaimableSpice(
+            contractConfig,
+            auctionToken,
             wallet,
             endedEpochs
           );
-          return sumBr(
-            claimable.map((c) =>
-              config.auctionToken.brFromBi(c.amount.toBigInt())
-            )
-          );
+          return sumBr(claimable);
         })
       );
       return sumBr(totals);

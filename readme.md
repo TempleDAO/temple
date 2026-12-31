@@ -64,7 +64,7 @@ The Dapp uses [Vite](https://vitejs.dev/) but we've created some convenience met
 # Enter the correct dir
 cd apps/dapp
 
-# Install the dependencies, then generate the contract types and set up the git hooks
+# Install the dependencies, then set up the git hooks
 pnpm install
 pnpm run prepare
 

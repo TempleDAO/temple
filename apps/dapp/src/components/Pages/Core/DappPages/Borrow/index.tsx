@@ -1,14 +1,12 @@
 import styled from 'styled-components';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type Amount,
   fromDecimal,
-  brFromWei,
   isPositive,
   toNumber,
   ZERO,
 } from 'utils/amount';
-import { BigRational } from '@mountainpath9/big-rational';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
 import { useWallet } from 'providers/WalletProvider';
 import {
@@ -37,17 +35,21 @@ import {
   tpiAt,
   typed,
 } from './math';
-import { useNotification } from 'providers/NotificationProvider';
+import { refusalText } from './errors';
+import { useTransaction } from 'hooks/use-transaction';
+import type { Spend, Transaction } from 'utils/wallet/run-transaction';
 import { TlcChart } from './Chart';
 import Tooltip from 'components/Tooltip/Tooltip';
-import { estimateAndMine } from 'utils/ethers';
 import { aprToApy } from 'utils/helpers';
 import { getAppConfig } from 'constants/config';
 import { useApiManager } from 'hooks/use-api-manager';
 
-const { contracts, strategies, subgraphs, tokens } = getAppConfig();
-const { daiCircuitBreaker, templeCircuitBreaker, tlc, trv } = contracts;
+const { contracts, subgraphs, tokens } = getAppConfig();
+const { tlc } = contracts;
 const { daiToken, templeToken } = tokens;
+
+// The debt grows until it is repaid, so this leaves room above it.
+const REPAY_ALL_ALLOWANCE = fromDecimal('100000000');
 
 export type State = {
   supplyValue: string;
@@ -73,20 +75,11 @@ export type TlcInfo = {
 export type Prices = { templePrice: Amount; daiPrice: Amount; tpi: Amount };
 
 export const BorrowPage = () => {
-  const {
-    balance,
-    wallet,
-    updateBalance,
-    signer,
-    ensureAllowanceWithSigner,
-    getConnectedSigner,
-    switchNetwork,
-    connect,
-  } = useWallet();
+  const { balance, wallet, updateBalance, connect } = useWallet();
 
   const { papi } = useApiManager();
 
-  const { openNotification } = useNotification();
+  const sendTransaction = useTransaction();
   const [modal, setModal] = useState<
     'closed' | 'supply' | 'withdraw' | 'borrow' | 'repay'
   >('closed');
@@ -125,81 +118,11 @@ export const BorrowPage = () => {
     });
   }, []);
 
-  const getCircuitBreakers = useCallback(async () => {
-    const daiCircuitBreakerContract = await papi.getContract(daiCircuitBreaker);
-
-    const templeCircuitBreakerContract =
-      await papi.getContract(templeCircuitBreaker);
-
-    const daiCircuitBreakerCap = await daiCircuitBreakerContract.cap();
-    const daiCircuitBreakerUtilisation =
-      await daiCircuitBreakerContract.currentUtilisation();
-
-    const templeCircuitBreakerCap = await templeCircuitBreakerContract.cap();
-    const templeCircuitBreakerUtilisation =
-      await templeCircuitBreakerContract.currentUtilisation();
-
-    const daiCircuitBreakerRemaining = daiToken.brFromBi(
-      daiCircuitBreakerCap.sub(daiCircuitBreakerUtilisation).toBigInt()
-    );
-    const templeCircuitBreakerRemaining = templeToken.brFromBi(
-      templeCircuitBreakerCap.sub(templeCircuitBreakerUtilisation).toBigInt()
-    );
-
-    return {
-      daiCircuitBreakerRemaining,
-      templeCircuitBreakerRemaining,
-    };
-  }, [papi]);
-
-  const getTlcInfoFromContracts = useCallback(async () => {
-    const tlcContract = await papi.getContract(tlc);
-
-    const trvContract = await papi.getContract(trv);
-
-    const [
-      debtPosition,
-      debtCeiling,
-      trvAvailableCash,
-      tlcAvailalableToBorrow,
-      [debtTokenConfig, debtTokenData],
-      circuitBreakers,
-    ] = await Promise.all([
-      tlcContract.totalDebtPosition(),
-      trvContract.strategyDebtCeiling(strategies.tlcStrategy, daiToken.address),
-      trvContract.totalAvailable(daiToken.address),
-      trvContract.availableForStrategyToBorrow(
-        strategies.tlcStrategy,
-        daiToken.address
-      ),
-      tlcContract.debtTokenDetails(),
-      getCircuitBreakers(),
-    ]);
-
-    // The minimum of:
-    //   - What cash is available
-    //   - The TLC free to borrow under it's debt ceiling cap
-    //   - The circuit breaker availability
-    const trvAvailable = BigRational.min(
-      BigRational.min(
-        daiToken.brFromBi(trvAvailableCash.toBigInt()),
-        daiToken.brFromBi(tlcAvailalableToBorrow.toBigInt())
-      ),
-      circuitBreakers.daiCircuitBreakerRemaining
-    );
-
-    return {
-      debtCeiling: daiToken.brFromBi(debtCeiling.toBigInt()),
-      availableToBorrow: trvAvailable,
-      borrowRate: aprToApy(
-        toNumber(brFromWei(debtTokenData.interestRate.toBigInt()))
-      ),
-      liquidationLtv: brFromWei(debtTokenConfig.maxLtvRatio.toBigInt()),
-      outstandingUserDebt: daiToken.brFromBi(debtPosition.totalDebt.toBigInt()),
-      templeCircuitBreakerRemaining:
-        circuitBreakers.templeCircuitBreakerRemaining,
-    };
-  }, [papi, getCircuitBreakers]);
+  // A Safe's owners can take days, and the wallet can change meanwhile.
+  const latestWallet = useRef(wallet);
+  useEffect(() => {
+    latestWallet.current = wallet;
+  }, [wallet]);
 
   const getTlcInfo = useCallback(async () => {
     setMetricsLoading(true);
@@ -208,15 +131,8 @@ export const BorrowPage = () => {
         setAccountPosition(undefined);
         return;
       }
-      const tlcContract = await papi.getContract(tlc);
-
-      const position = await tlcContract.accountPosition(wallet);
-      setAccountPosition({
-        collateral: templeToken.brFromBi(position.collateral.toBigInt()),
-        currentDebt: daiToken.brFromBi(position.currentDebt.toBigInt()),
-        maxBorrow: daiToken.brFromBi(position.maxBorrow.toBigInt()),
-        loanToValueRatio: brFromWei(position.loanToValueRatio.toBigInt()),
-      });
+      const position = await papi.borrow.fetchPosition(wallet);
+      if (latestWallet.current === wallet) setAccountPosition(position);
     };
 
     void getAccountPosition();
@@ -227,17 +143,22 @@ export const BorrowPage = () => {
         queryTlcMinBorrowAmount()
       );
 
-      const tlcInfoFromContracts = await getTlcInfoFromContracts();
+      const terms = await papi.borrow.fetchTerms();
       setMetricsLoading(false);
 
       setTlcInfo({
         minBorrow: fromDecimal(response.tlcDailySnapshots[0].minBorrowAmount),
-        ...tlcInfoFromContracts,
+        borrowRate: aprToApy(toNumber(terms.interestRate)),
+        liquidationLtv: terms.liquidationLtv,
+        debtCeiling: terms.debtCeiling,
+        templeCircuitBreakerRemaining: terms.availableToWithdraw,
+        outstandingUserDebt: terms.totalDebt,
+        availableToBorrow: terms.availableToBorrow,
       });
     } catch {
       setMetricsLoading(false);
     }
-  }, [getTlcInfoFromContracts, papi, wallet]);
+  }, [papi, wallet]);
 
   useEffect(() => {
     const onMount = async () => {
@@ -279,229 +200,88 @@ export const BorrowPage = () => {
     );
   };
 
-  // Asks the wallet to switch to the TLC's network, and throws if it stays on
-  // another one, so that no transaction is sent there.
-  const getTlcSigner = async () => {
-    await switchNetwork(tlc.chainId);
-    const tlcSigner = getConnectedSigner();
-    // switchNetwork does not throw when the wallet refuses to switch
-    if ((await tlcSigner.getChainId()) !== tlc.chainId)
-      throw new Error(`Wallet is not on chain ${tlc.chainId}`);
-    return tlcSigner;
+  // Sends one transaction, then refreshes the page and closes the form. With a
+  // Safe the form closes as its owners are waited for, and another may be open
+  // by the time they are done.
+  const transact = async (
+    ok: string,
+    fail: string,
+    write: Transaction['write'],
+    spend?: Omit<Spend, 'spender'>
+  ) => {
+    if (!wallet) return;
+    let isClosed = false;
+    const close = () => {
+      if (!isClosed) setModal('closed');
+      isClosed = true;
+    };
+    const isMined = await sendTransaction({
+      chainId: tlc.chainId,
+      account: wallet,
+      spend: spend && { ...spend, spender: tlc.address },
+      write,
+      ok,
+      fail,
+      explain: refusalText,
+      onWaiting: close,
+    });
+    if (!isMined) return;
+    void updateBalance();
+    void getTlcInfo();
+    close();
   };
 
-  const supply = async () => {
-    if (!signer || !wallet) {
-      console.debug('Missing wallet or signer when trying to use Tlc.');
-      return;
-    }
-
-    const amount = templeToken.biFromBr(typed(state.supplyValue, templeToken));
-
-    try {
-      const connectedSigner = await getTlcSigner();
-
-      await ensureAllowanceWithSigner(
-        TICKER_SYMBOL.TEMPLE_TOKEN,
-        templeToken.address, // token address
-        tlc.address, // spender
-        amount,
-        true,
-        connectedSigner
-      );
-
-      // get the contract from provider api
-      const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
-
-      const populatedTransaction =
-        await tlcContract.populateTransaction.addCollateral(amount, wallet);
-      const receipt = await estimateAndMine(
-        connectedSigner,
-        populatedTransaction
-      );
-
-      openNotification({
-        title: `Supplied ${state.supplyValue} TEMPLE`,
-        hash: receipt.transactionHash,
-      });
-      void updateBalance();
-      void getTlcInfo();
-      setModal('closed');
-    } catch (e) {
-      console.log(e);
-      openNotification({
-        title: `Error supplying TEMPLE`,
-        hash: '',
-      });
-    }
-  };
-
-  const withdraw = async () => {
-    if (!signer || !wallet) {
-      console.debug('Missing wallet or signer when trying to use Tlc.');
-      return;
-    }
-
-    const amount = templeToken.biFromBr(
-      typed(state.withdrawValue, templeToken)
+  const supply = () => {
+    const amount = typed(state.supplyValue, templeToken);
+    return transact(
+      `Supplied ${state.supplyValue} TEMPLE`,
+      'Error supplying TEMPLE',
+      (sapi, onSafeWait) => sapi.borrow.supply({ amount }, onSafeWait),
+      { token: templeToken, amount }
     );
-
-    try {
-      const connectedSigner = await getTlcSigner();
-
-      const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
-
-      const populatedTransaction =
-        await tlcContract.populateTransaction.removeCollateral(amount, wallet);
-      const receipt = await estimateAndMine(
-        connectedSigner,
-        populatedTransaction
-      );
-
-      openNotification({
-        title: `Withdrew ${state.withdrawValue} TEMPLE`,
-        hash: receipt.transactionHash,
-      });
-      void updateBalance();
-      void getTlcInfo();
-      setModal('closed');
-    } catch (e) {
-      console.log(e);
-      openNotification({
-        title: `Error withdrawing TEMPLE`,
-        hash: '',
-      });
-    }
   };
 
-  const borrow = async () => {
-    if (!signer || !wallet) {
-      console.debug('Missing wallet or signer when trying to use Tlc.');
-      return;
-    }
-
-    const amount = daiToken.biFromBr(typed(state.borrowValue, daiToken));
-
-    try {
-      const connectedSigner = await getTlcSigner();
-
-      const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
-
-      const populatedTransaction = await tlcContract.populateTransaction.borrow(
-        amount,
-        wallet
-      );
-      const receipt = await estimateAndMine(
-        connectedSigner,
-        populatedTransaction
-      );
-
-      openNotification({
-        title: `Borrowed ${state.borrowValue} DAI`,
-        hash: receipt.transactionHash,
-      });
-      void updateBalance();
-      void getTlcInfo();
-      setModal('closed');
-    } catch (e) {
-      console.log(e);
-      openNotification({
-        title: `Error borrowing DAI`,
-        hash: '',
-      });
-    }
-  };
-
-  const repay = async () => {
-    if (!signer || !wallet) {
-      console.debug('Missing wallet or signer when trying to use Tlc.');
-      return;
-    }
-
-    const amount = daiToken.biFromBr(typed(state.repayValue, daiToken));
-    try {
-      const connectedSigner = await getTlcSigner();
-
-      // Ensure allowance for TLC to spend DAI
-      await ensureAllowanceWithSigner(
-        TICKER_SYMBOL.DAI,
-        daiToken.address, // token address
-        tlc.address, // spender
-        amount,
-        true,
-        connectedSigner
-      );
-
-      const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
-
-      // Note Repay vs RepayAll
-      const populatedTransaction = await tlcContract.populateTransaction.repay(
-        amount,
-        wallet
-      );
-      const receipt = await estimateAndMine(
-        connectedSigner,
-        populatedTransaction
-      );
-
-      openNotification({
-        title: `Repaid ${state.repayValue} DAI`,
-        hash: receipt.transactionHash,
-      });
-      void updateBalance();
-      void getTlcInfo();
-      setModal('closed');
-    } catch (e) {
-      console.log(e);
-      openNotification({
-        title: `Error repaying DAI`,
-        hash: '',
-      });
-    }
-  };
-
-  const repayAll = async () => {
-    if (!signer || !wallet || !accountPosition) return;
-    const amount = daiToken.biFromBr(
-      repayAllNeeds(accountPosition.currentDebt)
+  const withdraw = () => {
+    const amount = typed(state.withdrawValue, templeToken);
+    return transact(
+      `Withdrew ${state.withdrawValue} TEMPLE`,
+      'Error withdrawing TEMPLE',
+      (sapi, onSafeWait) => sapi.borrow.withdraw({ amount }, onSafeWait)
     );
-    try {
-      const connectedSigner = await getTlcSigner();
+  };
 
-      // Ensure allowance for TLC to spend DAI
-      await ensureAllowanceWithSigner(
-        TICKER_SYMBOL.DAI,
-        daiToken.address,
-        tlc.address,
-        amount,
-        false, // the debt accrues interest, so approve more than the amount
-        connectedSigner
-      );
+  const borrow = () => {
+    const amount = typed(state.borrowValue, daiToken);
+    return transact(
+      `Borrowed ${state.borrowValue} DAI`,
+      'Error borrowing DAI',
+      (sapi, onSafeWait) => sapi.borrow.borrow({ amount }, onSafeWait)
+    );
+  };
 
-      const tlcContract = await papi.getConnectedContract(tlc, connectedSigner);
+  const repay = () => {
+    const amount = typed(state.repayValue, daiToken);
+    return transact(
+      `Repaid ${state.repayValue} DAI`,
+      'Error repaying DAI',
+      (sapi, onSafeWait) => sapi.borrow.repay({ amount }, onSafeWait),
+      { token: daiToken, amount }
+    );
+  };
 
-      // Note RepayAll vs Repay
-      const populatedTransaction =
-        await tlcContract.populateTransaction.repayAll(wallet);
-      const receipt = await estimateAndMine(
-        connectedSigner,
-        populatedTransaction
-      );
-
-      openNotification({
-        title: `Repaid ${minText(accountPosition.currentDebt)} DAI`,
-        hash: receipt.transactionHash,
-      });
-      void updateBalance();
-      void getTlcInfo();
-      setModal('closed');
-    } catch (e) {
-      console.log(e);
-      openNotification({
-        title: `Error repaying DAI`,
-        hash: (e as { hash?: string }).hash || '',
-      });
-    }
+  const repayAll = () => {
+    if (!accountPosition) return;
+    const { currentDebt } = accountPosition;
+    return transact(
+      `Repaid ${minText(currentDebt)} DAI`,
+      'Error repaying DAI',
+      (sapi, onSafeWait) => sapi.borrow.repayAll(onSafeWait),
+      {
+        token: daiToken,
+        amount: repayAllNeeds(currentDebt),
+        approve: REPAY_ALL_ALLOWANCE,
+      }
+    );
   };
 
   const getBorrowRate = () =>
