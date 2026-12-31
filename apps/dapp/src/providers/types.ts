@@ -1,28 +1,8 @@
-import { ethers, Signer } from 'ethers';
+import type { EIP1193Provider } from 'viem';
 import type { Amount } from 'utils/amount';
-import { Nullable } from 'types/util';
-import { TransactionReceipt } from '@ethersproject/abstract-provider';
 import { TICKER_SYMBOL } from 'enums/ticker-symbol';
-import type { ERC20 } from 'types/typechain';
 
 export type Balance = Record<TICKER_SYMBOL, Amount>;
-
-export interface LockedEntry {
-  // OG_Temple balance
-  balanceOGTemple: Amount;
-  // timestamp in milliseconds when balance can be unlocked
-  lockedUntilTimestamp: number;
-}
-
-export interface StakingService {
-  lockedEntries: Array<LockedEntry>;
-
-  unstake(amountToUnstake: Amount): Promise<void>;
-
-  updateLockedEntries(): Promise<void>;
-
-  claimOgTemple(lockedEntryIndex: number): Promise<void>;
-}
 
 export interface WalletState {
   // has the user connected a wallet to the dapp
@@ -30,7 +10,6 @@ export interface WalletState {
   walletAddress: string | undefined;
   // current
   balance: Balance;
-  signer: Nullable<Signer>;
 
   isConnected: boolean;
   // true while a page load restores the last wallet
@@ -42,18 +21,8 @@ export interface WalletState {
   disconnect: () => Promise<void>;
 
   updateBalance(): Promise<void>;
-  collectTempleTeamPayment(epoch: number): Promise<void | TransactionReceipt>;
+  // for code outside the dapp that asks the wallet itself
+  provider: EIP1193Provider | undefined;
 
-  ensureAllowance(
-    tokenName: string,
-    token: ERC20,
-    spender: string,
-    minAllowance: bigint
-  ): Promise<void>;
-
-  ethersProvider: Nullable<ethers.providers.Web3Provider>;
-
-  // new methods and properties ---------------------------------------
   switchNetwork: (chainId: number) => Promise<void> | null;
-  getConnectedSigner: () => Signer;
 }

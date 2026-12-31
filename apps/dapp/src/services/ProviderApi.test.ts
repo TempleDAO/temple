@@ -14,12 +14,16 @@ import {
 import { sepolia } from 'viem/chains';
 import { describe, expect, it } from 'vitest';
 import { complianceCheckAbi } from 'constants/abis/ComplianceCheck';
+import { daiGoldAuctionAbi } from 'constants/abis/DaiGoldAuction';
 import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
 import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
 import { templeGoldAbi } from 'constants/abis/TempleGold';
 import { templeCircuitBreakerAllUsersPerPeriodAbi } from 'constants/abis/TempleCircuitBreakerAllUsersPerPeriod';
 import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
 import { treasuryReservesVaultAbi } from 'constants/abis/TreasuryReservesVault';
+import { lockedOGTempleAbi } from 'constants/abis/LockedOGTemple';
+import { spiceAuctionAbi } from 'constants/abis/SpiceAuction';
+import { templeTeamPaymentsAbi } from 'constants/abis/TempleTeamPayments';
 import { getAppConfig } from 'constants/config';
 import { newToken } from 'utils/token';
 import { createProviderApi } from './ProviderApi';
@@ -37,7 +41,7 @@ const usdc = newToken({
 });
 
 // Reads answered by `results`, by function name: a value, or a function of the
-// contract asked. Any other call fails the test.
+// contract and arguments asked. Any other call fails the test.
 // The client batches as the real one does.
 function scriptedApi(abi: Abi, results: Record<string, unknown>, config = app) {
   const asked: { chainId: number; to: Address; args: unknown }[] = [];
@@ -47,7 +51,8 @@ function scriptedApi(abi: Abi, results: Record<string, unknown>, config = app) {
       if (!(functionName in results)) throw new Error(`unset ${functionName}`);
       asked.push({ chainId, to, args });
       const scripted = results[functionName];
-      const result = typeof scripted === 'function' ? scripted(to) : scripted;
+      const result =
+        typeof scripted === 'function' ? scripted(to, args) : scripted;
       return encodeFunctionResult({ abi, functionName, result });
     };
     return createPublicClient({
@@ -333,5 +338,102 @@ describe('borrowing', () => {
     expect(await available({})).toBe('20');
     expect(await available({ totalAvailable: 3n * DAI })).toBe('3');
     expect(await available({ availableForStrategyToBorrow: DAI })).toBe('1');
+  });
+});
+
+describe('the legacy pages', () => {
+  it('reads each OGTEMPLE lock with its place in the list', async () => {
+    // Sepolia has no lock contract
+    const lockedOgTemple = { ...app.contracts.lockedOgTemple, address: TOKEN };
+    const contracts = { ...app.contracts, lockedOgTemple };
+    const { papi } = scriptedApi(
+      lockedOGTempleAbi,
+      {
+        numLocks: 2n,
+        // the first holds 3, the second 4
+        locked: (_: Address, [, index]: [Address, bigint]) => [
+          (3n + index) * ONE,
+          1_700_000_000n,
+        ],
+      },
+      { ...app, contracts }
+    );
+    const locks = await papi.legacy.fetchOgTempleLocks(ACCOUNT);
+    expect(locks.map((l) => l.index)).toEqual([0, 1]);
+    expect(locks.map((l) => l.amount.toDecimalString(0))).toEqual(['3', '4']);
+    expect(locks[1].unlocksAt).toBe(1_700_000_000_000);
+  });
+
+  it('reads a team payment, and asks nothing more for an account with none', async () => {
+    const results = {
+      allocation: 10n * ONE,
+      claimed: 4n * ONE,
+      calculateClaimable: ONE,
+    };
+    const { papi } = scriptedApi(templeTeamPaymentsAbi, results);
+    const paid = await papi.legacy.fetchTeamPayment(CONTRACT, ACCOUNT);
+    expect(paid.remaining.toDecimalString(0)).toBe('6');
+    expect(paid.claimable.toDecimalString(0)).toBe('1');
+
+    // calculateClaimable reverts for one
+    const none = scriptedApi(templeTeamPaymentsAbi, {
+      allocation: 0n,
+      claimed: 0n,
+    }).papi.legacy.fetchTeamPayment(CONTRACT, ACCOUNT);
+    expect((await none).claimable.toDecimalString(0)).toBe('0');
+  });
+});
+
+describe('a past auction', () => {
+  const AUCTION = { chainId: 5, address: CONTRACT };
+  const lastEnded = (currentEpoch: bigint, endTime = 0n) =>
+    scriptedApi(spiceAuctionAbi, {
+      currentEpoch,
+      getEpochInfo: {
+        startTime: 0n,
+        endTime,
+        totalBidTokenAmount: 0n,
+        totalAuctionTokenAmount: 0n,
+      },
+    }).papi.pastAuctions.fetchLastEndedEpoch(AUCTION);
+
+  it('counts the current epoch once it ended', async () => {
+    const later = BigInt(Math.floor(Date.now() / 1000) + 3600);
+    expect(await lastEnded(0n)).toBe(0);
+    expect(await lastEnded(4n, 1n)).toBe(4);
+    expect(await lastEnded(4n, later)).toBe(3);
+  });
+
+  it('reads the TGLD an epoch still owes', async () => {
+    const { papi, asked } = scriptedApi(daiGoldAuctionAbi, {
+      getClaimableAtEpoch: 3n * ONE,
+    });
+    const owed = await papi.pastAuctions.fetchClaimableTgld(ACCOUNT, 7);
+    expect(owed.toDecimalString(0)).toBe('3');
+    const { chainId, address } = app.contracts.daiGoldAuction;
+    expect(asked).toEqual([
+      {
+        chainId,
+        to: expect.stringMatching(new RegExp(address, 'i')),
+        args: [ACCOUNT, 7n],
+      },
+    ]);
+  });
+
+  it('reads what each epoch still owes, on its own chain', async () => {
+    const { papi, asked } = scriptedApi(spiceAuctionAbi, {
+      getClaimableForEpochs: [
+        { token: TOKEN, amount: 1_000_000n },
+        { token: TOKEN, amount: 2_000_000n },
+      ],
+    });
+    const owed = await papi.pastAuctions.fetchClaimableSpice(
+      AUCTION,
+      usdc,
+      ACCOUNT,
+      [1, 2]
+    );
+    expect(owed.map((a) => a.toDecimalString(0))).toEqual(['1', '2']);
+    expect(asked[0]).toMatchObject({ chainId: 5, args: [ACCOUNT, [1n, 2n]] });
   });
 });

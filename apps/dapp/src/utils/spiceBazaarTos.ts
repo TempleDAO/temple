@@ -1,4 +1,4 @@
-import { ethers } from 'ethers';
+import { type Hex, recoverMessageAddress } from 'viem';
 
 export const SPICE_BAZAAR_TOS_URL = 'https://templedao.link/granary-disclaimer';
 
@@ -15,14 +15,17 @@ export const buildSpiceBazaarTosMessage = (
  * Validates signature for EOA wallets using ecrecover.
  * Returns true if the recovered address matches the wallet address.
  */
-export const isSpiceBazaarTosSignatureValid = (
+export const isSpiceBazaarTosSignatureValid = async (
   walletAddress: string,
   timestamp: string,
   signature: string
-): boolean => {
+): Promise<boolean> => {
   try {
     const message = buildSpiceBazaarTosMessage(walletAddress, timestamp);
-    const recovered = ethers.utils.verifyMessage(message, signature);
+    const recovered = await recoverMessageAddress({
+      message,
+      signature: signature as Hex,
+    });
     return recovered.toLowerCase() === walletAddress.toLowerCase();
   } catch {
     return false;

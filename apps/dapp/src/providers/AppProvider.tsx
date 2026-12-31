@@ -9,7 +9,6 @@ import { WagmiProvider } from 'wagmi';
 import { theme } from 'styles/theme';
 import { NotificationProvider } from 'providers/NotificationProvider';
 import { WalletProvider } from 'providers/WalletProvider';
-import { StakingProvider } from 'providers/StakingProvider';
 import { rainbowKitTheme } from 'utils/wallet/rainbowkit-theme';
 import { wagmiConfig } from 'utils/wallet/wagmi-config';
 import { reconnectLastWallet } from 'utils/wallet/reconnect-last-wallet';
@@ -45,12 +44,10 @@ export const AppProvider = (props: PropsWithChildren<object>) => {
             appInfo={{ appName: 'Temple DAO', disclaimer: ConnectDisclaimer }}
           >
             <WalletProvider>
-              <StakingProvider>
-                <ThemeProvider theme={theme}>
-                  <WrongNetworkPopover />
-                  {props.children}
-                </ThemeProvider>
-              </StakingProvider>
+              <ThemeProvider theme={theme}>
+                <WrongNetworkPopover />
+                {props.children}
+              </ThemeProvider>
             </WalletProvider>
           </RainbowKitProvider>
         </WagmiProvider>

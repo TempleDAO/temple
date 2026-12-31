@@ -13,7 +13,9 @@ export const useTOSVerification = () => {
    * @param walletAddress - The wallet address to check (will be lowercased)
    * @returns true if TOS is signed and valid for this wallet, false otherwise
    */
-  const isTOSSigned = (walletAddress: string | undefined): boolean => {
+  const isTOSSigned = async (
+    walletAddress: string | undefined
+  ): Promise<boolean> => {
     if (!walletAddress) return false;
     // It can't sign, and nothing it sends goes out: let it see what follows.
     if (VIEW_AS) return true;
@@ -46,16 +48,16 @@ export const useTOSVerification = () => {
 
       // For EOA wallets, verify the signature using ecrecover
       return (
-        isSpiceBazaarTosSignatureValid(
+        (await isSpiceBazaarTosSignatureValid(
           storedWallet,
           parsed.timestamp,
           parsed.signature
-        ) ||
-        isSpiceBazaarTosSignatureValid(
+        )) ||
+        (await isSpiceBazaarTosSignatureValid(
           walletAddress,
           parsed.timestamp,
           parsed.signature
-        )
+        ))
       );
     } catch {
       // Invalid data, treat as not signed

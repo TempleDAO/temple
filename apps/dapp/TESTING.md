@@ -76,19 +76,9 @@ pages and reloads until you disconnect or open `?view_as=0`.
 ## Not testable on stage
 
 Stage has no contract addresses for these actions, so only production can run
-them. Unstaking OGT approves 100,000,000 OGT, and a vault claim approves without
-a limit.
+them. Each approves just the amount it sends.
 
 | Page             | Actions                                                                                   |
 | ---------------- | ----------------------------------------------------------------------------------------- |
-| `/dapp/legacy`   | Claim from vaults (approve, then redeem). Unlock OGT. Unstake OGT (approve, then unstake) |
+| `/dapp/legacy`   | Claim from vaults (one button: approve, then redeem). Unlock OGT. Unstake OGT (approve, then unstake) |
 | `/team-payments` | Claim                                                                                     |
-
-## Known gaps with a Safe
-
-Outside the Safe app, a Safe can return a proposal hash instead of a transaction
-hash. The Granary's own actions, its terms and Borrow follow the Safe's owners. Past
-auction claims at `/dapp/granary/activity/legacy` and the other pages that send
-their own transactions don't: they keep waiting after the Safe has executed, and
-an approval there never leads to its second step. Once the approval has
-executed, reload and run the action again.
