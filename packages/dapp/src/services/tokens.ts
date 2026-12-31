@@ -43,6 +43,8 @@ export interface TokensSignerApi {
     spender: string;
     amount: Amount;
   }>;
+  /** Sets the allowance to zero. */
+  revokeApproval: Send<{ token: Token; spender: string }>;
 }
 
 export const createTokensSignerApi = (sender: Sender): TokensSignerApi => ({
@@ -54,6 +56,17 @@ export const createTokensSignerApi = (sender: Sender): TokensSignerApi => ({
         abi: erc20Abi,
         functionName: 'approve',
         args: [getAddress(spender), baseUnits(token, amount)],
+      },
+      onSafeWait
+    ),
+  revokeApproval: ({ token, spender }, onSafeWait) =>
+    sendCall(
+      sender,
+      {
+        address: getAddress(token.address),
+        abi: erc20Abi,
+        functionName: 'approve',
+        args: [getAddress(spender), 0n],
       },
       onSafeWait
     ),

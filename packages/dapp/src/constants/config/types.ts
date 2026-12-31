@@ -22,6 +22,8 @@ export type TokenConfig = {
   address: ContractAddress;
   decimals: number;
   symbol: string;
+  // its approve() refuses to change an allowance that isn't zero, except to zero
+  approvesOnlyFromZero?: boolean;
 };
 
 export type SpiceAuctionConfig = {

@@ -404,11 +404,24 @@ export const createLiveSource = ({
       papi.tokens.fetchAllowance(account, spender, token),
     ]);
     if (allowance.lt(amount)) {
+      const options = {
+        indexed: false,
+        signal,
+        onSafeWait: waitAs('approval'),
+      };
+      if (token.approvesOnlyFromZero && isPositive(allowance)) {
+        await send(
+          account,
+          (sapi, onSafeWait) =>
+            sapi.tokens.revokeApproval({ token, spender }, onSafeWait),
+          options
+        );
+      }
       const { hash } = await send(
         account,
         (sapi, onSafeWait) =>
           sapi.tokens.approve({ token, spender, amount }, onSafeWait),
-        { indexed: false, signal, onSafeWait: waitAs('approval') }
+        options
       );
       if (!isSafe) getWallet().onApproved(token.symbol, hash);
     }

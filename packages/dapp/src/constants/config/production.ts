@@ -84,6 +84,7 @@ const USDT_TOKEN_ON_ETH_MAINNET = newToken({
   address: '0xdac17f958d2ee523a2206206994597c13d831ec7',
   decimals: 6,
   symbol: 'USDT',
+  approvesOnlyFromZero: true,
 });
 
 const DAI_TOKEN_ON_ETH_MAINNET = newToken({
