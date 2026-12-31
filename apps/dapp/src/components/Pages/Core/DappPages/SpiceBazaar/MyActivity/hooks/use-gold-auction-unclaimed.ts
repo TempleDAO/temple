@@ -4,10 +4,8 @@ import { useApiManager } from 'hooks/use-api-manager';
 import { useWallet } from 'providers/WalletProvider';
 import { ZERO } from 'utils/amount';
 import { pastAuctionKeys } from 'utils/react-query-helpers';
-import { lastEndedEpoch } from './last-ended-epoch';
 
-const { contracts, tokens } = getAppConfig();
-const { daiGoldAuction } = contracts;
+const { daiGoldAuction } = getAppConfig().contracts;
 
 /** The last TGLD auction to end, and what the wallet can still claim from it. */
 export const useGoldAuctionUnclaimed = () => {
@@ -19,14 +17,14 @@ export const useGoldAuctionUnclaimed = () => {
     queryFn: async () => {
       if (!wallet) return { epoch: 0, unclaimedTgld: ZERO };
 
-      const auction = await papi.getContract(daiGoldAuction);
-      const epoch = await lastEndedEpoch(auction);
+      const epoch = await papi.pastAuctions.fetchLastEndedEpoch(daiGoldAuction);
       if (epoch === 0) return { epoch, unclaimedTgld: ZERO };
 
       return {
         epoch,
-        unclaimedTgld: tokens.templeGoldToken.brFromBi(
-          (await auction.getClaimableAtEpoch(wallet, epoch)).toBigInt()
+        unclaimedTgld: await papi.pastAuctions.fetchClaimableTgld(
+          wallet,
+          epoch
         ),
       };
     },

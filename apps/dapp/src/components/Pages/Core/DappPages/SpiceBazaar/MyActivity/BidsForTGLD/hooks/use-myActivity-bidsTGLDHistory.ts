@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import { user, subgraphQuery } from 'utils/subgraph';
 import type { Transaction } from '../DataTables/BidDataTable';
 import { useWallet } from 'providers/WalletProvider';
@@ -6,8 +6,7 @@ import { useApiManager } from 'hooks/use-api-manager';
 import { getAppConfig } from 'constants/config';
 import { type Amount, fromDecimal, isPositive } from 'utils/amount';
 
-const { contracts, subgraphs, tokens } = getAppConfig();
-const { daiGoldAuction } = contracts;
+const { subgraphs } = getAppConfig();
 
 export enum Auction {
   SpiceAuction = 'SpiceAuction',
@@ -54,14 +53,9 @@ export const useMyActivityBidsTGLDHistory =
             let claimableTokens: Amount | undefined = undefined;
             if (canClaim) {
               try {
-                const auction = await papi.getContract(daiGoldAuction);
-                claimableTokens = tokens.templeGoldToken.brFromBi(
-                  (
-                    await auction.getClaimableAtEpoch(
-                      wallet,
-                      p.auctionInstance.epoch
-                    )
-                  ).toBigInt()
+                claimableTokens = await papi.pastAuctions.fetchClaimableTgld(
+                  wallet,
+                  Number(p.auctionInstance.epoch)
                 );
               } catch (err) {
                 console.error(
@@ -92,14 +86,16 @@ export const useMyActivityBidsTGLDHistory =
       }
     }, [papi, wallet]);
 
-    // refresh when wallet changes
+    // Refetches for the wallet of that moment: a Safe's claim can end after the
+    // user moved to another one.
+    const [refreshes, refetch] = useReducer((n: number) => n + 1, 0);
     useEffect(() => {
       void fetchData();
-    }, [wallet, fetchData]);
+    }, [fetchData, refreshes]);
 
     return {
       data,
       loading,
-      refetch: () => fetchData(),
+      refetch,
     };
   };

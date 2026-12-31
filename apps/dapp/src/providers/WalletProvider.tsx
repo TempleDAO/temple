@@ -7,7 +7,6 @@ import {
   useState,
   useMemo,
 } from 'react';
-import { ethers } from 'ethers';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { useQuery } from '@tanstack/react-query';
 import type { EIP1193Provider } from 'viem';
@@ -41,12 +40,8 @@ const INITIAL_STATE: WalletState = {
   connect: () => {},
   disconnect: asyncNoop,
   updateBalance: asyncNoop,
-  ethersProvider: null,
-  // new properties
+  provider: undefined,
   switchNetwork: asyncNoop,
-  getConnectedSigner: () => {
-    throw new Error('Not implemented');
-  },
 };
 
 /**
@@ -115,29 +110,6 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
 
   const disconnect = useDisconnectWallet();
 
-  // The code still on ethers gets its provider from here. "any"
-  // lets the wallet change network; a new provider on each change makes the
-  // code that depends on it read again.
-  const ethersProvider = useMemo(
-    () =>
-      provider && chainId
-        ? new ethers.providers.Web3Provider(
-            provider as ethers.providers.ExternalProvider,
-            'any'
-          )
-        : null,
-    [provider, chainId]
-  );
-  const getConnectedSigner = useCallback(() => {
-    if (!provider || !walletAddress) {
-      throw new Error('No wallet connected');
-    }
-    return new ethers.providers.Web3Provider(
-      provider as ethers.providers.ExternalProvider,
-      'any'
-    ).getSigner(walletAddress);
-  }, [provider, walletAddress]);
-
   // Resolves whether or not the wallet switched, so callers check the chain.
   const switchNetwork = useCallback(
     async (chainId: number) => {
@@ -182,9 +154,8 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       connect,
       disconnect,
       updateBalance,
-      ethersProvider,
+      provider,
       switchNetwork,
-      getConnectedSigner,
     }),
     [
       balanceData,
@@ -194,9 +165,8 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
       connect,
       disconnect,
       updateBalance,
-      ethersProvider,
+      provider,
       switchNetwork,
-      getConnectedSigner,
     ]
   );
 

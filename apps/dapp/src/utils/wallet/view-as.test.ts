@@ -1,4 +1,3 @@
-import { ethers } from 'ethers';
 import { createConfig, custom } from 'wagmi';
 import { connect, disconnect, getAccount, switchChain } from 'wagmi/actions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -109,19 +108,6 @@ describe('viewAsConnector', () => {
     const { request, rpc } = await setup();
     await expect(request(method)).rejects.toThrow(/read-only|not supported/);
     expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it('gives ethers code a signer that cannot send', async () => {
-    const { provider } = await setup();
-    const signer = new ethers.providers.Web3Provider(
-      provider as ethers.providers.ExternalProvider,
-      'any'
-    ).getSigner(ADDRESS);
-    expect(await signer.getChainId()).toBe(sepolia.id);
-    await expect(signer.signMessage('hello')).rejects.toThrow();
-    await expect(
-      signer.sendTransaction({ to: OTHER, gasLimit: 21_000 })
-    ).rejects.toThrow();
   });
 
   it('reads from the chain it is on', async () => {

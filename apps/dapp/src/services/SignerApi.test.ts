@@ -9,6 +9,7 @@ import {
 import { sepolia } from 'viem/chains';
 import { expect, it } from 'vitest';
 import { lockedOGTempleAbi } from 'constants/abis/LockedOGTemple';
+import { spiceAuctionAbi } from 'constants/abis/SpiceAuction';
 import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
 import { templeStakingAbi } from 'constants/abis/TempleStaking';
 import { templeTeamPaymentsAbi } from 'constants/abis/TempleTeamPayments';
@@ -91,6 +92,12 @@ it.each<[string, Abi, (sapi: SignerApi) => Promise<unknown>, unknown[]]>([
     templeTeamPaymentsAbi,
     (sapi) => sapi.legacy.claimTeamPayment({ payments: OTHER }, () => {}),
     [OTHER, 'claim'],
+  ],
+  [
+    'claims an epoch of a past auction',
+    spiceAuctionAbi,
+    (sapi) => sapi.pastAuctions.claim({ auction: OTHER, epoch: 4 }, () => {}),
+    [OTHER, 'claim', 4n],
   ],
   [
     'supplies TEMPLE',

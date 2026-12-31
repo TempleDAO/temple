@@ -14,6 +14,7 @@ import {
 import { sepolia } from 'viem/chains';
 import { describe, expect, it } from 'vitest';
 import { complianceCheckAbi } from 'constants/abis/ComplianceCheck';
+import { daiGoldAuctionAbi } from 'constants/abis/DaiGoldAuction';
 import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
 import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
 import { templeGoldAbi } from 'constants/abis/TempleGold';
@@ -21,6 +22,7 @@ import { templeCircuitBreakerAllUsersPerPeriodAbi } from 'constants/abis/TempleC
 import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
 import { treasuryReservesVaultAbi } from 'constants/abis/TreasuryReservesVault';
 import { lockedOGTempleAbi } from 'constants/abis/LockedOGTemple';
+import { spiceAuctionAbi } from 'constants/abis/SpiceAuction';
 import { templeTeamPaymentsAbi } from 'constants/abis/TempleTeamPayments';
 import { getAppConfig } from 'constants/config';
 import { newToken } from 'utils/token';
@@ -379,5 +381,59 @@ describe('the legacy pages', () => {
       claimed: 0n,
     }).papi.legacy.fetchTeamPayment(CONTRACT, ACCOUNT);
     expect((await none).claimable.toDecimalString(0)).toBe('0');
+  });
+});
+
+describe('a past auction', () => {
+  const AUCTION = { chainId: 5, address: CONTRACT };
+  const lastEnded = (currentEpoch: bigint, endTime = 0n) =>
+    scriptedApi(spiceAuctionAbi, {
+      currentEpoch,
+      getEpochInfo: {
+        startTime: 0n,
+        endTime,
+        totalBidTokenAmount: 0n,
+        totalAuctionTokenAmount: 0n,
+      },
+    }).papi.pastAuctions.fetchLastEndedEpoch(AUCTION);
+
+  it('counts the current epoch once it ended', async () => {
+    const later = BigInt(Math.floor(Date.now() / 1000) + 3600);
+    expect(await lastEnded(0n)).toBe(0);
+    expect(await lastEnded(4n, 1n)).toBe(4);
+    expect(await lastEnded(4n, later)).toBe(3);
+  });
+
+  it('reads the TGLD an epoch still owes', async () => {
+    const { papi, asked } = scriptedApi(daiGoldAuctionAbi, {
+      getClaimableAtEpoch: 3n * ONE,
+    });
+    const owed = await papi.pastAuctions.fetchClaimableTgld(ACCOUNT, 7);
+    expect(owed.toDecimalString(0)).toBe('3');
+    const { chainId, address } = app.contracts.daiGoldAuction;
+    expect(asked).toEqual([
+      {
+        chainId,
+        to: expect.stringMatching(new RegExp(address, 'i')),
+        args: [ACCOUNT, 7n],
+      },
+    ]);
+  });
+
+  it('reads what each epoch still owes, on its own chain', async () => {
+    const { papi, asked } = scriptedApi(spiceAuctionAbi, {
+      getClaimableForEpochs: [
+        { token: TOKEN, amount: 1_000_000n },
+        { token: TOKEN, amount: 2_000_000n },
+      ],
+    });
+    const owed = await papi.pastAuctions.fetchClaimableSpice(
+      AUCTION,
+      usdc,
+      ACCOUNT,
+      [1, 2]
+    );
+    expect(owed.map((a) => a.toDecimalString(0))).toEqual(['1', '2']);
+    expect(asked[0]).toMatchObject({ chainId: 5, args: [ACCOUNT, [1n, 2n]] });
   });
 });

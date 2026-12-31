@@ -82,10 +82,3 @@ them. Each approves just the amount it sends.
 | ---------------- | ----------------------------------------------------------------------------------------- |
 | `/dapp/legacy`   | Claim from vaults (one button: approve, then redeem). Unlock OGT. Unstake OGT (approve, then unstake) |
 | `/team-payments` | Claim                                                                                     |
-
-## Known gaps with a Safe
-
-Outside the Safe app, a Safe can return a proposal hash instead of a transaction
-hash. The dapp follows it until the Safe's owners execute, except for past
-auction claims at `/dapp/granary/activity/legacy`: those keep waiting after the
-Safe has executed. Reload to see the claim.
