@@ -36,9 +36,6 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
         working-directory: apps/dapp
-      - name: Generate typechain
-        run: pnpm typechain
-        working-directory: apps/dapp
       - name: Deploy to Vercel
         id: deploy_step
         run: bash .github/scripts/vercel-deploy.sh preview "$PREVIEW_ALIAS"

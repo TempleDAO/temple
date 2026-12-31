@@ -32,6 +32,5 @@ node_modules
 .DS_Store
 dist
 *.local
-/src/types/typechain
 .vercel
 tsconfig.tsbuildinfo

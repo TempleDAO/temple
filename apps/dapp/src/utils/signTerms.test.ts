@@ -252,7 +252,7 @@ describe('a Safe', () => {
     });
     expect(sign).not.toHaveBeenCalled();
     expect(stored(SAFE).walletAddress).toBe(spelled);
-    expect(useTOSVerification().isTOSSigned(SAFE)).toBe(true);
+    expect(await useTOSVerification().isTOSSigned(SAFE)).toBe(true);
   });
 
   it('starts no second message while it cannot look for the first', async () => {
@@ -279,7 +279,7 @@ describe('a Safe', () => {
     });
     expect(outcome).toEqual({ kind: 'signed' });
     expect(stored(SAFE).signature).toBe('0x');
-    expect(useTOSVerification().isTOSSigned(SAFE)).toBe(true);
+    expect(await useTOSVerification().isTOSSigned(SAFE)).toBe(true);
   });
 
   it.each([
