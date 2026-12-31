@@ -32,9 +32,21 @@ describe("a wallet's error", () => {
   });
 
   it("gives viem's short text for any other failure", async () => {
-    const e = await walletError(-32603, 'Ledger is locked');
+    const e = await walletError(-32603, 'Something broke');
     expect(isUserRejection(e)).toBe(false);
     // the full message also dumps the request
     expect(txErrorMessage(e)).toBe('An internal error was received.');
+  });
+
+  it.each([
+    // MetaMask's texts, then those of Ledger's own library
+    [-32603, 'Ledger: Device is locked'],
+    [-32603, 'Device locked'],
+    [-32000, 'Ledger device: Locked device (0x5515)'],
+    [-32000, 'Ledger device: UNKNOWN_ERROR (0x6b0c)'],
+  ])('says to unlock the device for %i "%s"', async (code, message) => {
+    expect(txErrorMessage(await walletError(code, message))).toBe(
+      'Your hardware wallet is locked. Unlock it and try again.'
+    );
   });
 });
