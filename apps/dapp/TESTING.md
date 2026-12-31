@@ -2,10 +2,11 @@
 
 `pnpm test` runs the unit tests. They cover amounts, the Granary calculations
 and loading states, terms signatures, Safe's service, the subgraph cache, the
-view-as wallet, which wallet a page load reconnects, and the Granary's deposit,
-stake and Safe wait against a scripted chain. Nothing automated covers a real
-wallet or Safe, so run the checklist below on https://stage.templedao.link before
-a release that touches wallets, approvals or transactions.
+view-as wallet, which wallet a page load reconnects, and Borrow's and the
+Granary's sends and Safe wait against a scripted chain. Nothing automated covers
+a real wallet or Safe, so run the checklist below on
+https://stage.templedao.link before a release that touches wallets, approvals or
+transactions.
 
 Stage runs on Sepolia. Its addresses are in `src/constants/config/preview.ts`.
 
@@ -75,19 +76,9 @@ pages and reloads until you disconnect or open `?view_as=0`.
 ## Not testable on stage
 
 Stage has no contract addresses for these actions, so only production can run
-them. Unstaking OGT approves 100,000,000 OGT, and a vault claim approves without
-a limit.
+them. Each approves just the amount it sends.
 
 | Page             | Actions                                                                                   |
 | ---------------- | ----------------------------------------------------------------------------------------- |
-| `/dapp/legacy`   | Claim from vaults (approve, then redeem). Unlock OGT. Unstake OGT (approve, then unstake) |
+| `/dapp/legacy`   | Claim from vaults (one button: approve, then redeem). Unlock OGT. Unstake OGT (approve, then unstake) |
 | `/team-payments` | Claim                                                                                     |
-
-## Known gaps with a Safe
-
-Outside the Safe app, a Safe can return a proposal hash instead of a transaction
-hash. The Granary's own actions and its terms follow the Safe's owners. Past
-auction claims at `/dapp/granary/activity/legacy` and the other pages that send
-their own transactions don't: they keep waiting after the Safe has executed, and
-an approval there never leads to its second step. Once the approval has
-executed, reload and run the action again.

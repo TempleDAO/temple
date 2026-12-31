@@ -89,7 +89,11 @@ export async function signTerms(
   const signature = await sign(timestamp);
   // Checked and kept even if the terms closed meanwhile, so the wallet isn't
   // asked twice. A contract wallet's signature can only be checked on chain.
-  const isPlain = isSpiceBazaarTosSignatureValid(account, timestamp, signature);
+  const isPlain = await isSpiceBazaarTosSignatureValid(
+    account,
+    timestamp,
+    signature
+  );
   const valid =
     isPlain ||
     (await publicClient.verifyMessage({

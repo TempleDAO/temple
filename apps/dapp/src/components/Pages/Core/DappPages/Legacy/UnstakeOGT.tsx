@@ -1,78 +1,109 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { BigRational } from '@mountainpath9/big-rational';
 import styled from 'styled-components';
 import { useWallet } from 'providers/WalletProvider';
-import { useRefreshWalletState } from 'hooks/use-refresh-wallet-state';
-import { useEffect } from 'react';
-import { useUnstakeOGTemple } from 'hooks/core/use-unstake-ogtemple';
+import { useApiManager } from 'hooks/use-api-manager';
+import { useTransaction } from 'hooks/use-transaction';
 import { formatTemple } from 'components/Vault/utils';
+import { getAppConfig } from 'constants/config';
 import { isPositive, sumBr } from 'utils/amount';
-import { useStaking } from 'providers/StakingProvider';
+import { getQueryKey } from 'utils/react-query-helpers';
 import { TradeButton } from '../../NewUI/Home';
 
+const { contracts, tokens } = getAppConfig();
+const { lockedOgTemple, templeStaking } = contracts;
+
 export const UnstakeOGT = () => {
-  const { wallet, signer, balance, updateBalance, connect } = useWallet();
-  const refreshWallet = useRefreshWalletState();
-  const { lockedEntries, updateLockedEntries, claimOgTemple } = useStaking();
-  const [unstake, { isLoading: unstakeLoading }] =
-    useUnstakeOGTemple(refreshWallet);
+  const { wallet, balance, updateBalance, connect } = useWallet();
+  const { papi } = useApiManager();
+  const sendTransaction = useTransaction();
+  const [isSending, setIsSending] = useState(false);
 
+  const { data: locks = [], refetch: refetchLocks } = useQuery({
+    queryKey: getQueryKey.ogTempleLocks(wallet),
+    queryFn: () => (wallet ? papi.legacy.fetchOgTempleLocks(wallet) : []),
+    enabled: !!wallet,
+  });
   useEffect(() => {
-    const onMount = async () => {
-      if (wallet && signer) {
-        await Promise.all([updateLockedEntries(), updateBalance()]);
-      }
-    };
-    void onMount();
-    // updateLockedEntries changes on every render, which would refetch in a loop
-    // oxlint-disable-next-line react/exhaustive-deps
-  }, [wallet, signer]);
+    if (wallet) void updateBalance();
+  }, [wallet, updateBalance]);
 
-  const buttonIsDisabled = unstakeLoading || !isPositive(balance.OGTEMPLE);
+  const unlocked = locks.filter((lock) => Date.now() > lock.unlocksAt);
 
-  const handleUnlockOGT = async () => {
-    await Promise.all(
-      lockedEntries.map(async (entry) => {
-        try {
-          if (Date.now() > entry.lockedUntilTimestamp) await claimOgTemple(0);
-          await Promise.all([updateLockedEntries(), updateBalance()]);
-        } catch (e) {
-          console.log(e);
-        }
-      })
-    );
+  // The buttons stay disabled until the new balances are in.
+  const whileSending = async (send: () => Promise<void>) => {
+    setIsSending(true);
+    try {
+      await send();
+      await Promise.all([refetchLocks(), updateBalance()]);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsSending(false);
+    }
   };
+
+  const unlock = (account: string) =>
+    whileSending(async () => {
+      // The contract moves the last lock into the place of one it removes, so
+      // going from the end leaves the places still to come as they were.
+      for (const { index } of [...unlocked].reverse()) {
+        const isMined = await sendTransaction({
+          chainId: lockedOgTemple.chainId,
+          account,
+          write: (sapi, onSafeWait) =>
+            sapi.legacy.unlockOgTemple({ index }, onSafeWait),
+          ok: 'OGTEMPLE claimed',
+          fail: 'Error claiming OGTEMPLE',
+        });
+        if (!isMined) return;
+      }
+    });
+
+  const unstake = (account: string) =>
+    whileSending(async () => {
+      const token = tokens.ogTempleToken;
+      // The balance shown can be old. If this read fails, the transaction's own
+      // reads tell the user.
+      const held = await papi.tokens
+        .fetchBalance(account, token)
+        .catch(() => balance.OGTEMPLE);
+      const amount = BigRational.min(balance.OGTEMPLE, held);
+      if (!isPositive(amount)) return;
+      await sendTransaction({
+        chainId: templeStaking.chainId,
+        account,
+        spend: { token, spender: templeStaking.address, amount },
+        write: (sapi, onSafeWait) =>
+          sapi.legacy.unstakeOgTemple({ amount }, onSafeWait),
+        ok: 'Unstake successful',
+        fail: 'Error unstaking OGTEMPLE',
+      });
+    });
 
   return (
     <UnstakeContainer>
       <Title>Unstake OGTemple</Title>
       {/* Display Unlock if they have lockedOGT, then display Unstake */}
-      {lockedEntries.length > 0 ? (
+      {wallet && locks.length > 0 ? (
         <>
           <TopSubtitle>
             You can claim locked OGTemple from the Opening Ceremony:
           </TopSubtitle>
-          {!wallet ? (
-            <TradeButton
-              label={`Connect`}
-              onClick={() => {
-                connect();
-              }}
-            />
-          ) : (
-            <TradeButton
-              isSmall
-              onClick={() => handleUnlockOGT()}
-              disabled={Date.now() < lockedEntries[0].lockedUntilTimestamp}
-            >
-              Claim{' '}
-              {formatTemple(sumBr(lockedEntries.map((e) => e.balanceOGTemple)))}{' '}
-              OGTemple
-            </TradeButton>
-          )}
+          <TradeButton
+            isSmall
+            onClick={() => unlock(wallet)}
+            disabled={isSending || unlocked.length === 0}
+          >
+            Claim {formatTemple(sumBr(locks.map((lock) => lock.amount)))}{' '}
+            OGTemple
+          </TradeButton>
           <Subtitle>
-            {lockedEntries.length > 1 && (
+            {locks.length > 1 && (
               <span>
-                You will have {lockedEntries.length} transactions to claim your
-                locked OGTemple.
+                You will have {locks.length} transactions to claim your locked
+                OGTemple.
                 <br />
                 <br />
               </span>
@@ -97,8 +128,8 @@ export const UnstakeOGT = () => {
               />
             ) : (
               <TradeButton
-                disabled={buttonIsDisabled}
-                onClick={() => unstake(balance.OGTEMPLE)}
+                disabled={isSending || !isPositive(balance.OGTEMPLE)}
+                onClick={() => unstake(wallet)}
               >
                 Unstake
               </TradeButton>

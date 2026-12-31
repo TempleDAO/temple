@@ -1,34 +1,6 @@
 import { mainnet } from 'viem/chains';
 import { AppConfig, Chain, ContractConfig } from './types';
 import { newToken } from 'utils/token';
-import {
-  DaiGoldAuction,
-  DaiGoldAuction__factory,
-  IComplianceCheck,
-  IComplianceCheck__factory,
-  IFixedPriceAuctionFactory,
-  IFixedPriceAuctionFactory__factory,
-  IWishingWell,
-  IWishingWell__factory,
-  LockedOGTemple,
-  LockedOGTemple__factory,
-  SpiceAuction,
-  SpiceAuction__factory,
-  TempleCircuitBreakerAllUsersPerPeriod,
-  TempleCircuitBreakerAllUsersPerPeriod__factory,
-  TempleGold,
-  TempleGold__factory,
-  TempleGoldStaking,
-  TempleGoldStaking__factory,
-  TempleLineOfCredit,
-  TempleLineOfCredit__factory,
-  TempleStaking,
-  TempleStaking__factory,
-  TreasuryReservesVault,
-  TreasuryReservesVault__factory,
-  VaultEarlyWithdraw,
-  VaultEarlyWithdraw__factory,
-} from 'types/typechain';
 
 const ETH_SPICE_BAZAAR_SUBGRAPH_URL =
   'https://api.goldsky.com/api/public/project_cmgzm4q1q009c5np2angrczxw/subgraphs/spice-bazaar-mainnet/prod/gn';
@@ -149,105 +121,86 @@ const OHM_TOKEN_ON_ETH_MAINNET = newToken({
 // CONTRACTS
 ////////////////////////////////////////////////////////////
 
-const TEMPLE_GOLD_STAKING_ON_ETH_MAINNET: ContractConfig<TempleGoldStaking> = {
+const TEMPLE_GOLD_STAKING_ON_ETH_MAINNET: ContractConfig = {
   address: '0x64866d080CfEf0e45A3a64A558dA6eEAD7542657',
-  contractFactory: TempleGoldStaking__factory,
   chainId: ETH_MAINNET.id,
 };
 
-const DAIGOLD_AUCTION_ON_ETH_MAINNET: ContractConfig<DaiGoldAuction> = {
+const DAIGOLD_AUCTION_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0x0bC14503c467CB675b6B30da05Dbed80C83d154e',
-  contractFactory: DaiGoldAuction__factory,
 };
 
-const TEMPLE_GOLD_ON_ETH_MAINNET: ContractConfig<TempleGold> = {
+const TEMPLE_GOLD_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0x0E7B53dDe30754A94D4B10C9CdCaCA1C749ECd1b',
-  contractFactory: TempleGold__factory,
 };
 
-const TLC_ON_ETH_MAINNET: ContractConfig<TempleLineOfCredit> = {
+const TLC_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0xcbc0A8d5C7352Fe3625614ea343019e6d6b89031',
-  contractFactory: TempleLineOfCredit__factory,
 };
 
-const TRV_ON_ETH_MAINNET: ContractConfig<TreasuryReservesVault> = {
+const TRV_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0xf359Bae7b6AD295724e798A3Ef6Fa5109919F399',
-  contractFactory: TreasuryReservesVault__factory,
 };
 
-const DAICIRCUITBREAKER_ON_ETH_MAINNET: ContractConfig<TempleCircuitBreakerAllUsersPerPeriod> =
-  {
-    chainId: ETH_MAINNET.id,
-    address: '0x02607d6bc3146bb3d3022e991ef54f545988fb7b',
-    contractFactory: TempleCircuitBreakerAllUsersPerPeriod__factory,
-  };
+const DAICIRCUITBREAKER_ON_ETH_MAINNET: ContractConfig = {
+  chainId: ETH_MAINNET.id,
+  address: '0x02607d6bc3146bb3d3022e991ef54f545988fb7b',
+};
 
-const TEMPLECIRCUITBREAKER_ON_ETH_MAINNET: ContractConfig<TempleCircuitBreakerAllUsersPerPeriod> =
-  {
-    chainId: ETH_MAINNET.id,
-    address: '0x0745D453A19DfEAd0e5fd350a231D878F5c71b8D',
-    contractFactory: TempleCircuitBreakerAllUsersPerPeriod__factory,
-  };
+const TEMPLECIRCUITBREAKER_ON_ETH_MAINNET: ContractConfig = {
+  chainId: ETH_MAINNET.id,
+  address: '0x0745D453A19DfEAd0e5fd350a231D878F5c71b8D',
+};
 
-const TGLD_S_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
+const TGLD_S_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0x9c6badfda8854135d316344f196487583f0974c7',
-  contractFactory: SpiceAuction__factory,
 };
 
-const TGLD_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
+const TGLD_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0x644c3e00c3062EDCB2f92BF51e935C5ead17213d',
-  contractFactory: SpiceAuction__factory,
 };
 
 // The first ENA auction, from December 2025. Bidders still have ENA to claim.
-const TGLD_ENA_FIRST_AUCTION_ON_ETH_MAINNET: ContractConfig<SpiceAuction> = {
+const TGLD_ENA_FIRST_AUCTION_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0xa68e1a9a93223f812191f35d102a4b2fb16b60f4',
-  contractFactory: SpiceAuction__factory,
 };
 
-const LOCKED_OG_TEMPLE_ON_ETH_MAINNET: ContractConfig<LockedOGTemple> = {
+const LOCKED_OG_TEMPLE_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0x879B843868dA248B1F2F53b4f8CC6e17e7E8b949',
-  contractFactory: LockedOGTemple__factory,
 };
 
-const TEMPLE_STAKING_ON_ETH_MAINNET: ContractConfig<TempleStaking> = {
+const TEMPLE_STAKING_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0x4D14b24EDb751221B3Ff08BBB8bd91D4b1c8bc77',
-  contractFactory: TempleStaking__factory,
 };
 
-const VAULT_EARLY_EXIT_ON_ETH_MAINNET: ContractConfig<VaultEarlyWithdraw> = {
+const VAULT_EARLY_EXIT_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0x24719d3AF60e1B622a29317d29E5Ce283617DeEC',
-  contractFactory: VaultEarlyWithdraw__factory,
 };
 
 // Temple Granary. The factory was deployed at block 26618253.
-const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_MAINNET: ContractConfig<IFixedPriceAuctionFactory> =
-  {
-    chainId: ETH_MAINNET.id,
-    address: '0xe6327BEa2966CeE72b24C79Cd90FFBf01A61e8Cc',
-    contractFactory: IFixedPriceAuctionFactory__factory,
-  };
-
-const WISHING_WELL_ON_ETH_MAINNET: ContractConfig<IWishingWell> = {
+const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
-  address: '0x4b410e5Dc4823B24301038E1bAe9b7B1204F6608',
-  contractFactory: IWishingWell__factory,
+  address: '0xe6327BEa2966CeE72b24C79Cd90FFBf01A61e8Cc',
 };
 
-const COMPLIANCE_CHECK_ON_ETH_MAINNET: ContractConfig<IComplianceCheck> = {
+const WISHING_WELL_ON_ETH_MAINNET: ContractConfig = {
+  chainId: ETH_MAINNET.id,
+  address: '0x4b410e5Dc4823B24301038E1bAe9b7B1204F6608',
+};
+
+const COMPLIANCE_CHECK_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
   address: '0x61cbFb1ADEdb092abd26042f3762D664aba1490d',
-  contractFactory: IComplianceCheck__factory,
 };
 
 // The Granary indexer: the Spice Bazaar subgraph.

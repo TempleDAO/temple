@@ -11,7 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWallet } from 'providers/WalletProvider';
 import type { Amount } from 'utils/amount';
 import { useNotification } from 'providers/NotificationProvider';
-import { txErrorMessage } from 'utils/viem/errors';
+import { noticeText } from 'utils/viem/errors';
 import { useApiManager } from 'hooks/use-api-manager';
 import { granaryKeys } from 'utils/react-query-helpers';
 import { getAppConfig } from 'constants/config';
@@ -118,11 +118,6 @@ const ERROR_TEXT: Record<GranaryErrorCode, string> = {
   UserRejected: 'Transaction rejected',
   SafeLostContact:
     'Lost contact with your Safe. The transaction may still be there: check before you try again.',
-};
-
-const walletMessage = (err: unknown) => {
-  const m = txErrorMessage(err);
-  return m.length > 120 ? `${m.slice(0, 117)}…` : m;
 };
 
 const EMPTY: never[] = [];
@@ -301,9 +296,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
         console.error(label.fail, err);
         // a contract error we can explain, else viem's short text
         const reason =
-          err instanceof GranaryError
-            ? ERROR_TEXT[err.code]
-            : walletMessage(err);
+          err instanceof GranaryError ? ERROR_TEXT[err.code] : noticeText(err);
         openNotification({
           title: `${label.fail}: ${reason}`,
           hash: `error-${Date.now()}`,
