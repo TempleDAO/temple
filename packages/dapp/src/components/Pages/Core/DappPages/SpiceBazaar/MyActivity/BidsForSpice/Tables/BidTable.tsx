@@ -59,7 +59,7 @@ export const BidHistory = () => {
     void queryClient.invalidateQueries({
       queryKey: pastAuctionKeys.redeemed,
     });
-    refetch();
+    void refetch();
   };
 
   return (

@@ -65,4 +65,10 @@ export const pastAuctionKeys = {
   redeemed: ['spiceRedeemAmount'] as const,
   redeemedSpice: (account?: string) =>
     [...pastAuctionKeys.redeemed, account] as const,
+  tgldBids: (account?: string) => ['pastTgldBids', account] as const,
+  spiceBids: (account?: string) => ['pastSpiceBids', account] as const,
+  tgldTransactions: (account?: string) =>
+    ['pastTgldTransactions', account] as const,
+  spiceTransactions: (account?: string) =>
+    ['pastSpiceTransactions', account] as const,
 };
