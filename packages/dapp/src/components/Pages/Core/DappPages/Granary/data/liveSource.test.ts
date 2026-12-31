@@ -130,6 +130,21 @@ describe('a Safe', () => {
     expect(notified).toEqual([]);
   });
 
+  it('says to check the Safe when a deposit is left before it answers', async () => {
+    chain.allowance = ONE;
+    const card = new AbortController();
+    const answer = chain.onSend;
+    chain.onSend = () => {
+      card.abort();
+      return answer();
+    };
+    await expect(deposit(SAFE, card.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    expect(notified).toEqual([`dropped ${TX_HASH}`]);
+    expect(steps).toEqual(['confirm']);
+  });
+
   it('skips the approval when the allowance is enough', async () => {
     chain.allowance = ONE;
     await source().deposit(SAFE, auction, fromDecimal('0.000000000001'), {

@@ -397,8 +397,11 @@ export const createLiveSource = ({
     write: Parameters<typeof send>[1],
     { signal, onStep }: Partial<DepositFlow> = {}
   ) => {
+    // the deposit card shows the wait itself, unless it was left meanwhile
     const waitAs = (step: 'approval' | 'deposit') =>
-      onStep && (() => onStep(step));
+      onStep &&
+      ((hash: string) =>
+        signal?.aborted ? getWallet().onSafeWait(hash, true) : onStep(step));
     signal?.throwIfAborted();
     const [isSafe, allowance] = await Promise.all([
       papi.granary.fetchIsSafe(account),
