@@ -7,7 +7,7 @@ import temple_dao_logo from 'assets/images/sun-art.svg';
 import coreHamburger from 'assets/icons/core-hamburger.svg?react';
 import { MobileNavOverlay } from './MobileNavOverlay';
 import NavLinks from './NavLinks';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { MenuNavItem, MenuNavItems } from '..';
 
 type MobileNavProps = {
