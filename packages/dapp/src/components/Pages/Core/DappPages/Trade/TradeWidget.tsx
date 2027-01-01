@@ -17,8 +17,11 @@ export const TradeWidget = () => {
 
   const params: CowSwapWidgetParams = {
     appCode: 'Temple Dapp',
-    width: '100%',
-    height: '640px',
+    rootStyle: {
+      width: '100%',
+      // follow the height of the widget's content once it has loaded
+      height: 'var(--dynamicHeight, 640px)',
+    },
     chainId: defaultChain.id,
     tokenLists: [tradeTokenListUrl],
     tradeType: TradeType.SWAP,

@@ -129,7 +129,7 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
 
   // The source asks for the wallet when it sends; keep the latest callbacks.
   const config = getAppConfig();
-  const wallet = useRef<GranaryWallet>();
+  const wallet = useRef<GranaryWallet>(undefined);
   // written after commit, so a discarded render can't leave stale callbacks
   useLayoutEffect(() => {
     wallet.current = {
