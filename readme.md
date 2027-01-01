@@ -11,26 +11,6 @@ This repository uses `.nvmrc` to dictate the version of node required to compile
 
 If developing on Windows, some scripts are currently written in bash so WSL is recommended to run those. For most developments tasks you'll likely only need to run the steps in Protocol local deployment and Dapp.
 
-### Quick Start 
-
-**This script is still experimental so your mileage may vary**
-
-At the root of the project, running `yarn run:stack` will attempt to:  
-* compile the contracts
-* run a local hardhat node 
-* deploy the contracts to said node
-* copy deployed contract addresses to dapps config file
-* copy hardhat factories into the dapp 
-* run the dapp in dev mode
-
-The script groups the child processes so issuing a single `SIGINT` (ctrl+c) should stop all the processes. 
-
-Requirements:  
-* bash
-* rsync
-* sed
-* grep
-
 ### Contracts (/Protocol)
 #### Local Deployment
 The protocol app uses hardhat for development. The following steps will compile the contracts and deploy to a local hardhat node
@@ -84,7 +64,7 @@ The Dapp uses [Vite](https://vitejs.dev/) but we've created some convenience met
 # Enter the correct dir
 cd apps/dapp
 
-# Install the dependencies, then generate the contract types and set up the git hooks
+# Install the dependencies, then set up the git hooks
 pnpm install
 pnpm run prepare
 

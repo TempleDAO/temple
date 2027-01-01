@@ -1,6 +1,6 @@
 import { ReactNode, useState } from 'react';
 import styled from 'styled-components';
-import { utils } from 'ethers';
+import { isAddress } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
 import { getAppConfig } from 'constants/config';
 import { granaryKeys } from 'utils/react-query-helpers';
@@ -328,7 +328,7 @@ const DelegateForm = ({ s }: { s: StakingSummary }) => {
     s.delegate && !toSelf ? s.delegate : ''
   );
   const typed = text.trim();
-  const valid = utils.isAddress(typed);
+  const valid = isAddress(typed);
   const target = other ? typed : account;
   const unchanged = same(target, s.delegate);
   const ok = !!target && (!other || valid) && !unchanged;

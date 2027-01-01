@@ -1,30 +1,23 @@
 import { BigRational } from '@mountainpath9/big-rational';
 import {
-  BigNumber,
-  Contract,
-  PopulatedTransaction,
-  providers,
-  Signer,
-  constants,
-  utils,
-} from 'ethers';
+  type Abi,
+  type Address,
+  BaseError,
+  ContractFunctionRevertedError,
+  decodeErrorResult,
+  getAddress,
+  isAddress,
+  parseAbi,
+  type TransactionReceipt,
+  zeroAddress,
+} from 'viem';
+import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
+import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
 import type { ProviderApi } from 'services/ProviderApi';
-import type {
-  AppConfig,
-  ContractConfig,
-  GranaryConfig,
-} from 'constants/config/types';
-import {
-  ERC20__factory,
-  IFixedPriceAuction,
-  IFixedPriceAuction__factory,
-  IWishingWell,
-  IWishingWell__factory,
-  TempleGoldStaking,
-  TempleGoldStaking__factory,
-} from 'types/typechain';
-import { getSafeThreshold, sleep, waitForSafeExecution } from './safeTx';
-import { estimateAndMine } from 'utils/ethers';
+import type { AppConfig, GranaryConfig } from 'constants/config/types';
+import type { SignerApi } from 'services/SignerApi';
+import { isUserRejection, SafeLostContactError } from 'utils/viem/errors';
+import { sleep } from 'utils/viem/sleep';
 import {
   brFromWei,
   fromDecimal,
@@ -32,7 +25,7 @@ import {
   roundDown,
   ZERO,
 } from 'utils/amount';
-import type { Token as TokenMeta } from 'utils/token';
+import { AmountError, newToken, type Token as TokenMeta } from 'utils/token';
 import { pairIdOf, refundFor, whole } from './derive';
 import {
   createIndexer,
@@ -68,17 +61,10 @@ import type {
 
 // What the source needs from the connected wallet, supplied by GranaryProvider.
 export type GranaryWallet = {
-  // a signer on the Granary chain (switches the wallet's network first)
-  getSigner: () => Promise<Signer>;
-  ensureAllowance: (
-    symbol: string,
-    token: string,
-    spender: string,
-    amount: bigint,
-    signer: Signer
-  ) => Promise<void>;
-  // asks the user to confirm in their Safe; the result closes the message
-  showSafePrompt: () => () => void;
+  // A signer for the account on the Granary chain. Switches the wallet's
+  // network first.
+  connectSigner: (account: Address, signal: AbortSignal) => Promise<SignerApi>;
+  onApproved: (symbol: string, hash: string) => void;
   // a write is waiting for the account's Safe to execute it
   onSafeWait: (safeTxOrTxHash: string) => void;
 };
@@ -88,13 +74,9 @@ export type LiveSourceDeps = {
   config: GranaryConfig;
   // every token configured for the app; the source keeps the ones on its chain
   tokens: AppConfig['tokens'];
-  staking?: ContractConfig<Contract>;
+  staking?: { address: string; chainId: number };
   getWallet: () => GranaryWallet;
 };
-
-// WalletConnect's own errors, not the Safe's answer: the Safe can still hold the
-// prompt or proposal
-const LOST_CONTACT = /request expired|failed to publish|user disconnected/i;
 
 // How long one _meta read pins every read that follows it.
 const META_TTL_MS = 5_000;
@@ -103,37 +85,26 @@ const INDEX_POLL_MS = 2_000;
 const INDEX_TIMEOUT_MS = 90_000;
 
 export const isDeployed = (c?: { address?: string }) =>
-  !!c?.address && c.address !== constants.AddressZero;
+  !!c?.address && c.address !== zeroAddress;
 
 // The indexer's whole-token decimal strings, at the token's precision.
 const fromIndexer = (text: string, decimals: number) =>
   roundDown(fromDecimal(text), decimals);
-const toDate = (secs: BigNumber | number | string) =>
-  new Date(Number(secs) * 1000);
+const toDate = (secs: number | string) => new Date(Number(secs) * 1000);
 const optDate = (secs: string) => (secs === '0' ? undefined : toDate(secs));
-
-// An amount to send, in the token's base units.
-const unitsToSend = (amount: Amount, token: TokenMeta) => {
-  if (!isPositive(amount)) throw new GranaryError('ExpectedNonZero');
-  const units = token.biFromBr(amount);
-  if (!token.brFromBi(units).eq(amount))
-    throw new GranaryError('InvalidAmount');
-  return units;
-};
 
 /* ---------- revert decoding ---------- */
 
-// Every custom error a Granary write can revert with: the auction's own,
-// CommonEventsAndErrors' (merged into its ABI), and OpenZeppelin ERC20's.
-const ERRORS = new utils.Interface([
-  ...IFixedPriceAuction__factory.abi.filter((f) => f.type === 'error'),
-  'error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)',
-  'error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)',
-]);
-// TempleGoldStaking's (a separate interface: it shares some errors above)
-const STAKING_ERRORS = new utils.Interface(
-  TempleGoldStaking__factory.abi.filter((f) => f.type === 'error')
-);
+// Every custom error a Granary write can revert with: the auction's own, the
+// staking contract's, and OpenZeppelin ERC20's.
+const ERRORS: Abi = [
+  ...fixedPriceAuctionAbi,
+  ...templeGoldStakingAbi,
+  ...parseAbi([
+    'error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)',
+    'error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)',
+  ]),
+].filter((f) => f.type === 'error');
 
 const ERROR_CODES: Record<string, GranaryErrorCode> = {
   InvalidPhase: 'InvalidPhase',
@@ -151,45 +122,25 @@ const ERROR_CODES: Record<string, GranaryErrorCode> = {
   UnstakeCooldown: 'UnstakeLocked',
 };
 
-// Wallets and ethers nest the revert data at different depths.
-const findRevertData = (err: unknown, depth = 0): string | undefined => {
-  if (!err || typeof err !== 'object' || depth > 5) return undefined;
-  const o = err as Record<string, unknown>;
-  for (const k of ['data', 'error', 'originalError', 'cause', 'info']) {
-    const v = o[k];
-    if (typeof v === 'string' && /^0x[0-9a-f]{8}/i.test(v)) return v;
-    const nested = findRevertData(v, depth + 1);
-    if (nested) return nested;
-  }
-  if (typeof o.body === 'string') {
-    try {
-      return findRevertData(JSON.parse(o.body), depth + 1);
-    } catch {
-      return undefined;
-    }
-  }
-  return undefined;
-};
-
 const toGranaryError = (err: unknown): unknown => {
-  if (err instanceof GranaryError) return err;
-  const e = err as { code?: unknown; message?: string };
-  if (e?.code === 'ACTION_REJECTED' || e?.code === 4001)
-    return new GranaryError('UserRejected');
-  const data = findRevertData(err);
-  if (data) {
-    for (const iface of [ERRORS, STAKING_ERRORS]) {
-      try {
-        const code = ERROR_CODES[iface.parseError(data).name];
-        if (code) return new GranaryError(code);
-      } catch {
-        // not in this interface; try the next
-      }
-    }
-  }
-  if (/exceeds balance/i.test(e?.message ?? ''))
+  if (err instanceof SafeLostContactError)
+    return new GranaryError('SafeLostContact');
+  if (isUserRejection(err)) return new GranaryError('UserRejected');
+  if (err instanceof AmountError) return new GranaryError(err.code);
+  if (!(err instanceof BaseError)) return err;
+  const revert = err.walk((e) => e instanceof ContractFunctionRevertedError);
+  if (!(revert instanceof ContractFunctionRevertedError)) return err;
+  if (/exceeds balance/i.test(revert.reason ?? ''))
     return new GranaryError('InsufficientBalance');
-  return err;
+  if (!revert.raw) return err;
+  try {
+    const { errorName } = decodeErrorResult({ abi: ERRORS, data: revert.raw });
+    const code = ERROR_CODES[errorName];
+    return code ? new GranaryError(code) : err;
+  } catch {
+    // none of the errors above
+    return err;
+  }
 };
 
 /* ---------- amounts ---------- */
@@ -267,18 +218,8 @@ export const createLiveSource = ({
   getWallet,
 }: LiveSourceDeps): GranaryDataSource => {
   const { templeToken } = tokens;
-  const provider = papi.getProvider(config.chainId);
   const indexer = config.subgraphUrl ? createIndexer(config.subgraphUrl) : null;
   const wellDeployed = isDeployed(config.wishingWell);
-  const well = IWishingWell__factory.connect(
-    config.wishingWell.address,
-    provider
-  ) as IWishingWell;
-  const auctionAt = (address: string) =>
-    IFixedPriceAuction__factory.connect(
-      address,
-      provider
-    ) as IFixedPriceAuction;
 
   /* ----- tokens ----- */
 
@@ -411,140 +352,71 @@ export const createLiveSource = ({
 
   /* ----- wallet ----- */
 
-  const isSafe = async (account: string) =>
-    (await getSafeThreshold(account, provider)) !== undefined;
-
+  // Asks the wallet for one write as the account. A Safe's wait shows a
+  // notification, unless the caller shows it itself.
   const send = async (
-    build: (signer: Signer) => Promise<PopulatedTransaction>,
+    account: string,
+    write: (
+      sapi: SignerApi,
+      onSafeWait: (hash: string) => void
+    ) => Promise<TransactionReceipt>,
     {
       indexed = true,
-      signal,
-      onSafeWait,
+      signal = new AbortController().signal,
+      onSafeWait = getWallet().onSafeWait,
     }: {
       indexed?: boolean;
-      // stops a Safe's wait
+      // stops the write before the wallet is asked, and a Safe's wait after
       signal?: AbortSignal;
-      // for a caller that shows a Safe's wait itself; without one, the wallet
-      // shows a notification
-      onSafeWait?: () => void;
+      onSafeWait?: (hash: string) => void;
     } = {}
   ): Promise<TxReceipt> => {
-    let tx, wallet, signer, account;
+    let receipt;
     try {
-      wallet = getWallet();
-      signer = await wallet.getSigner();
-      // any approval happens here, so its replacement can't pass as this write
-      tx = await build(signer);
-      account = await signer.getAddress();
+      signal.throwIfAborted();
+      const sapi = await getWallet().connectSigner(getAddress(account), signal);
+      signal.throwIfAborted();
+      receipt = await write(sapi, onSafeWait);
     } catch (err) {
       throw toGranaryError(err);
     }
-    let receipt;
-    try {
-      // a Safe answers with its proposal's hash, which ethers would wait on
-      // forever: send it once, then wait for the owners to execute it
-      if (
-        signer instanceof providers.JsonRpcSigner &&
-        (await isSafe(account))
-      ) {
-        // The estimate only catches a revert before proposing. Sent as gas, it
-        // becomes safeTxGas, and a Safe then mines a failed call as a success.
-        await signer.estimateGas(tx);
-        signal?.throwIfAborted();
-        const closePrompt = wallet.showSafePrompt();
-        const safeTxOrTxHash = await signer
-          .sendUncheckedTransaction({ ...tx, from: account, gasLimit: 0 })
-          .catch((err) => {
-            throw LOST_CONTACT.test(err?.message)
-              ? new GranaryError('SafeLostContact')
-              : err;
-          })
-          .finally(closePrompt);
-        if (onSafeWait) onSafeWait();
-        else wallet.onSafeWait(safeTxOrTxHash);
-        receipt = await waitForSafeExecution(
-          account,
-          safeTxOrTxHash,
-          config.chainId,
-          provider,
-          signal
-        );
-      } else receipt = await estimateAndMine(signer, tx);
-    } catch (err) {
-      // sped up in the wallet: ethers rejects with the new transaction's
-      // receipt, which mined the same call
-      const e = err as {
-        code?: string;
-        reason?: string;
-        receipt?: Awaited<ReturnType<typeof estimateAndMine>>;
-      };
-      if (
-        e.code === 'TRANSACTION_REPLACED' &&
-        e.reason === 'repriced' &&
-        e.receipt?.status === 1
-      )
-        receipt = e.receipt;
-      else throw toGranaryError(err);
-    }
-    if (indexed) await waitForIndexed(receipt.blockNumber);
-    return { hash: receipt.transactionHash, blockNumber: receipt.blockNumber };
+    const blockNumber = Number(receipt.blockNumber);
+    if (indexed) await waitForIndexed(blockNumber);
+    return { hash: receipt.transactionHash, blockNumber };
   };
 
   // Sends a write that spends `amount` of a token, once mined without waiting
-  // for the indexer. A Safe approves in a proposal of its own, executed before
-  // the write is asked for; any other wallet approves inside the write's send.
+  // for the indexer. Any approval is mined before the write is asked for, with
+  // a signer of its own: the wallet can change while the approval mines.
   const sendSpending = async (
     account: string,
-    token: { symbol: Token; address: string },
+    token: TokenMeta,
     spender: string,
-    amount: bigint,
-    build: (signer: Signer) => Promise<PopulatedTransaction>,
+    amount: Amount,
+    write: Parameters<typeof send>[1],
     { signal, onStep }: Partial<DepositFlow> = {}
   ) => {
-    const checkSigner = async (signer: Signer) => {
-      // the signer keeps the address it was made for, so ask the wallet itself
-      const [[address], chain] = await Promise.all([
-        (signer.provider as providers.JsonRpcProvider).listAccounts(),
-        signer.getChainId(),
-      ]);
-      signal?.throwIfAborted();
-      if (address?.toLowerCase() !== account.toLowerCase())
-        throw new Error('Wallet changed. Start again.');
-      if (chain !== config.chainId) throw new GranaryError('WrongNetwork');
-    };
     const waitAs = (step: 'approval' | 'deposit') =>
       onStep && (() => onStep(step));
     signal?.throwIfAborted();
-    const safe = await isSafe(account);
-    if (safe) {
-      const erc20 = ERC20__factory.connect(token.address, provider);
-      if ((await erc20.allowance(account, spender)).lt(amount))
-        await send(
-          async (signer) => {
-            await checkSigner(signer);
-            return erc20
-              .connect(signer)
-              .populateTransaction.approve(spender, amount);
-          },
-          { indexed: false, signal, onSafeWait: waitAs('approval') }
-        );
+    const [isSafe, allowance] = await Promise.all([
+      papi.granary.fetchIsSafe(account),
+      papi.tokens.fetchAllowance(account, spender, token),
+    ]);
+    if (allowance.lt(amount)) {
+      const { hash } = await send(
+        account,
+        (sapi, onSafeWait) =>
+          sapi.tokens.approve({ token, spender, amount }, onSafeWait),
+        { indexed: false, signal, onSafeWait: waitAs('approval') }
+      );
+      if (!isSafe) getWallet().onApproved(token.symbol, hash);
     }
     return send(
-      async (signer) => {
-        await checkSigner(signer);
-        if (safe) onStep?.('confirm');
-        else {
-          await getWallet().ensureAllowance(
-            token.symbol,
-            token.address,
-            spender,
-            amount,
-            signer
-          );
-          // the wallet can change while the approval mines
-          await checkSigner(signer);
-        }
-        return build(signer);
+      account,
+      (sapi, onSafeWait) => {
+        if (isSafe) onStep?.('confirm');
+        return write(sapi, onSafeWait);
       },
       { indexed: false, signal, onSafeWait: waitAs('deposit') }
     );
@@ -552,17 +424,14 @@ export const createLiveSource = ({
 
   /* ----- staking ----- */
 
-  // TempleGoldStaking, when configured on the Granary's chain
-  const stakingOn = isDeployed(staking) && staking?.chainId === config.chainId;
-  const stakingC = stakingOn
-    ? (TempleGoldStaking__factory.connect(
-        (staking as ContractConfig<Contract>).address,
-        provider
-      ) as TempleGoldStaking)
-    : undefined;
-  const stakingContract = () => {
-    if (!stakingC) throw new GranaryError('NotDeployed');
-    return stakingC;
+  // TempleGoldStaking's address, when configured on the Granary's chain
+  const stakingAddress =
+    isDeployed(staking) && staking?.chainId === config.chainId
+      ? staking.address
+      : undefined;
+  const requireStaking = () => {
+    if (!stakingAddress) throw new GranaryError('NotDeployed');
+    return stakingAddress;
   };
 
   // a Safe's stake that hasn't asked the wallet to stake yet
@@ -739,7 +608,7 @@ export const createLiveSource = ({
         rewards: ZERO,
         dailyReward: ZERO,
       };
-      if (!stakingC) return empty;
+      if (!stakingAddress) return empty;
       const p = await papi.staking.fetchPool();
       const live = p.periodFinish > Date.now() / 1000;
       const perSecond = live ? p.rewardPerSecond : ZERO;
@@ -780,14 +649,16 @@ export const createLiveSource = ({
 
     async deposit(account, a, amount, flow) {
       const { bid } = termsOf(a);
-      const v = unitsToSend(amount, bid);
       const receipt = await sendSpending(
         account,
         bid,
         a.id,
-        v,
-        (signer) =>
-          auctionAt(a.id).connect(signer).populateTransaction.deposit(v),
+        amount,
+        (sapi, onSafeWait) =>
+          sapi.granary.deposit(
+            { auction: a.id, token: bid, amount },
+            onSafeWait
+          ),
         flow
       );
       flow.onStep('updating');
@@ -795,27 +666,31 @@ export const createLiveSource = ({
       return receipt;
     },
 
-    async withdrawDeposit(account, a, amount) {
+    async withdrawDeposit(account, a, wanted) {
       const { bid } = termsOf(a);
-      const v =
-        amount === 'all'
-          ? (await auctionAt(a.id).deposits(account)).toBigInt()
-          : unitsToSend(amount, bid);
-      if (v === 0n) throw new GranaryError('NothingToClaim');
-      return send((signer) =>
-        auctionAt(a.id).connect(signer).populateTransaction.withdrawDeposit(v)
+      const amount =
+        wanted === 'all'
+          ? await papi.granary.fetchDeposit(a.id, account, bid)
+          : wanted;
+      if (wanted === 'all' && !isPositive(amount))
+        throw new GranaryError('NothingToClaim');
+      return send(account, (sapi, onSafeWait) =>
+        sapi.granary.withdrawDeposit(
+          { auction: a.id, token: bid, amount },
+          onSafeWait
+        )
       );
     },
 
     async claim(account, a) {
-      return send((signer) =>
-        auctionAt(a.id).connect(signer).populateTransaction.claim()
+      return send(account, (sapi, onSafeWait) =>
+        sapi.granary.claim({ auction: a.id }, onSafeWait)
       );
     },
 
     async withdrawExcluded(account, a) {
-      return send((signer) =>
-        auctionAt(a.id).connect(signer).populateTransaction.withdrawExcluded()
+      return send(account, (sapi, onSafeWait) =>
+        sapi.granary.withdrawExcluded({ auction: a.id }, onSafeWait)
       );
     },
 
@@ -824,13 +699,18 @@ export const createLiveSource = ({
       const g = wishToken(give);
       const r = wishToken(get);
       if (!g || !r || g === r) throw new GranaryError('InvalidAmount');
-      const v = unitsToSend(amount, g);
       // the expiry is set from the wall clock (indexer docs, render rules)
       const expiresAt = Math.floor(Date.now() / 1000 + durationDays * 86_400);
-      const receipt = await send((signer) =>
-        well
-          .connect(signer)
-          .populateTransaction.wish(g.address, r.address, v, expiresAt)
+      const receipt = await send(account, (sapi, onSafeWait) =>
+        sapi.granary.wish(
+          {
+            give: g,
+            get: r,
+            amount,
+            expiresAt,
+          },
+          onSafeWait
+        )
       );
       madeThisSession.add(wishKey(account, give, get));
       return receipt;
@@ -841,10 +721,8 @@ export const createLiveSource = ({
       const g = tokenBySymbol(w.give);
       const r = tokenBySymbol(w.get);
       if (!g || !r) throw new GranaryError('InvalidAmount');
-      const receipt = await send((signer) =>
-        well
-          .connect(signer)
-          .populateTransaction.wish(g.address, r.address, 0, 0)
+      const receipt = await send(account, (sapi, onSafeWait) =>
+        sapi.granary.revokeWish({ give: g, get: r }, onSafeWait)
       );
       madeThisSession.delete(wishKey(account, w.give, w.get));
       return receipt;
@@ -852,13 +730,12 @@ export const createLiveSource = ({
 
     async stake(account, amount) {
       const order = ++stakesStarted;
-      const s = stakingContract();
-      const v = unitsToSend(amount, templeToken);
+      const spender = requireStaking();
       const temple = await papi.staking.fetchToken();
       // A Safe's approval can wait for days, past leaving the page: a new stake
       // takes over from one still waiting, so the wallet is asked to stake once.
       let abort: AbortController | undefined;
-      if (await isSafe(account)) {
+      if (await papi.granary.fetchIsSafe(account)) {
         abort = new AbortController();
         if (order < latestSafeStake) abort.abort();
         else {
@@ -869,43 +746,44 @@ export const createLiveSource = ({
       }
       return sendSpending(
         account,
-        { symbol: 'TEMPLE', address: temple },
-        s.address,
-        v,
-        (signer) => {
+        newToken({ ...templeToken, address: temple }),
+        spender,
+        amount,
+        (sapi, onSafeWait) => {
           // about to ask for this stake: a later one mustn't stop its wait
           if (unsentStake === abort) unsentStake = undefined;
-          return s.connect(signer).populateTransaction.stake(v);
+          return sapi.staking.stake({ amount }, onSafeWait);
         },
         { signal: abort?.signal }
       );
     },
 
     async unstake(account, amount, claimRewards) {
-      const s = stakingContract();
-      const v = unitsToSend(amount, templeToken);
+      requireStaking();
       return send(
-        (signer) =>
-          s.connect(signer).populateTransaction.withdraw(v, claimRewards),
+        account,
+        (sapi, onSafeWait) =>
+          sapi.staking.unstake({ amount, claimRewards }, onSafeWait),
         { indexed: false }
       );
     },
 
     async claimStakingRewards(account) {
-      const s = stakingContract();
+      requireStaking();
       return send(
-        (signer) => s.connect(signer).populateTransaction.getReward(account),
+        account,
+        (sapi, onSafeWait) => sapi.staking.claimRewards(onSafeWait),
         { indexed: false }
       );
     },
 
     async delegate(account, delegatee) {
-      const s = stakingContract();
-      if (!utils.isAddress(delegatee.trim()))
-        throw new GranaryError('InvalidAddress');
-      const to = utils.getAddress(delegatee.trim());
+      requireStaking();
+      const to = delegatee.trim();
+      if (!isAddress(to)) throw new GranaryError('InvalidAddress');
       return send(
-        (signer) => s.connect(signer).populateTransaction.delegate(to),
+        account,
+        (sapi, onSafeWait) => sapi.staking.delegate({ to }, onSafeWait),
         { indexed: false }
       );
     },

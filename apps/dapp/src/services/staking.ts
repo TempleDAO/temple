@@ -1,8 +1,21 @@
-import { type Address, erc20Abi, zeroAddress } from 'viem';
+import {
+  type Address,
+  erc20Abi,
+  getAddress,
+  type TransactionReceipt,
+  zeroAddress,
+} from 'viem';
 import { templeGoldAbi } from 'constants/abis/TempleGold';
 import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
 import type { AppConfig, ChainId } from 'constants/config/types';
 import type { Amount } from 'utils/amount';
+import { baseUnits } from 'utils/token';
+import {
+  type OnSafeWait,
+  type Send,
+  sendCall,
+  type Sender,
+} from 'utils/viem/send';
 import type { PublicClient } from 'utils/viem/types';
 
 export interface StakingProviderApi {
@@ -111,5 +124,62 @@ export const createStakingProviderApi = (
         delegate: delegate === zeroAddress ? undefined : delegate,
       };
     },
+  };
+};
+
+export interface StakingSignerApi {
+  stake: Send<{ amount: Amount }>;
+  unstake: Send<{ amount: Amount; claimRewards: boolean }>;
+  claimRewards: (onSafeWait: OnSafeWait) => Promise<TransactionReceipt>;
+  delegate: Send<{ to: string }>;
+}
+
+export const createStakingSignerApi = (
+  { contracts, tokens }: AppConfig,
+  sender: Sender
+): StakingSignerApi => {
+  const { account } = sender.walletClient;
+  const staking = {
+    address: contracts.templeGoldStaking.address as Address,
+    abi: templeGoldStakingAbi,
+  } as const;
+
+  return {
+    stake: ({ amount }, onSafeWait) =>
+      sendCall(
+        sender,
+        {
+          ...staking,
+          functionName: 'stake',
+          args: [baseUnits(tokens.templeToken, amount)],
+        },
+        onSafeWait
+      ),
+    unstake: ({ amount, claimRewards }, onSafeWait) =>
+      sendCall(
+        sender,
+        {
+          ...staking,
+          functionName: 'withdraw',
+          args: [baseUnits(tokens.templeToken, amount), claimRewards],
+        },
+        onSafeWait
+      ),
+    claimRewards: (onSafeWait) =>
+      sendCall(
+        sender,
+        {
+          ...staking,
+          functionName: 'getReward',
+          args: [account.address],
+        },
+        onSafeWait
+      ),
+    delegate: ({ to }, onSafeWait) =>
+      sendCall(
+        sender,
+        { ...staking, functionName: 'delegate', args: [getAddress(to)] },
+        onSafeWait
+      ),
   };
 };

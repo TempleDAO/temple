@@ -30,6 +30,8 @@ export const getQueryKey = {
   allStrategiesDailySnapshots: () => ['strategyDailySnapshots'],
   allStrategiesHourlySnapshots: () => ['strategyHourlySnapshots'],
   walletBalance: (account?: string) => ['walletBalance', account],
+  ogTempleLocks: (account?: string) => ['ogTempleLocks', account],
+  vaultBalances: (account?: string) => ['vaultBalances', account],
 };
 
 export const granaryKeys = {

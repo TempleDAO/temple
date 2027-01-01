@@ -20,6 +20,28 @@ export class WalletChangedError extends BaseError {
   }
 }
 
+/**
+ * WalletConnect lost the Safe before it answered. The Safe can still hold the
+ * prompt or proposal.
+ */
+export class SafeLostContactError extends BaseError {
+  override name = 'SafeLostContactError';
+  constructor(cause: Error) {
+    super(
+      'Lost contact with your Safe. The transaction may still be there: check before you try again.',
+      { cause }
+    );
+  }
+}
+
+/** Whether a request to a Safe failed with WalletConnect's own error. */
+export function isLostContact(e: unknown): e is Error {
+  return (
+    e instanceof Error &&
+    /request expired|failed to publish|user disconnected/i.test(e.message)
+  );
+}
+
 /** The wallet refused, or was never asked. */
 export function endedUnsigned(e: unknown): boolean {
   return isUserRejection(e) || e instanceof WalletChangedError;
@@ -56,4 +78,19 @@ export function txErrorMessage(e: unknown): string {
   if (isUserRejection(e)) return 'Request rejected in your wallet.';
   if (e instanceof BaseError) return e.shortMessage;
   return e instanceof Error ? e.message : 'Something went wrong';
+}
+
+/** The same, cut to fit a notification. */
+export function noticeText(e: unknown): string {
+  const text = txErrorMessage(e);
+  return text.length > 120 ? `${text.slice(0, 117)}…` : text;
+}
+
+/** The name of the custom error a contract refused a transaction with. */
+export function revertName(e: unknown): string | undefined {
+  if (!(e instanceof BaseError)) return undefined;
+  const revert = e.walk((c) => c instanceof ContractFunctionRevertedError);
+  return revert instanceof ContractFunctionRevertedError
+    ? revert.data?.errorName
+    : undefined;
 }
