@@ -1,6 +1,6 @@
 import Image from 'components/Image/Image';
 import styled from 'styled-components';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import socialDiscordIcon from 'assets/images/social-discord.png';
 import socialDocsIcon from 'assets/images/social-docs.png';
 import socialCodexIcon from 'assets/images/social-codex.png';

@@ -4,11 +4,15 @@ import {
   NavLink as BaseNavLink,
   Navigate,
   useSearchParams,
-} from 'react-router-dom';
+} from 'react-router';
 import * as breakpoints from 'styles/breakpoints';
 import styled from 'styled-components';
 import DashboardContent from './DashboardContent';
 import { Dashboards } from './DashboardConfig';
+
+// Absolute, because React Router resolves a relative link under a `*` route from
+// the whole URL, which would add to the open dashboard's path.
+const BASE = '/dapp/dashboard';
 
 export const DashboardPage = () => {
   const [searchParams] = useSearchParams();
@@ -19,7 +23,7 @@ export const DashboardPage = () => {
       <DashboardHeaderNav>
         {Dashboards.map((dashboard) => (
           <NavCell key={dashboard.key}>
-            <NavLink to={`${dashboard.path}?${params}`}>
+            <NavLink to={`${BASE}/${dashboard.path}?${params}`}>
               {dashboard.title}
             </NavLink>
           </NavCell>
@@ -29,7 +33,7 @@ export const DashboardPage = () => {
         <Routes>
           <Route
             path="*"
-            element={<Navigate replace to="treasuryreservesvault" />}
+            element={<Navigate replace to={`${BASE}/treasuryreservesvault`} />}
           />
           {Dashboards.map((dashboard) => (
             <Route

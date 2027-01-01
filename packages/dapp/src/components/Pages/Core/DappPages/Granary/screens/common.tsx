@@ -1,5 +1,5 @@
 import { ComponentProps, ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import styled from 'styled-components';
 import linkSvg from 'assets/icons/link.svg?react';
 import type { Auction, Pair } from '../data/types';

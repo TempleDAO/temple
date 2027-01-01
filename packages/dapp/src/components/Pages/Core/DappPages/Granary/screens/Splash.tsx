@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router';
 import styled, { css } from 'styled-components';
 import { phone } from 'styles/breakpoints';
 import paintedWell from 'assets/images/granary-painted-well.webp';

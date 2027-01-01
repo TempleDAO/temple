@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router';
 import styled from 'styled-components';
 import { isPositive } from 'utils/amount';
 import {

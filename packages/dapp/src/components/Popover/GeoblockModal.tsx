@@ -1,7 +1,7 @@
 import { Popover } from 'components/Popover';
 import styled from 'styled-components';
 import { Button } from 'components/Button/Button';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 interface IProps {
   isOpen: boolean;
