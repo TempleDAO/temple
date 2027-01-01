@@ -10,13 +10,13 @@ export const LegacyPage = () => {
     <LegacyContainer>
       <LegacyHeader>
         <LegacyLinkCell
-          selected={!showUnstakeOGT}
+          $selected={!showUnstakeOGT}
           onClick={() => setShowUnstakeOGT(false)}
         >
           Claim From Vaults
         </LegacyLinkCell>
         <LegacyLinkCell
-          selected={!!showUnstakeOGT}
+          $selected={!!showUnstakeOGT}
           onClick={() => setShowUnstakeOGT(true)}
         >
           Unlock OGT
@@ -35,15 +35,15 @@ const LegacySeparator = styled.div`
 `;
 
 type LegacyLinkCellProps = {
-  selected: boolean;
+  $selected: boolean;
 };
 
 const LegacyLinkCell = styled.div<LegacyLinkCellProps>`
   padding: 0 40px 0 0;
   cursor: pointer;
   color: ${({ theme }) => theme.palette.brand};
-  font-weight: ${({ selected }) => (selected ? 'bold' : 'normal')};
-  text-decoration: ${({ selected }) => (selected ? 'underline' : 'none')};
+  font-weight: ${({ $selected }) => ($selected ? 'bold' : 'normal')};
+  text-decoration: ${({ $selected }) => ($selected ? 'underline' : 'none')};
 `;
 
 const LegacyContent = styled.div`

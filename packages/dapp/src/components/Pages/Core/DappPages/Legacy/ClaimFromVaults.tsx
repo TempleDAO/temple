@@ -88,7 +88,7 @@ export const ClaimFromVaults = () => {
           <div key={id}>
             Subvault {label}:{' '}
             <ClaimAmount
-              isActive={id === selected.id && isPositive(selected.balance)}
+              $isActive={id === selected.id && isPositive(selected.balance)}
               onClick={() => setPicked(id)}
             >
               {formatTemple(balance)} TEMPLE
@@ -125,11 +125,11 @@ const ButtonContainer = styled.div`
   justify-content: center;
 `;
 
-const ClaimAmount = styled.span<{ isActive: boolean }>`
+const ClaimAmount = styled.span<{ $isActive: boolean }>`
   text-decoration: underline;
-  color: ${({ isActive, theme }) =>
-    isActive ? theme.palette.brandLight : theme.palette.brand75};
-  font-weight: ${(props) => (props.isActive ? `bold` : `normal`)};
+  color: ${({ $isActive, theme }) =>
+    $isActive ? theme.palette.brandLight : theme.palette.brand75};
+  font-weight: ${(props) => (props.$isActive ? `bold` : `normal`)};
   cursor: pointer;
   &hover {
     color: ${({ theme }) => theme.palette.brandLight};

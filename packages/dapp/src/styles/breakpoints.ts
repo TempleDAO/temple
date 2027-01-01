@@ -1,13 +1,8 @@
 import { toQuery } from 'react-responsive';
-import {
-  css,
-  FlattenInterpolation,
-  ThemeProps,
-  DefaultTheme,
-} from 'styled-components';
+import { css, type RuleSet } from 'styled-components';
 import { theme } from 'styles/theme';
 
-type Css = FlattenInterpolation<ThemeProps<DefaultTheme>>;
+type Css = RuleSet;
 
 export const tabletAndAbove = (styles: string | Css) => {
   return css`

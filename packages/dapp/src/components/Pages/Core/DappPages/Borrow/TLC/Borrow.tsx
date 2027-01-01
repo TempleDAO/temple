@@ -146,7 +146,7 @@ export const Borrow: React.FC<IProps> = ({
         min={0}
         max={100}
         value={sliderAt(ltv ?? ZERO, MAX_LTV)}
-        progress={sliderAt(ltv ?? ZERO, MAX_LTV)}
+        $progress={sliderAt(ltv ?? ZERO, MAX_LTV)}
       />
       <FlexBetween>
         <RangeLabel>0%</RangeLabel>
@@ -163,8 +163,8 @@ export const Borrow: React.FC<IProps> = ({
       <RiskAcknowledgement>
         <Checkbox
           onClick={() => setCheckbox(!checkbox)}
-          isChecked={checkbox}
-          src={checkmark}
+          $isChecked={checkbox}
+          $src={checkmark}
         />
         <div>
           <p>
@@ -229,15 +229,15 @@ const RiskAcknowledgement = styled.div`
   }
 `;
 
-const Checkbox = styled.div<{ src: string; isChecked: boolean }>`
+const Checkbox = styled.div<{ $src: string; $isChecked: boolean }>`
   display: block;
   padding: 0.88rem;
   margin: 0.25rem;
   border-radius: 50%;
   border: 2px solid ${({ theme }) => theme.palette.brand};
   cursor: pointer;
-  background: ${({ src, isChecked }) =>
-    isChecked ? `url('${src}')` : 'transparent'};
+  background: ${({ $src, $isChecked }) =>
+    $isChecked ? `url('${$src}')` : 'transparent'};
   background-repeat: no-repeat;
   background-position: center;
   background-size: 1.1rem;

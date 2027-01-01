@@ -198,10 +198,10 @@ export const Mk = styled.div`
 
 /* ---------- layout ---------- */
 
-export const Stack = styled.div<{ gap?: number }>`
+export const Stack = styled.div<{ $gap?: number }>`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: ${({ gap = 16 }) => gap}px;
+  gap: ${({ $gap = 16 }) => $gap}px;
   min-width: 0;
 `;
 export const Row = styled.div<{ $start?: boolean }>`
@@ -363,7 +363,7 @@ const CHIP: Record<Phase, string> = {
   Settlement: '#EAB85B',
   Cancelled: C.muted,
 };
-const ChipBase = styled.span<{ color: string; dashed?: boolean }>`
+const ChipBase = styled.span<{ $color: string; $dashed?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -373,8 +373,8 @@ const ChipBase = styled.span<{ color: string; dashed?: boolean }>`
   text-transform: uppercase;
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px ${({ dashed }) => (dashed ? 'dashed' : 'solid')} currentColor;
-  color: ${({ color }) => color};
+  border: 1px ${({ $dashed }) => ($dashed ? 'dashed' : 'solid')} currentColor;
+  color: ${({ $color }) => $color};
   width: fit-content;
   line-height: 1.35;
   &::before {
@@ -386,15 +386,15 @@ const ChipBase = styled.span<{ color: string; dashed?: boolean }>`
   }
 `;
 export const PhaseChip = ({ phase }: { phase: Phase }) => (
-  <ChipBase color={CHIP[phase]}>{phase}</ChipBase>
+  <ChipBase $color={CHIP[phase]}>{phase}</ChipBase>
 );
 export const PausedChip = () => (
-  <ChipBase color={C.pause} dashed>
+  <ChipBase $color={C.pause} $dashed>
     Paused
   </ChipBase>
 );
 export const WishChip = ({ children }: { children: ReactNode }) => (
-  <ChipBase color="#FFDEC9">{children}</ChipBase>
+  <ChipBase $color="#FFDEC9">{children}</ChipBase>
 );
 export const Chips = styled.span`
   display: flex;

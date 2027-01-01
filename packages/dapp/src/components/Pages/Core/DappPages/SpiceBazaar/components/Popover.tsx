@@ -31,7 +31,7 @@ export const Popover: FC<Props> = ({
   return (
     <>
       {isOpen && <Dimmer />}
-      <Wrapper ref={ref} isOpen={isOpen}>
+      <Wrapper ref={ref} $isOpen={isOpen}>
         {showCloseButton && <CloseIcon onClick={() => onClose()} />}
         {children}
       </Wrapper>
@@ -49,8 +49,8 @@ const CloseIcon = styled.button`
   top: 26.5px;
 `;
 
-const Wrapper = styled.div<{ isOpen: boolean }>`
-  display: ${({ isOpen }) => (isOpen ? 'flex' : 'none')};
+const Wrapper = styled.div<{ $isOpen: boolean }>`
+  display: ${({ $isOpen }) => ($isOpen ? 'flex' : 'none')};
   background: ${({ theme }) => theme.palette.black};
   position: fixed;
   top: 50%;

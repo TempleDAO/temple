@@ -288,17 +288,17 @@ const TxnHistoryTable = (props: Props) => {
         component: (
           <>
             <DataCell>
-              <ColText lightColor={false}>Time</ColText>
-              <ColText lightColor>{timeOnly}</ColText>
+              <ColText $lightColor={false}>Time</ColText>
+              <ColText $lightColor>{timeOnly}</ColText>
             </DataCell>
             <DataCell>
-              <ColText lightColor={false}>Strategy</ColText>
-              <ColText lightColor>{tx.strategy.name}</ColText>
+              <ColText $lightColor={false}>Strategy</ColText>
+              <ColText $lightColor>{tx.strategy.name}</ColText>
             </DataCell>
             <DataCell>
-              <ColText lightColor={false}>Type</ColText>
+              <ColText $lightColor={false}>Type</ColText>
               <FlexContainer>
-                <ColText lightColor style={{ flexGrow: 1 }}>
+                <ColText $lightColor style={{ flexGrow: 1 }}>
                   {tx.name}
                 </ColText>
                 <LinkIcon
@@ -367,10 +367,10 @@ const LinkIcon = styled(linkSvg)`
   width: 15px;
 `;
 
-const ColText = styled.div<{ lightColor: boolean }>`
+const ColText = styled.div<{ $lightColor: boolean }>`
   display: flex;
   flex-direction: row;
   padding-top: 5px;
-  color: ${({ theme, lightColor }) =>
-    lightColor ? theme.palette.brandLight : theme.palette.brand};
+  color: ${({ theme, $lightColor }) =>
+    $lightColor ? theme.palette.brandLight : theme.palette.brand};
 `;

@@ -34,7 +34,7 @@ const Notification = ({ hash, title, isOpen, isError }: NotificationProps) => {
   };
 
   return (
-    <NotificationStyled isOpen={!!isOpen && !clickedClose}>
+    <NotificationStyled $isOpen={!!isOpen && !clickedClose}>
       <CloseIcon>
         <Image
           src={crossImage}
@@ -42,7 +42,7 @@ const Notification = ({ hash, title, isOpen, isError }: NotificationProps) => {
           width={24}
           height={24}
           onClick={close}
-          objectPosition={'right'}
+          $objectPosition={'right'}
         />
       </CloseIcon>
       <h5 title={title}>{title}</h5>
@@ -66,7 +66,7 @@ const Notification = ({ hash, title, isOpen, isError }: NotificationProps) => {
 };
 
 interface NotificationStyledProps {
-  isOpen: boolean;
+  $isOpen: boolean;
 }
 
 const NotificationStyled = styled.div<NotificationStyledProps>`
@@ -79,7 +79,7 @@ const NotificationStyled = styled.div<NotificationStyledProps>`
   transition: transform 450ms;
 
   ${(props) =>
-    props.isOpen &&
+    props.$isOpen &&
     css`
       transform: translateX(0);
     `}

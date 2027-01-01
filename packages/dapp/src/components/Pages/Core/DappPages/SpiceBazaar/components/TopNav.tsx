@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import Selector from 'assets/icons/selector.svg?react';
 
 interface NavCellProps {
-  selected: boolean;
+  $selected: boolean;
 }
 
 type TopNavProps = {
@@ -24,7 +24,7 @@ export const TopNav = (props: TopNavProps) => {
       {menuNavItems.map((item) => (
         <NavCell
           key={item.label}
-          selected={item.selected}
+          $selected={item.selected}
           onClick={() => navigate(item.path)}
         >
           {item.label}
@@ -73,8 +73,8 @@ const NavCell = styled.div<NavCellProps>`
   font-weight: 700;
   height: 100%;
   cursor: pointer;
-  color: ${({ selected, theme }) =>
-    selected ? theme.palette.brandLight : theme.palette.brand};
+  color: ${({ $selected, theme }) =>
+    $selected ? theme.palette.brandLight : theme.palette.brand};
   position: relative;
 `;
 

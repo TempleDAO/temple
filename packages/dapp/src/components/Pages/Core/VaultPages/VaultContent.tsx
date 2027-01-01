@@ -17,11 +17,9 @@ const Content = styled.div`
   overflow-y: auto;
 `;
 
-const BaseVaultButton = styled(Button).attrs(
-  (props: { marginTop: string }) => props
-)`
+const BaseVaultButton = styled(Button)`
   align-self: center;
-  margin-top: ${(props) => props.marginTop || '0rem'};
+  margin-top: 0;
   border-radius: 12px;
   letter-spacing: 0.4rem;
   text-transform: uppercase;
@@ -35,13 +33,7 @@ export const VaultButton = (props: ComponentProps<typeof BaseVaultButton>) => {
 
   if (!isConnected) {
     // User needs to be connected to perform vault actions.
-    return (
-      <BaseVaultButton
-        disabled
-        marginTop={props.marginTop}
-        label="Connect Wallet"
-      />
-    );
+    return <BaseVaultButton disabled label="Connect Wallet" />;
   }
 
   return <BaseVaultButton {...props} />;

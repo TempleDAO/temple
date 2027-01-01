@@ -78,16 +78,16 @@ const PaginationContainer = styled.div`
 `;
 
 type PageLinkProps = {
-  selected?: boolean;
+  $selected?: boolean;
   disabled?: boolean;
 };
 
 export const PageLink = styled.button<PageLinkProps>`
   margin: 0 5px;
-  color: ${({ selected, disabled, theme }) =>
+  color: ${({ $selected, disabled, theme }) =>
     disabled
       ? theme.palette.brand50
-      : selected
+      : $selected
         ? theme.palette.brandLight
         : theme.palette.brand};
   border: none;

@@ -221,7 +221,7 @@ const StakeForm = ({ s }: { s: StakingSummary }) => {
       ? `${fmtCount(d)} day${d === 1 ? '' : 's'}`
       : `${fmtCount(d * 24)} hour${d * 24 === 1 ? '' : 's'}`;
   return (
-    <Stack gap={12}>
+    <Stack $gap={12}>
       <AmountField
         label="Stake"
         text={text}
@@ -277,7 +277,7 @@ const UnstakeForm = ({ s }: { s: StakingSummary }) => {
   const lockedUntil = s.unstakeAt && s.unstakeAt > wall ? s.unstakeAt : null;
   const ok = isPositive(typed) && !over && !lockedUntil && !s.paused;
   return (
-    <Stack gap={12}>
+    <Stack $gap={12}>
       {lockedUntil && (
         <Banner>
           Your stake unlocks {fmtDayTime(lockedUntil)}, in{' '}
@@ -333,7 +333,7 @@ const DelegateForm = ({ s }: { s: StakingSummary }) => {
   const unchanged = same(target, s.delegate);
   const ok = !!target && (!other || valid) && !unchanged;
   return (
-    <Stack gap={12}>
+    <Stack $gap={12}>
       <Row>
         <K>Your votes are delegated to</K>
         <V>
@@ -402,7 +402,7 @@ const DelegateForm = ({ s }: { s: StakingSummary }) => {
 const ClaimForm = ({ s }: { s: StakingSummary }) => {
   const { claimStakingRewards } = useStakingActions();
   return (
-    <Stack gap={12}>
+    <Stack $gap={12}>
       <div>
         <Big>{fmt(s.rewards)} TGLD</Big>
         <Note>

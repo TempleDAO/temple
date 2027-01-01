@@ -34,8 +34,8 @@ export function MobileNavOverlay(props: MobileNavOverlayProps): JSX.Element {
 
   return (
     <>
-      <WindowOverlay slideIn={slideIn} onClick={startDismiss}>
-        <ContentPanel slideIn={slideIn} onClick={(e) => e.stopPropagation()}>
+      <WindowOverlay $slideIn={slideIn} onClick={startDismiss}>
+        <ContentPanel $slideIn={slideIn} onClick={(e) => e.stopPropagation()}>
           <XIcon onClick={startDismiss} />
           <ContentPanelInner onClick={(e) => e.stopPropagation()}>
             {props.children}
@@ -48,7 +48,7 @@ export function MobileNavOverlay(props: MobileNavOverlayProps): JSX.Element {
 
 const SLIDE_MS = 150;
 
-const WindowOverlay = styled.div<{ slideIn: boolean }>`
+const WindowOverlay = styled.div<{ $slideIn: boolean }>`
   z-index: 80;
   position: fixed;
   display: flex;
@@ -56,12 +56,12 @@ const WindowOverlay = styled.div<{ slideIn: boolean }>`
   top: 0;
   left: 0;
   background-color: ${(props) =>
-    props.slideIn ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0)'};
+    props.$slideIn ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0)'};
   transition: background-color ${SLIDE_MS}ms ease;
 `;
 
 const ContentPanel = styled.div<{
-  slideIn: boolean;
+  $slideIn: boolean;
 }>`
   z-index: 80;
   position: fixed;
@@ -72,7 +72,7 @@ const ContentPanel = styled.div<{
   right: 0;
   background-color: ${({ theme }) => theme.palette.black};
   transform: ${(props) =>
-    props.slideIn ? 'translateX(0%)' : `translateX(100%)`};
+    props.$slideIn ? 'translateX(0%)' : `translateX(100%)`};
   transition: transform ${SLIDE_MS}ms ease;
   width: 100vw;
 `;

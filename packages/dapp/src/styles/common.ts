@@ -18,12 +18,12 @@ export const FilterButton = styled.button`
   height: 1rem;
 `;
 
-export const ArrowButtonUpDown = styled.button<{ clicked?: boolean }>`
+export const ArrowButtonUpDown = styled.button<{ $clicked?: boolean }>`
   ${buttonResets}
 
   ${backgroundImage(arrowUpIcon)}
 
-  transform: ${({ clicked }) => clicked && 'rotate(180deg)'};
+  transform: ${({ $clicked }) => $clicked && 'rotate(180deg)'};
   transition: all 150ms;
   width: 1rem;
   height: 1rem;

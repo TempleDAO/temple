@@ -31,7 +31,7 @@ export const Popover: FC<Props> = ({
   return (
     <>
       {isOpen && <Dimmer />}
-      <Wrapper ref={ref} isOpen={isOpen}>
+      <Wrapper ref={ref} $isOpen={isOpen}>
         {header && <Header>{header}</Header>}
         {showCloseButton && <XIcon onClick={() => onClose()} />}
         <div>{children}</div>
@@ -58,8 +58,8 @@ const Header = styled.h4`
   margin-bottom: 1rem;
 `;
 
-const Wrapper = styled.div<{ isOpen: boolean }>`
-  display: ${({ isOpen }) => (isOpen ? 'flex' : 'none')};
+const Wrapper = styled.div<{ $isOpen: boolean }>`
+  display: ${({ $isOpen }) => ($isOpen ? 'flex' : 'none')};
   background: #0b0a0a;
   position: fixed;
   top: 50%;

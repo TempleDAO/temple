@@ -89,13 +89,13 @@ export const TxnDataTable = (props: Props) => {
     );
   };
   return (
-    <DataTable isBiggerThanTablet={isBiggerThanPhone}>
+    <DataTable $isBiggerThanTablet={isBiggerThanPhone}>
       <thead>
         <HeaderRow>
           {tableHeaders.map((h) => (
             <TableHeader
               key={h.name}
-              isHidden={h.isHidden}
+              $isHidden={h.isHidden}
               style={
                 isBiggerThanPhone ? { width: h.width } : { minWidth: h.width }
               }
@@ -116,7 +116,7 @@ export const TxnDataTable = (props: Props) => {
                 )}
                 {h.orderDesc !== undefined ? (
                   <ArrowButtonUpDown
-                    clicked={h.orderDesc}
+                    $clicked={h.orderDesc}
                     onClick={() => updateTableHeadersOrder(h)}
                   />
                 ) : (
@@ -134,7 +134,7 @@ export const TxnDataTable = (props: Props) => {
             tableHeaders.filter((h) => h.isHidden === false).length
           )
         ) : !tableRows || tableRows.length === 0 ? (
-          <DataRow hasBorderBotton>
+          <DataRow $hasBorderBotton>
             <DataCell>No data available</DataCell>
           </DataRow>
         ) : (
@@ -149,23 +149,23 @@ export const TxnDataTable = (props: Props) => {
               return (
                 <Fragment key={uniqueKey}>
                   <DataRow
-                    hasBorderBotton={false}
+                    $hasBorderBotton={false}
                     ref={ref}
                     onClick={() => clickTableRow(row)}
                   >
-                    <DataCell isHidden={tableHeaders[0].isHidden}>
+                    <DataCell $isHidden={tableHeaders[0].isHidden}>
                       {row.date}
                     </DataCell>
-                    <DataCell isHidden={tableHeaders[1].isHidden}>
+                    <DataCell $isHidden={tableHeaders[1].isHidden}>
                       {row.type}
                     </DataCell>
-                    <DataCell isHidden={tableHeaders[2].isHidden}>
+                    <DataCell $isHidden={tableHeaders[2].isHidden}>
                       {row.strategy}
                     </DataCell>
-                    <DataCell isHidden={tableHeaders[3].isHidden}>
+                    <DataCell $isHidden={tableHeaders[3].isHidden}>
                       {row.token}
                     </DataCell>
-                    <DataCell isHidden={tableHeaders[4].isHidden}>
+                    <DataCell $isHidden={tableHeaders[4].isHidden}>
                       <FlexContainer>
                         {row.amount}{' '}
                         {!isBiggerThanTablet &&
@@ -176,7 +176,7 @@ export const TxnDataTable = (props: Props) => {
                           ))}
                       </FlexContainer>
                     </DataCell>
-                    <DataCell isHidden={tableHeaders[5].isHidden}>
+                    <DataCell $isHidden={tableHeaders[5].isHidden}>
                       <LinkStyled
                         href={explorer.transactionUrl(row.txHash)}
                         target="_blank"
@@ -185,7 +185,7 @@ export const TxnDataTable = (props: Props) => {
                       </LinkStyled>
                     </DataCell>
                   </DataRow>
-                  <DataRow hasBorderBotton onClick={() => clickTableRow(row)}>
+                  <DataRow $hasBorderBotton onClick={() => clickTableRow(row)}>
                     {row.expRowMobView.isOpen &&
                       !isBiggerThanTablet &&
                       row.expRowMobView.component}
@@ -206,7 +206,7 @@ const loadSkeletonRows = (
 ) => {
   return [...Array(skeletonRowsNo)].map((_, index) => (
     // oxlint-disable-next-line react/no-array-index-key
-    <DataRow hasBorderBotton key={index}>
+    <DataRow $hasBorderBotton key={index}>
       {[...Array(skeletonColumnsNo)].map(
         (
           _,
@@ -222,10 +222,10 @@ const loadSkeletonRows = (
   ));
 };
 
-const TableHeader = styled.th<{ isHidden: boolean }>`
+const TableHeader = styled.th<{ $isHidden: boolean }>`
   vertical-align: top;
   text-align: left;
-  ${({ isHidden }) => isHidden && 'display: none;'}
+  ${({ $isHidden }) => $isHidden && 'display: none;'}
 `;
 
 const ArrowDown = styled(dropdownIcon)`
@@ -262,29 +262,29 @@ const EmptySpace = styled.p`
   width: 1rem;
 `;
 
-const DataTable = styled.table<{ isBiggerThanTablet: boolean }>`
+const DataTable = styled.table<{ $isBiggerThanTablet: boolean }>`
   margin-top: 5px;
   border-collapse: collapse;
-  table-layout: ${({ isBiggerThanTablet }) =>
-    isBiggerThanTablet ? 'fixed' : ''};
+  table-layout: ${({ $isBiggerThanTablet }) =>
+    $isBiggerThanTablet ? 'fixed' : ''};
   width: 100%;
   color: ${({ theme }) => theme.palette.brand};
 `;
 
-const DataRow = styled.tr<{ hasBorderBotton: boolean }>`
+const DataRow = styled.tr<{ $hasBorderBotton: boolean }>`
   overflow: hidden;
   white-space: nowrap;
   border-top: 1px solid ${({ theme }) => theme.palette.brand};
-  ${({ hasBorderBotton, theme }) =>
+  ${({ $hasBorderBotton, theme }) =>
     `border-bottom: 1px solid ${
-      hasBorderBotton ? theme.palette.brand : theme.palette.dark
+      $hasBorderBotton ? theme.palette.brand : theme.palette.dark
     };`}
 `;
 
-const DataCell = styled.td<{ isHidden?: boolean }>`
+const DataCell = styled.td<{ $isHidden?: boolean }>`
   position: relative;
   padding: 20px 0;
-  ${({ isHidden }) => isHidden && 'display: none;'}
+  ${({ $isHidden }) => $isHidden && 'display: none;'}
   font-size: 13px;
   font-weight: 700;
   text-align: left;

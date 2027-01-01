@@ -53,7 +53,7 @@ export const DataTable: React.FC<TableProps> = ({
             <FilterButton
               key={option}
               onClick={() => setFilter(option)}
-              selected={filter === option}
+              $selected={filter === option}
             >
               {option}
             </FilterButton>
@@ -141,12 +141,12 @@ const FilterContainer = styled.div`
   padding-right: 16px;
 `;
 
-const FilterButton = styled.button<{ selected: boolean }>`
+const FilterButton = styled.button<{ $selected: boolean }>`
   font-size: 16px;
   line-height: 19px;
   background: none;
-  color: ${({ selected, theme }) =>
-    selected ? theme.palette.brandLight : theme.palette.brand};
+  color: ${({ $selected, theme }) =>
+    $selected ? theme.palette.brandLight : theme.palette.brand};
   border: none;
   cursor: pointer;
 `;

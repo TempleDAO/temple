@@ -355,7 +355,7 @@ const WishPanel = ({
     );
 
   return (
-    <Stack gap={12}>
+    <Stack $gap={12}>
       <Row $start>
         I&apos;d give
         <InputBox>

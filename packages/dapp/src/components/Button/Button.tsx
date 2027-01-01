@@ -3,9 +3,13 @@ import styled, { css } from 'styled-components';
 
 import Loader from '../Loader/Loader';
 
-export interface ButtonProps
-  extends ButtonStyledProps, ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   label?: string;
+  isSmall?: boolean;
+  isUppercase?: boolean;
+  isActive?: boolean;
+  // default takes fullwidth of parent
+  autoWidth?: boolean;
 
   onClick?(e?: MouseEvent): Promise<void> | void;
 }
@@ -19,6 +23,8 @@ export const Button = ({
   onClick,
   isSmall = false,
   isUppercase = false,
+  isActive = false,
+  autoWidth = false,
   children,
   ...props
 }: ButtonProps) => {
@@ -57,25 +63,24 @@ export const Button = ({
     <ButtonStyled
       type={type}
       onClick={onClickHandler}
-      isSmall={isSmall}
-      isUppercase={isUppercase}
+      $isSmall={isSmall}
+      $isActive={isActive}
+      $autoWidth={autoWidth}
       {...props}
     >
       {isLoading ? (
         <Loader iconSize={20} />
       ) : (
-        <ButtonLabel isUppercase={isUppercase}>{buttonContent}</ButtonLabel>
+        <ButtonLabel $isUppercase={isUppercase}>{buttonContent}</ButtonLabel>
       )}
     </ButtonStyled>
   );
 };
 
 interface ButtonStyledProps {
-  isSmall?: boolean;
-  isUppercase?: boolean;
-  isActive?: boolean;
-  // default takes fullwidth of parent
-  autoWidth?: boolean;
+  $isSmall?: boolean;
+  $isActive?: boolean;
+  $autoWidth?: boolean;
 }
 
 export const ButtonStyled = styled.button<ButtonStyledProps>`
@@ -95,12 +100,12 @@ export const ButtonStyled = styled.button<ButtonStyledProps>`
     background-color 250ms linear;
 
   ${(props) =>
-    !props.autoWidth &&
+    !props.$autoWidth &&
     css`
       width: 100%;
     `}
   ${(props) =>
-    props.isSmall &&
+    props.$isSmall &&
     css`
       ${(props) => props.theme.typography.meta};
       height: 2.625rem /* 42/16 */;
@@ -111,25 +116,25 @@ export const ButtonStyled = styled.button<ButtonStyledProps>`
   }
 
   ${(props) =>
-    props.isActive &&
+    props.$isActive &&
     css`
       background-color: ${(props) => props.theme.palette.brand};
       color: ${(props) => props.theme.palette.light};
     `};
 
-  :hover:not(:disabled) {
+  &:hover:not(:disabled) {
     ${(props) =>
-      !props.isActive &&
+      !props.$isActive &&
       css`
         background-color: ${(props) => props.theme.palette.brand25};
       `};
   }
 `;
 
-export const ButtonLabel = styled.span<ButtonStyledProps>`
+export const ButtonLabel = styled.span<{ $isUppercase?: boolean }>`
   margin: 0;
   ${(props) =>
-    props.isUppercase &&
+    props.$isUppercase &&
     css`
       text-transform: uppercase;
     `};

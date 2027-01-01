@@ -39,7 +39,7 @@ export const RowFilterDropdown = (props: Props) => {
       {dropdownOpened && (
         <DropdownOptionsContainer ref={ref}>
           {dropdownOptions.map((op) => (
-            <DropdownOption key={op.label} isChecked={op.checked}>
+            <DropdownOption key={op.label} $isChecked={op.checked}>
               <RadioCheckbox
                 id={op.label}
                 defaultChecked={op.checked}
@@ -99,12 +99,12 @@ const DropdownOptionsContainer = styled.div`
   z-index: 1;
 `;
 
-const DropdownOption = styled.div<{ isChecked: boolean }>`
+const DropdownOption = styled.div<{ $isChecked: boolean }>`
   display: flex;
   flex-direction: row;
   padding: 5px 10px;
-  ${({ isChecked, theme }) => {
-    if (!isChecked) return `background-color: ${theme.palette.dark}`;
+  ${({ $isChecked, theme }) => {
+    if (!$isChecked) return `background-color: ${theme.palette.dark}`;
 
     return `
     background: var(

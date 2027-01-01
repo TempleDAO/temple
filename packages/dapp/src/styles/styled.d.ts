@@ -1,6 +1,6 @@
 // import original module declarations
 import 'styled-components';
-import { FlattenSimpleInterpolation } from 'styled-components';
+import { type RuleSet } from 'styled-components';
 
 // and extend them!
 declare module 'styled-components' {
@@ -46,14 +46,14 @@ declare module 'styled-components' {
         fontHeading: string;
         fontBody: string;
       };
-      h4: FlattenSimpleInterpolation;
-      meta: FlattenSimpleInterpolation;
+      h4: RuleSet;
+      meta: RuleSet;
     };
     transitions: {
       backgroundColor: string;
     };
     animations: {
-      loading: FlattenSimpleInterpolation;
+      loading: RuleSet;
     };
     shadows: {
       base: string;

@@ -2,16 +2,11 @@ import React, { InputHTMLAttributes, KeyboardEvent } from 'react';
 import styled, { css } from 'styled-components';
 import { theme } from 'styles/theme';
 
-interface SizeProps {
-  width?: number | string | undefined;
-}
-
 export interface CryptoValue {
   value: string;
 }
 
-export interface InputProps
-  extends SizeProps, InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   // extra information for the input
   hint?: string;
   crypto?: CryptoValue;
@@ -57,12 +52,12 @@ export const Input = ({
   };
 
   return (
-    <InputWrapper width={props.width}>
+    <InputWrapper $width={props.width}>
       <InputTokenWrapper>
         {crypto && <Ticker>{crypto.value}</Ticker>}
         {hint && (
           <InputHint
-            hasAction={!!onHintClick}
+            $hasAction={!!onHintClick}
             onClick={() => {
               if (onHintClick) onHintClick();
             }}
@@ -80,7 +75,7 @@ export const Input = ({
   );
 };
 
-export const InputWrapper = styled.div<SizeProps>`
+export const InputWrapper = styled.div<{ $width?: InputProps['width'] }>`
   display: flex;
   position: relative;
   margin-bottom: 0.2rem;
@@ -88,7 +83,7 @@ export const InputWrapper = styled.div<SizeProps>`
   height: 4.5rem;
 
   border: 0.0625rem /* 2/16 */ solid ${(props) => props.theme.palette.brand};
-  width: ${({ width }) => width || '90%'};
+  width: ${({ $width }) => $width || '90%'};
   border-radius: 10px;
   padding: 0.75rem;
 `;
@@ -107,7 +102,7 @@ const InputTokenWrapper = styled.div`
 `;
 
 interface InputHintProps {
-  hasAction: boolean;
+  $hasAction: boolean;
 }
 
 export const InputHint = styled.small<InputHintProps>`
@@ -119,7 +114,7 @@ export const InputHint = styled.small<InputHintProps>`
   margin-top: 0.15rem;
 
   ${(props) =>
-    props.hasAction &&
+    props.$hasAction &&
     css`
       border-radius: 0.25em;
       cursor: pointer;

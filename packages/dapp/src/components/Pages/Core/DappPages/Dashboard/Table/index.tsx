@@ -27,19 +27,19 @@ const DashboardTransactionHistory = ({
         <TransactionHistoryTitle>Transaction History</TransactionHistoryTitle>
         <TransactionTimePeriod>
           <IntervalToggle
-            selected={txFilter === 'lastweek'}
+            $selected={txFilter === 'lastweek'}
             onClick={() => setTxFilter(TxHistoryFilterType.lastweek)}
           >
             Last week
           </IntervalToggle>
           <IntervalToggle
-            selected={txFilter === 'last30days'}
+            $selected={txFilter === 'last30days'}
             onClick={() => setTxFilter(TxHistoryFilterType.last30days)}
           >
             Last 30 Days
           </IntervalToggle>
           <IntervalToggle
-            selected={txFilter === 'all'}
+            $selected={txFilter === 'all'}
             onClick={() => setTxFilter(TxHistoryFilterType.all)}
           >
             All
@@ -56,7 +56,7 @@ const DashboardTransactionHistory = ({
 export default DashboardTransactionHistory;
 
 type IntervalToggleProps = {
-  selected?: boolean;
+  $selected?: boolean;
 };
 
 const IntervalToggle = styled.label<IntervalToggleProps>`
@@ -64,10 +64,10 @@ const IntervalToggle = styled.label<IntervalToggleProps>`
   margin-right: 20px;
   height: 25px;
   border-radius: 5px;
-  ${({ selected }) => selected && 'text-decoration: underline;'}
-  ${({ selected }) => selected && 'font-weight: bold;'}
-  color: ${({ selected, theme }) =>
-    selected ? theme.palette.brandLight : theme.palette.brand};
+  ${({ $selected }) => $selected && 'text-decoration: underline;'}
+  ${({ $selected }) => $selected && 'font-weight: bold;'}
+  color: ${({ $selected, theme }) =>
+    $selected ? theme.palette.brandLight : theme.palette.brand};
   border: 0px;
   white-space: nowrap;
   &:last-child {
