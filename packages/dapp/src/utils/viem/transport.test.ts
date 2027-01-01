@@ -28,12 +28,12 @@ function stubRpcs(answers: Record<string, Answer | 'down'>) {
 }
 
 const clientFor = (
-  rpcs: Parameters<typeof rpcTransport>[0]['rpcs'],
+  rpcUrls: Parameters<typeof rpcTransport>[0]['rpcUrls'],
   options?: { rank: boolean }
 ) =>
   createPublicClient({
     chain: mainnet,
-    transport: rpcTransport({ rpcs }, options),
+    transport: rpcTransport({ rpcUrls }, options),
   });
 
 const ADDRESS = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
@@ -46,7 +46,7 @@ afterEach(() => {
 describe('rpcTransport', () => {
   it('sends requests made together as one batch', async () => {
     const batches = stubRpcs({ [FIRST]: ok });
-    const client = clientFor([{ url: FIRST }]);
+    const client = clientFor([FIRST]);
     await Promise.all([
       client.getChainId(),
       client.getBalance({ address: ADDRESS }),
@@ -56,20 +56,20 @@ describe('rpcTransport', () => {
     ]);
   });
 
-  it('splits a batch that is over the limit of the RPC', async () => {
+  it('puts at most two requests in a batch', async () => {
     const batches = stubRpcs({ [FIRST]: ok });
-    const client = clientFor([{ url: FIRST, maxBatch: 3 }]);
+    const client = clientFor([FIRST]);
     await Promise.all(
-      Array.from({ length: 7 }, (_, i) =>
+      Array.from({ length: 5 }, (_, i) =>
         client.getBalance({ address: ADDRESS, blockNumber: BigInt(i) })
       )
     );
-    expect(batches.map((b) => b.methods.length)).toEqual([3, 3, 1]);
+    expect(batches.map((b) => b.methods.length)).toEqual([2, 2, 1]);
   });
 
   it('asks the next RPC when one is down', async () => {
     const batches = stubRpcs({ [FIRST]: 'down', [SECOND]: ok });
-    const client = clientFor([{ url: FIRST }, { url: SECOND }]);
+    const client = clientFor([FIRST, SECOND]);
     expect(await client.getChainId()).toBe(1);
     expect(batches.map((b) => b.url)).toEqual([FIRST, SECOND]);
   });
@@ -81,14 +81,14 @@ describe('rpcTransport', () => {
       }),
       [SECOND]: ok,
     });
-    const client = clientFor([{ url: FIRST }, { url: SECOND }]);
+    const client = clientFor([FIRST, SECOND]);
     await expect(client.call({ to: ADDRESS })).rejects.toThrow('reverted');
     expect(batches.map((b) => b.url)).toEqual([FIRST]);
   });
 
   it('prefers the RPC that answers the pings', async () => {
     const batches = stubRpcs({ [FIRST]: 'down', [SECOND]: ok });
-    const client = clientFor([{ url: FIRST }, { url: SECOND }], { rank: true });
+    const client = clientFor([FIRST, SECOND], { rank: true });
     await vi.waitFor(async () => {
       batches.length = 0;
       await client.getChainId();
@@ -99,10 +99,10 @@ describe('rpcTransport', () => {
   it('pings only when it ranks', async () => {
     vi.useFakeTimers();
     const batches = stubRpcs({ [FIRST]: ok, [SECOND]: ok });
-    clientFor([{ url: FIRST }, { url: SECOND }]);
+    clientFor([FIRST, SECOND]);
     await vi.advanceTimersByTimeAsync(120_000);
     expect(batches).toEqual([]);
-    clientFor([{ url: FIRST }, { url: SECOND }], { rank: true });
+    clientFor([FIRST, SECOND], { rank: true });
     await vi.advanceTimersByTimeAsync(1_000);
     expect(batches).toEqual([
       { url: FIRST, methods: ['eth_blockNumber'] },
