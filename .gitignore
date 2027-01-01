@@ -6,6 +6,5 @@ node_modules
 *.env
 !.envrc
 .DS_STORE
-shared/stack/deployed-addr.txt
 .vercel
 .direnv
