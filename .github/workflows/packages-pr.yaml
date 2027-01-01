@@ -62,5 +62,8 @@ jobs:
         run: pnpm -r build
         env:
           NODE_OPTIONS: --max-old-space-size=4096
+      # This package has no build, and the apps' builds only check the files they import.
+      - name: Typecheck the contracts package
+        run: pnpm --filter @temple/contracts check
       - name: Test
         run: pnpm -r test
