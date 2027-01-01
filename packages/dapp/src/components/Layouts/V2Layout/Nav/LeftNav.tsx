@@ -3,15 +3,14 @@ import styled from 'styled-components';
 
 import footerTexture from 'assets/images/newui-images/footerTexture.svg';
 import NavLinks from './NavLinks';
-import { MenuNavItem, MenuNavItems } from '..';
+import { MenuNavItems } from '..';
 
 type LeftNavProps = {
   menuNavItems: MenuNavItems;
-  onSelectMenuNavItems: (mi: MenuNavItem) => void;
 };
 
 const LeftNav = (props: LeftNavProps) => {
-  const { menuNavItems, onSelectMenuNavItems } = props;
+  const { menuNavItems } = props;
   const [isNavCollapsed, setNavCollapsed] = useState(true);
 
   return (
@@ -21,11 +20,7 @@ const LeftNav = (props: LeftNavProps) => {
       onMouseLeave={() => setNavCollapsed(true)}
     >
       <NavContent collapsed={isNavCollapsed}>
-        <NavLinks
-          menuNavItems={menuNavItems}
-          onSelectMenuNavItems={onSelectMenuNavItems}
-          isNavCollapsed={isNavCollapsed}
-        />
+        <NavLinks menuNavItems={menuNavItems} isNavCollapsed={isNavCollapsed} />
       </NavContent>
     </Nav>
   );

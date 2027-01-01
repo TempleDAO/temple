@@ -6,28 +6,17 @@ import temple_dao_logo from 'assets/images/sun-art.svg';
 import { Link } from 'react-router';
 import { tabletAndAbove } from 'styles/breakpoints';
 import { theme } from 'styles/theme';
-import { MenuNavItem, MenuNavItems } from '..';
+import { MenuNavItems } from '..';
 import { WalletNav } from './WalletNav';
 
 type NavLinksProps = {
   menuNavItems: MenuNavItems;
-  onSelectMenuNavItems: (mi: MenuNavItem) => void;
   isNavCollapsed?: boolean;
   onClickHandler?: () => void;
 };
 
 const NavLinks = (props: NavLinksProps) => {
-  const {
-    menuNavItems,
-    onSelectMenuNavItems,
-    isNavCollapsed = false,
-    onClickHandler,
-  } = props;
-
-  const onMenuClick = (mi: MenuNavItem) => {
-    onSelectMenuNavItems(mi);
-    if (onClickHandler) onClickHandler();
-  };
+  const { menuNavItems, isNavCollapsed = false, onClickHandler } = props;
 
   return (
     <>
@@ -37,7 +26,11 @@ const NavLinks = (props: NavLinksProps) => {
       <VertNavContainer>
         {menuNavItems.map((mi) => (
           <NavLinkContainer key={mi.label} lightcolor={mi.selected}>
-            <NavLink to={mi.linkTo} onClick={() => onMenuClick(mi)}>
+            <NavLink
+              to={mi.linkTo}
+              aria-current={mi.selected ? 'page' : undefined}
+              onClick={onClickHandler}
+            >
               <NavLinkCell lightcolor={mi.selected}>
                 <mi.Logo
                   id={mi.label}

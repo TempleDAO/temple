@@ -5,6 +5,6 @@ import viteConfig from './vite.config';
 export default mergeConfig(
   viteConfig,
   defineConfig({
-    test: { include: ['src/**/*.test.ts'], env: { VITE_ENV: 'preview' } },
+    test: { include: ['src/**/*.test.{ts,tsx}'], env: { VITE_ENV: 'preview' } },
   })
 );
