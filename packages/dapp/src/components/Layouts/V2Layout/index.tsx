@@ -1,7 +1,7 @@
 import { FunctionComponent, SVGProps, useEffect, useState } from 'react';
 import * as breakpoints from 'styles/breakpoints';
 import { useMediaQuery } from 'react-responsive';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { matchPath, Outlet, useLocation, useNavigate } from 'react-router';
 
 import styled from 'styled-components';
 import { queryMinTablet } from 'styles/breakpoints';
@@ -26,108 +26,80 @@ export type MenuNavItem = {
 
 export type MenuNavItems = Array<MenuNavItem>;
 
-enum V2DashboardLocPaths {
-  Trade = '/dapp/trade',
-  Trv = '/dapp/dashboard/treasuryreservesvault',
-  Borrow = '/dapp/borrow',
-  Granary = '/dapp/granary',
-  Legacy = '/dapp/legacy',
-}
+// Each item is selected on its own section's pages, which all start with
+// `section`.
+const MENU = [
+  {
+    label: 'Granary',
+    section: '/dapp/granary',
+    linkTo: '/dapp/granary',
+    Logo: StoreFront,
+  },
+  {
+    label: 'Trade',
+    section: '/dapp/trade',
+    linkTo: '/dapp/trade',
+    Logo: CurrencyExchange,
+  },
+  {
+    label: 'Dashboard',
+    section: '/dapp/dashboard',
+    linkTo: '/dapp/dashboard/treasuryreservesvault',
+    Logo: Dashboard,
+  },
+  {
+    label: 'Borrow',
+    section: '/dapp/borrow',
+    linkTo: '/dapp/borrow',
+    Logo: Payments,
+  },
+  {
+    label: 'Legacy',
+    section: '/dapp/legacy',
+    linkTo: '/dapp/legacy',
+    Logo: Restore,
+  },
+];
+
+// The only pages a geoblocked user can open.
+const PERMITTED_PATHS = ['/dapp/legacy'];
 
 const V2Layout = () => {
   const isTabletOrAbove = useMediaQuery({
     query: queryMinTablet,
   });
-  const loc = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { isBlocked, loading } = useGeoBlocked();
-  const [geoblockModalOpen, setGeoblockModalOpen] = useState(false);
-  const [menuNavItems, setMenuNavItems] = useState<Array<MenuNavItem>>([
-    {
-      label: 'Granary',
-      linkTo: V2DashboardLocPaths.Granary,
-      Logo: StoreFront,
-      selected: V2DashboardLocPaths.Granary === loc.pathname,
-    },
-    {
-      label: 'Trade',
-      linkTo: V2DashboardLocPaths.Trade,
-      Logo: CurrencyExchange,
-      selected: V2DashboardLocPaths.Trade === loc.pathname,
-    },
-    {
-      label: 'Dashboard',
-      linkTo: V2DashboardLocPaths.Trv,
-      Logo: Dashboard,
-      selected: V2DashboardLocPaths.Trv === loc.pathname,
-    },
-    {
-      label: 'Borrow',
-      linkTo: V2DashboardLocPaths.Borrow,
-      Logo: Payments,
-      selected: V2DashboardLocPaths.Borrow === loc.pathname,
-    },
-    {
-      label: 'Legacy',
-      linkTo: V2DashboardLocPaths.Legacy,
-      Logo: Restore,
-      selected: V2DashboardLocPaths.Legacy === loc.pathname,
-    },
-  ]);
+  const geo = useGeoBlocked();
+  const isBlocked = !geo.loading && geo.isBlocked;
+  const [geoblockModalDismissed, setGeoblockModalDismissed] = useState(false);
 
-  // Handle geoblocked users
+  const menuNavItems: MenuNavItems = MENU.filter(
+    ({ linkTo }) => !isBlocked || PERMITTED_PATHS.includes(linkTo)
+  ).map(({ section, ...item }) => ({
+    ...item,
+    selected: matchPath({ path: section, end: false }, pathname) !== null,
+  }));
+
   useEffect(() => {
-    // Define all permitted paths
-    const permittedPaths = ['/dapp/legacy'];
-    if (loading || (!loading && !isBlocked)) return;
-    // Force redirect to permitted path
-    if (!permittedPaths.find((path) => path === loc.pathname)) {
-      // This can run twice before the location changes, so don't add an entry
-      // to the browser's history each time.
-      void navigate(permittedPaths[0], { replace: true });
-    }
-    // Remove nav items that are not permitted
-    if (menuNavItems.length > permittedPaths.length) {
-      const newMenuNavItems = menuNavItems.filter((menuItem) =>
-        permittedPaths.find((path) => path === menuItem.linkTo)
-      );
-      setMenuNavItems(newMenuNavItems);
-      setGeoblockModalOpen(true);
-    }
-  }, [loading, isBlocked, loc, navigate, menuNavItems]);
-
-  const onSelectMenuNavItems = (selectedMenuItem: MenuNavItem) => {
-    setMenuNavItems((prevSelectedMenuNavItems) => {
-      const newSelectedMenuNavItems = prevSelectedMenuNavItems.map(
-        (prevMenuItem) => {
-          if (prevMenuItem == selectedMenuItem) {
-            return { ...prevMenuItem, selected: true };
-          }
-          return { ...prevMenuItem, selected: false };
-        }
-      );
-      return newSelectedMenuNavItems;
-    });
-  };
+    if (!isBlocked || PERMITTED_PATHS.includes(pathname)) return;
+    // This can run twice before the location changes, so don't add an entry to
+    // the browser's history each time.
+    void navigate(PERMITTED_PATHS[0], { replace: true });
+  }, [isBlocked, pathname, navigate]);
 
   return (
     <ParentContainer>
       <MainContainer>
         {isTabletOrAbove ? (
-          <LeftNav
-            menuNavItems={menuNavItems}
-            onSelectMenuNavItems={onSelectMenuNavItems}
-          />
+          <LeftNav menuNavItems={menuNavItems} />
         ) : (
-          <MobileNav
-            menuNavItems={menuNavItems}
-            onSelectMenuNavItems={onSelectMenuNavItems}
-          />
+          <MobileNav menuNavItems={menuNavItems} />
         )}
         <Content>
           <GeoblockModal
-            isOpen={geoblockModalOpen}
-            onClose={() => setGeoblockModalOpen(false)}
+            isOpen={isBlocked && !geoblockModalDismissed}
+            onClose={() => setGeoblockModalDismissed(true)}
           />
           <Outlet />
         </Content>

@@ -1,6 +1,7 @@
 # Testing the dapp
 
-`pnpm test` runs the unit tests. They cover amounts, the Granary calculations
+`pnpm test` runs the unit tests. They cover the dapp's addresses, redirects and
+menu, including the browser's Back button, amounts, the Granary calculations
 and loading states, terms signatures, Safe's service, the subgraph cache, the
 view-as wallet, which wallet a page load reconnects, and Borrow's and the
 Granary's sends and Safe wait against a scripted chain. Nothing automated covers

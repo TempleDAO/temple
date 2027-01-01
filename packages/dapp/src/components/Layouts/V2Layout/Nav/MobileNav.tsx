@@ -8,15 +8,14 @@ import coreHamburger from 'assets/icons/core-hamburger.svg?react';
 import { MobileNavOverlay } from './MobileNavOverlay';
 import NavLinks from './NavLinks';
 import { Link } from 'react-router';
-import { MenuNavItem, MenuNavItems } from '..';
+import { MenuNavItems } from '..';
 
 type MobileNavProps = {
   menuNavItems: MenuNavItems;
-  onSelectMenuNavItems: (mi: MenuNavItem) => void;
 };
 
 const MobileNav = (props: MobileNavProps) => {
-  const { menuNavItems, onSelectMenuNavItems } = props;
+  const { menuNavItems } = props;
   const [slideIn, setSlideIn] = useState(false);
 
   return (
@@ -29,7 +28,6 @@ const MobileNav = (props: MobileNavProps) => {
         <StyledNav>
           <NavLinks
             menuNavItems={menuNavItems}
-            onSelectMenuNavItems={onSelectMenuNavItems}
             isNavCollapsed={false}
             onClickHandler={() => setSlideIn(false)}
           />
