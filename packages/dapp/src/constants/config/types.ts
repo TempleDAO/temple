@@ -7,7 +7,9 @@ export type ContractAddress = string;
 export type Chain = {
   id: number;
   viemChain: ViemChain;
-  rpcUrl: string;
+  // Public endpoints, so none may carry a key. The first is preferred until they
+  // are ranked, and is the one a WalletConnect wallet reads from.
+  rpcUrls: [string, ...string[]];
   // the chain's name in Safe's service and app links: eth:0x1234…
   safeShortName: string;
   explorer: {
