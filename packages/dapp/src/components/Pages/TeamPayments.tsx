@@ -111,20 +111,22 @@ const TeamPayments = () => {
         )}
 
         <ButtonArea>
-          <CollectionValues>
-            <label
-              title={`Collectable: ${plain(claimableFixed)} ${PAYMENT_TOKEN}`}
-            >
-              Collectable: {toNumber(claimableFixed).toLocaleString()}{' '}
-              {PAYMENT_TOKEN}
-            </label>
-            <label
-              title={`Vested: ${plain(remainingAllocationFixed)} ${PAYMENT_TOKEN}`}
-            >
-              Vested: {toNumber(remainingAllocationFixed).toLocaleString()}{' '}
-              {PAYMENT_TOKEN}
-            </label>
-          </CollectionValues>
+          {!hasFailedToLoad && (
+            <CollectionValues>
+              <label
+                title={`Collectable: ${plain(claimableFixed)} ${PAYMENT_TOKEN}`}
+              >
+                Collectable: {toNumber(claimableFixed).toLocaleString()}{' '}
+                {PAYMENT_TOKEN}
+              </label>
+              <label
+                title={`Vested: ${plain(remainingAllocationFixed)} ${PAYMENT_TOKEN}`}
+              >
+                Vested: {toNumber(remainingAllocationFixed).toLocaleString()}{' '}
+                {PAYMENT_TOKEN}
+              </label>
+            </CollectionValues>
+          )}
           <Button
             label={labelFixed}
             isUppercase

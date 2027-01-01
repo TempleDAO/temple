@@ -295,11 +295,11 @@ describe('an ordinary wallet', () => {
 
   describe('a token that only approves from zero, as USDT does', () => {
     const usdt = newToken({ ...token, approvesOnlyFromZero: true });
-    const depositUsdt = () =>
+    const depositUsdt = (amount = '1') =>
       source('', [usdt, app.granary.wishTokens[1]]).deposit(
         OWNER,
         auction,
-        fromDecimal('1'),
+        fromDecimal(amount),
         { signal: new AbortController().signal, onStep: () => undefined }
       );
     const REVOKE = encodeFunctionData({
@@ -335,6 +335,14 @@ describe('an ordinary wallet', () => {
       ]);
       // one notification, for the approval that counts
       expect(approved).toEqual([token.symbol]);
+    });
+
+    it('keeps the allowance when the amount is too fine to approve', async () => {
+      chain.allowance = 1n;
+      await expect(depositUsdt('1.0000000000000000001')).rejects.toThrow(
+        'InvalidAmount'
+      );
+      expect(chain.sent).toEqual([]);
     });
 
     it('approves at once when there is none', async () => {

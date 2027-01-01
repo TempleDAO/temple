@@ -25,7 +25,12 @@ import {
   roundDown,
   ZERO,
 } from 'utils/amount';
-import { AmountError, newToken, type Token as TokenMeta } from 'utils/token';
+import {
+  AmountError,
+  baseUnits,
+  newToken,
+  type Token as TokenMeta,
+} from 'utils/token';
 import { pairIdOf, refundFor, whole } from './derive';
 import {
   createIndexer,
@@ -412,8 +417,11 @@ export const createLiveSource = ({
       if (token.approvesOnlyFromZero && isPositive(allowance)) {
         await send(
           account,
-          (sapi, onSafeWait) =>
-            sapi.tokens.revokeApproval({ token, spender }, onSafeWait),
+          (sapi, onSafeWait) => {
+            // throws for an amount the approval would refuse after this is paid
+            baseUnits(token, amount);
+            return sapi.tokens.revokeApproval({ token, spender }, onSafeWait);
+          },
           options
         );
       }
