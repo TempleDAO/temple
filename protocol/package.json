@@ -62,7 +62,7 @@
     "slither-function-summary": "slither $PWD --foundry-out-directory ./artifacts-foundry --hardhat-cache-directory ./cache-hardhat --hardhat-artifacts-directory ./artifacts-hardhat --print function-summary --config-file ./slither.config.json --filter-paths \"(node_modules/|contracts/test/|contracts/amm/|contracts/amo/|contracts/interfaces/|contracts/common/|contracts/core/|contracts/deprecated/|contracts/fakes/|contracts/governance/|contracts/interestRate/|contracts/interfaces/|contracts/util/|contracts/v2/templeLineOfCredit|contracts/zaps/|lib/)\" > function-summary.md 2>err",
     "local-node": "hardhat node",
     "local-deploy": "hardhat run --network localhost scripts/local-dapp-dev/deploy.ts",
-    "local-deploy-e2e-test": "env-cmd -f ../apps/dapp/.env.local hardhat run --network localhost scripts/local-dapp-dev/deploy.ts",
+    "local-deploy-e2e-test": "env-cmd -f ../packages/dapp/.env.local hardhat run --network localhost scripts/local-dapp-dev/deploy.ts",
     "core:sample": "hardhat run --network localhost scripts/local-dapp-dev/populate-vaults-predictable.ts",
     "core:sample:random": "hardhat run --network localhost scripts/local-dapp-dev/populate-vaults-random.ts",
     "hardhat:local": "hardhat --network localhost",
@@ -81,7 +81,7 @@
     "hh-run": "scripts/run-hardhat.sh"
   },
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=26"
   },
   "resolutions": {
     "elliptic": ">=6.6.1",

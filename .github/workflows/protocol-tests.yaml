@@ -24,7 +24,7 @@ jobs:
         os:
           - ubuntu-latest
         node_version:
-          - 20
+          - 26
 
     steps:
       - name: Checkout
@@ -68,7 +68,7 @@ jobs:
         os:
           - ubuntu-latest
         node_version:
-          - 20
+          - 26
 
     steps:
       - name: Checkout
@@ -126,7 +126,7 @@ jobs:
         os:
           - ubuntu-latest
         node_version:
-          - 20
+          - 26
 
     steps:
       - name: Checkout
@@ -192,7 +192,7 @@ jobs:
         os:
           - ubuntu-latest
         node_version:
-          - 20
+          - 26
 
     steps:
       - name: Checkout

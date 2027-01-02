@@ -1,0 +1,7 @@
+# The image builds from this directory, so build output and local secrets would
+# otherwise be copied in.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.env*
+**/localtest-kv

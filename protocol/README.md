@@ -2,7 +2,7 @@
 
 ## Dev Setup
 ```
-nvm use
+# Needs Node 26
 yarn
 yarn test
 ```
