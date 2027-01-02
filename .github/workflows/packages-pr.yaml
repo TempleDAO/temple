@@ -5,7 +5,8 @@ on:
     paths: &paths
       - 'packages/**'
       - '.github/workflows/packages-pr.yaml'
-  # Two PRs that each pass can still break stage together.
+  # A PR checks only the packages it changes, so two PRs that each pass can
+  # still break stage together. A push to stage checks every package.
   push:
     branches: [stage]
     paths: *paths
@@ -27,6 +28,12 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
+          # A pull request checks out GitHub's merge of the PR into its base.
+          # Depth 2 also fetches that merge's parents, and the first, HEAD^1, is
+          # the base. So diffing HEAD^1 against HEAD gives what the PR changes.
+          fetch-depth: 2
+          # select-packages.mts reads this list.
+          sparse-checkout: packages
       - name: Setup pnpm
         uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320
         with:
@@ -53,20 +60,29 @@ jobs:
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
+      - name: Test the package selection
+        run: node --test scripts/select-packages.test.mts
+      - name: Select packages
+        run: node scripts/select-packages.mts
+
       - name: Lint
-        run: pnpm -r lint
+        if: env.COUNT != '0'
+        run: pnpm -r $FILTERS lint
       - name: Check formatting
-        run: pnpm -r format:check
-      # Each build typechecks first.
+        if: env.COUNT != '0'
+        run: pnpm -r $FILTERS format:check
+      # The contracts package has no build, so its types are only checked here.
+      - name: Typecheck
+        if: env.COUNT != '0'
+        run: pnpm -r $FILTERS check
       - name: Build
-        run: pnpm -r build
+        if: env.BUILD_FILTERS != ''
+        run: pnpm -r $BUILD_FILTERS build
         env:
           NODE_OPTIONS: --max-old-space-size=4096
-      # This package has no build, and the apps' builds only check the files they import.
-      - name: Typecheck the contracts package
-        run: pnpm --filter @temple/contracts check
       - name: Test
-        run: pnpm -r test
+        if: env.COUNT != '0'
+        run: pnpm -r $FILTERS test
       # On a pull request, the failed check is already in front of its author.
       - name: Tell Discord that stage is broken
         if: failure() && github.event_name == 'push'
