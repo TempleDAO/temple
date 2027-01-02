@@ -201,7 +201,7 @@ export const BorrowPage = () => {
   };
 
   // The open form's transaction, dropped when the user closes the form.
-  const formTransaction = useRef<AbortController>();
+  const formTransaction = useRef<AbortController | undefined>(undefined);
   const closeForm = () => {
     formTransaction.current?.abort();
     formTransaction.current = undefined;
