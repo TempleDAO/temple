@@ -1,7 +1,31 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
 import path from 'path';
+
+// Rollup leaves a dependency that a CommonJS package doesn't declare as a bare
+// import, which no browser can load.
+const failOnExternalImports: Plugin = {
+  name: 'fail-on-external-imports',
+  apply: 'build',
+  generateBundle(_options, bundle) {
+    const importersOf = (id: string) => this.getModuleInfo(id)?.importers ?? [];
+    for (const output of Object.values(bundle)) {
+      if (output.type !== 'chunk') continue;
+      for (const id of [...output.imports, ...output.dynamicImports]) {
+        if (id in bundle) continue;
+        // Rollup's CommonJS plugin puts a virtual module, named with a leading
+        // NUL, between the import and the package's own file.
+        const importers = importersOf(id).flatMap((importer) =>
+          importer.startsWith('\0') ? importersOf(importer) : importer
+        );
+        this.error(
+          `${output.fileName} still imports ${id}, from ${importers.join(', ')}. If a package doesn't list it as a dependency, add it to packageExtensions in pnpm-workspace.yaml.`
+        );
+      }
+    }
+  },
+};
 
 const plugins = [
   react({
@@ -10,6 +34,7 @@ const plugins = [
     },
   }),
   svgr(),
+  failOnExternalImports,
 ];
 
 // https://vitejs.dev/config/
@@ -21,6 +46,11 @@ export default defineConfig({
       onwarn(warning, warn) {
         if (warning.code === 'MODULE_LEVEL_DIRECTIVE') {
           return;
+        }
+        // Vite replaces a Node built-in, such as `events`, with an empty module
+        // and only warns.
+        if (warning.message.includes('externalized for browser')) {
+          throw new Error(warning.message);
         }
         warn(warning);
       },

@@ -6,16 +6,20 @@ import { reconnect } from 'wagmi/actions';
  * one is locked. By default wagmi goes on to any other that allows this site.
  */
 export async function reconnectLastWallet(config: Config) {
-  // In a frame, as in the Safe app, only the Safe is tried. If it is slow to
-  // answer, another wallet must not take its place.
-  const isFramed = window.parent !== window;
-  const lastId = isFramed
-    ? undefined
-    : await config.storage?.getItem('recentConnectorId');
-  // One of the first two is always there, and the Safe only answers in a frame.
-  // Given no connectors at all, wagmi would try every one.
-  const wantedIds = ['safe', 'viewAs', lastId];
-  await reconnect(config, {
-    connectors: config.connectors.filter(({ id }) => wantedIds.includes(id)),
-  });
+  const lastId = await config.storage?.getItem('recentConnectorId');
+  const wanted = config.connectors.filter(
+    ({ id }) => id === 'viewAs' || id === lastId
+  );
+  // Given no connectors, wagmi would try every one. So clear the wallet it saved
+  // from the last visit here, as it does when a reconnect fails.
+  if (wanted.length === 0) {
+    config.setState((state) => ({
+      ...state,
+      connections: new Map(),
+      current: null,
+      status: 'disconnected',
+    }));
+    return;
+  }
+  await reconnect(config, { connectors: wanted });
 }
