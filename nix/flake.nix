@@ -14,7 +14,8 @@
         devShells.default = pkgs.mkShell {
           packages = [
             pkgs.nodejs_26 # matches packages/package.json engines.node major
-            pkgs.yarn # protocol/
+            # protocol/. nixpkgs runs Yarn on its default Node, not the shell's.
+            (pkgs.yarn.override { nodejs = pkgs.nodejs_26; })
             pkgs.jq # packages/contracts' install-abis script
             (import ./pnpm.nix { inherit pkgs; packageJson = ../packages/package.json; })
             (import ./foundry.nix { inherit pkgs; })

@@ -3,36 +3,16 @@
 ## Getting Started
 ### Requirements
 * Node and pnpm for `packages/`, at the versions pinned in `packages/package.json`
-* Node 20 and Yarn 1 for `protocol/`
+* Node 26 and Yarn 1 for `protocol/`
 * Foundry for `protocol/`
 * Docker, to build the automations' image
 
 You can install these however you like. Two setups in the repository install most of them:
 
 * **[proto](https://moonrepo.dev/proto)**: run `proto trust .prototools` in the root, then `proto install` in `packages/`, for Node, pnpm and Foundry. It doesn't install Yarn.
-* **[Nix](https://nixos.org)**: run `nix develop ./nix` for a shell with Node 26, pnpm, Yarn and Foundry. With [direnv](https://direnv.net), run `direnv allow` once and the shell loads when you enter the repository. It doesn't support Intel Macs. `protocol/` needs Node 20, which the shell doesn't have.
+* **[Nix](https://nixos.org)**: run `nix develop ./nix` for a shell with Node 26, pnpm, Yarn and Foundry. With [direnv](https://direnv.net), run `direnv allow` once and the shell loads when you enter the repository. It doesn't support Intel Macs.
 
 If developing on Windows, some scripts are currently written in bash so WSL is recommended to run those. For most developments tasks you'll likely only need to run the steps in Protocol local deployment and Dapp.
-
-### Quick Start 
-
-**This script is still experimental so your mileage may vary**
-
-At the root of the project, running `yarn run:stack` will attempt to:  
-* compile the contracts
-* run a local hardhat node 
-* deploy the contracts to said node
-* copy deployed contract addresses to dapps config file
-* copy hardhat factories into the dapp 
-* run the dapp in dev mode
-
-The script groups the child processes so issuing a single `SIGINT` (ctrl+c) should stop all the processes. 
-
-Requirements:  
-* bash
-* rsync
-* sed
-* grep
 
 ### Contracts (/Protocol)
 #### Local Deployment

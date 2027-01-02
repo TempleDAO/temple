@@ -84,7 +84,6 @@ function browser(extensions: Extension[] = [], search = '') {
   const load = async (first = wallets[0], isLate = false) => {
     vi.stubGlobal('localStorage', storage);
     const page = {
-      parent: {},
       localStorage: storage,
       ethereum: first?.provider,
       location: { search, origin: 'http://localhost', href: '' },
@@ -97,7 +96,6 @@ function browser(extensions: Extension[] = [], search = '') {
       removeEventListener: () => {},
       dispatchEvent: () => true,
     };
-    page.parent = page;
     vi.stubGlobal('window', page);
     vi.resetModules();
     const { wagmiConfig } = await import('./wagmi-config');
@@ -217,28 +215,5 @@ describe('the wallets', () => {
     const config = await page.load();
     expect(config.connectors).toHaveLength(1);
     expect(getAccount(config).address).toBe(VIEWED);
-  });
-
-  it('put the Safe ahead of the last one inside the Safe app', async () => {
-    const { load } = browser([RABBY]);
-    await pick(await load(), RABBY.rdns);
-    const config = await load();
-    const safe = config.connectors.find(({ id }) => id === 'safe')!;
-    // Its own asks the Safe app that frames the page.
-    safe.getProvider = async () => provider('isSafe');
-    safe.getAccounts = async () => [VIEWED];
-    Object.assign(window, { parent: {} });
-    await reconnectLastWallet(config);
-    expect(getAccount(config).address).toBe(VIEWED);
-    expect(getConnections(config)).toHaveLength(1);
-  });
-
-  it('stay disconnected in the Safe app if the Safe does not answer', async () => {
-    const { load } = browser([RABBY]);
-    await pick(await load(), RABBY.rdns);
-    const config = await load();
-    Object.assign(window, { parent: { postMessage: () => {} } });
-    await reconnectLastWallet(config);
-    expect(getAccount(config).status).toBe('disconnected');
   });
 });

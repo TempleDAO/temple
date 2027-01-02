@@ -18,6 +18,24 @@ catalog:
 
 minimumReleaseAge: 10080 # 7 days, in minutes
 blockExoticSubdeps: true
+virtualStoreType: global
+
+# These packages import something they don't list as a dependency, which the
+# global virtual store does not let them find.
+packageExtensions:
+  '@cowprotocol/widget-react':
+    peerDependencies:
+      react: '*'
+  '@metamask/safe-event-emitter':
+    dependencies:
+      events: ^3.3.0
+  readable-stream:
+    dependencies:
+      buffer: ^6.0.3
+      events: ^3.3.0
+  safe-buffer:
+    dependencies:
+      buffer: ^6.0.3
 
 # Each of these packages has a parent that asks for a version with a known
 # vulnerability. Drop an entry once its parent asks for a fixed version.
