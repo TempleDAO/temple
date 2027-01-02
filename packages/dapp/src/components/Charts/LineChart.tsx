@@ -139,6 +139,8 @@ export default function LineChart<T>(
           tickMargin={10}
         />
         <Tooltip
+          // keep the series order, recharts 3 sorts by name by default
+          itemSorter={() => 0}
           wrapperStyle={{ outline: 'none' }}
           separator={isDesktop ? ': ' : ':\n  '}
           contentStyle={{
@@ -157,7 +159,7 @@ export default function LineChart<T>(
             backgroundColor: theme.palette.dark75,
             fontWeight: 'bold',
           }}
-          labelFormatter={tooltipLabelFormatter}
+          labelFormatter={(label) => tooltipLabelFormatter(Number(label))}
           formatter={
             tooltipValuesFormatter
               ? (value, name, _props) => {
@@ -169,6 +171,7 @@ export default function LineChart<T>(
         />
         {legendFormatter ? (
           <Legend
+            itemSorter={null}
             verticalAlign="top"
             wrapperStyle={{
               minHeight: '20px',

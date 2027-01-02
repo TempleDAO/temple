@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useEffect } from 'react';
+import { type JSX, ReactNode, useCallback, useEffect } from 'react';
 import styled from 'styled-components';
 import { backgroundImage, buttonResets } from 'styles/mixins';
 import hamburgerX from 'assets/icons/core-x-hamburger.svg';

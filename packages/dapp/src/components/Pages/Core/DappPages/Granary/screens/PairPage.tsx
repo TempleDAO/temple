@@ -296,7 +296,7 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const [terms, setTerms] = useState(false);
   // ends the Deposit click once the terms flow is over, so the button spins
   // through signing and the deposit that follows
-  const finish = useRef<() => void>();
+  const finish = useRef<() => void>(undefined);
   const release = () => {
     finish.current?.();
     finish.current = undefined;
@@ -315,7 +315,7 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   const wait = useComplianceWait(a);
   const ok =
     !!typed && isPositive(typed) && !over && !below && !flagged && !wait;
-  const controller = useRef<AbortController>();
+  const controller = useRef<AbortController>(undefined);
   const [step, setStep] = useState<'checking' | DepositStep>();
   // Stopped waiting for a Safe to execute a deposit. A later deposit that
   // completes clears it: a Safe executes in order, so this one is settled too.
@@ -332,7 +332,7 @@ const DepositCard = ({ a, balance }: { a: Auction; balance: Amount }) => {
   useLayoutEffect(() => () => controller.current?.abort(), []);
   // the deposit in flight: a click while it runs waits on it instead of
   // sending another, even after the terms modal was closed mid-signing
-  const inflight = useRef<Promise<void>>();
+  const inflight = useRef<Promise<void>>(undefined);
   const send = () => {
     if (!inflight.current)
       inflight.current = (async () => {

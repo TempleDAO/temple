@@ -43,7 +43,7 @@ export const useSignTerms = (onSigned: () => void) => {
   });
 
   // One controller per wallet: switching wallets, or closing, ends its wait.
-  const controller = useRef<AbortController>();
+  const controller = useRef<AbortController>(undefined);
 
   const run = useCallback(
     async (signal: AbortSignal, start: () => Promise<TermsOutcome>) => {

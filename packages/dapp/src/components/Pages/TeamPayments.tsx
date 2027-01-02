@@ -254,7 +254,7 @@ function useTempleTeamPayments(): TeamPaymentsState {
 }
 
 function getPupilTransform(
-  imageRef: React.RefObject<HTMLDivElement>,
+  imageRef: React.RefObject<HTMLDivElement | null>,
   cursorCoords: number[]
 ) {
   const headerHeight = 80;
