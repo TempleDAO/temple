@@ -1,6 +1,6 @@
 // Local Overlord runner for manually testing Granary notifications against
 // the Sepolia subgraph and a real Discord webhook. Unlike mainnet.ts it needs
-// no anvil fork. Start with `yarn dev:local:granary`, then trigger:
+// no anvil fork. Start with `pnpm dev:local:granary`, then trigger:
 //
 //   # What a production run would announce for changes in blocks (A, B]:
 //   # a run whose saved cursor was block A, reading the subgraph at block B.
@@ -443,4 +443,4 @@ async function main() {
   runner.main();
 }
 
-main();
+void main();

@@ -60,9 +60,8 @@ With the Safe, also:
 | `/dapp/trade`                         | Get a quote and place an order                                                          |                                                       |
 
 Connect once with each wallet in the picker as well: a browser wallet, Coinbase
-Wallet, WalletConnect by QR code, WalletConnect from a phone's browser, and the
-Safe app with the dapp opened inside it. Reload after each: the same wallet is
-back.
+Wallet, WalletConnect by QR code, and WalletConnect from a phone's browser.
+Reload after each: the same wallet is back.
 
 With two browser wallets that both allow the dapp, connect one, lock it and
 reload: the dapp shows no wallet.

@@ -3,7 +3,8 @@ import { Logger, TaskRunner } from '@mountainpath9/overlord-core';
 import { Client } from 'discord.js';
 import { Address, getContract, PublicClient } from 'viem';
 import * as vars from '@/config/variables';
-import * as TreasuryPriceIndexOracle from '@/abi/ITreasuryPriceIndexOracle';
+import { iTreasuryPriceIndexOracleAbi } from '@temple/contracts/abis/ITreasuryPriceIndexOracle';
+import { CONTRACTS } from '@temple/contracts/addresses/mainnet';
 import {
   SidebarState,
   applyDiscordSidebarState,
@@ -18,8 +19,8 @@ interface TemplePriceMetrics {
 const ONE_INCH_OFFCHAIN_ORACLE =
   '0x00000000000D6FFc74A8feb35aF5827bf57f6786' as Address;
 const TEMPLE_TOKEN = '0x470EBf5f030Ed85Fc1ed4C2d36B9DD02e77CF1b7' as Address;
-const DAI_TOKEN = '0x6B175474E89094C44Da98b954EedeAC495271d0F' as Address;
-const TPI_ORACLE = '0x6008C7D33bC509A6849D6cf3196F38d693d3Ae6A' as Address;
+const { DAI_TOKEN } = CONTRACTS.EXTERNAL.MAKER_DAO;
+const { TPI_ORACLE } = CONTRACTS.TREASURY_RESERVES_VAULT;
 
 const TEMPLE_TOKEN_DECIMALS = 18n;
 const DAI_TOKEN_DECIMALS = 18n;
@@ -133,7 +134,7 @@ async function getTemplePriceMetrics(
   });
   const tpiOracle = getContract({
     address: TPI_ORACLE,
-    abi: TreasuryPriceIndexOracle.ABI,
+    abi: iTreasuryPriceIndexOracleAbi,
     client,
   });
 

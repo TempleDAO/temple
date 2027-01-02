@@ -8,12 +8,12 @@ import {
 } from 'viem';
 import { sepolia } from 'viem/chains';
 import { expect, it } from 'vitest';
-import { lockedOGTempleAbi } from 'constants/abis/LockedOGTemple';
-import { spiceAuctionAbi } from 'constants/abis/SpiceAuction';
-import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
-import { templeStakingAbi } from 'constants/abis/TempleStaking';
-import { templeTeamPaymentsAbi } from 'constants/abis/TempleTeamPayments';
-import { vaultEarlyWithdrawAbi } from 'constants/abis/VaultEarlyWithdraw';
+import { lockedOGTempleAbi } from '@temple/contracts/abis/LockedOGTemple';
+import { spiceAuctionAbi } from '@temple/contracts/abis/SpiceAuction';
+import { templeLineOfCreditAbi } from '@temple/contracts/abis/TempleLineOfCredit';
+import { templeStakingAbi } from '@temple/contracts/abis/TempleStaking';
+import { templeTeamPaymentsAbi } from '@temple/contracts/abis/TempleTeamPayments';
+import { vaultEarlyWithdrawAbi } from '@temple/contracts/abis/VaultEarlyWithdraw';
 import { getAppConfig } from 'constants/config';
 import { fromDecimal } from 'utils/amount';
 import { newToken } from 'utils/token';

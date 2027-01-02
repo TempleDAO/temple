@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { encodeErrorResult, Hex } from 'viem';
-import { ABI as CommonEventsAndErrorsAbi } from '@/abi/CommonEventsAndErrors';
-import { ABI as FixedPriceAuctionAbi } from '@/abi/IFixedPriceAuction';
+import { commonEventsAndErrorsAbi } from '@temple/contracts/abis/CommonEventsAndErrors';
+import { iFixedPriceAuctionAbi } from '@temple/contracts/abis/IFixedPriceAuction';
 import { decodeExcludeRevert } from './task';
 
 const ALICE = '0x00000000000000000000000000000000000000A1';
@@ -10,7 +10,7 @@ test.each([
   [
     'an Auction error',
     encodeErrorResult({
-      abi: FixedPriceAuctionAbi,
+      abi: iFixedPriceAuctionAbi,
       errorName: 'AccountNotFlagged',
       args: [ALICE],
     }),
@@ -19,7 +19,7 @@ test.each([
   [
     'a CommonEventsAndErrors error, which the interface ABI leaves out',
     encodeErrorResult({
-      abi: CommonEventsAndErrorsAbi,
+      abi: commonEventsAndErrorsAbi,
       errorName: 'ExpectedNonZero',
     }),
     'ExpectedNonZero',

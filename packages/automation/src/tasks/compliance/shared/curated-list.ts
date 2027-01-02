@@ -54,6 +54,6 @@ export const CuratedList = {
   },
 };
 
-const listSchema = z.record(z.unknown());
+const listSchema = z.record(z.string(), z.unknown());
 
 const reasonSchema = z.string().trim().min(1);

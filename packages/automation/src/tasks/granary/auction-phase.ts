@@ -11,7 +11,11 @@ import type { Auction } from './subgraph';
  * Cancelled can follow any phase before Settlement.
  */
 export type AuctionPhase =
-  'Scheduled' | 'Deposit' | 'Fulfillment' | 'Settlement' | 'Cancelled';
+  | 'Scheduled'
+  | 'Deposit'
+  | 'Fulfillment'
+  | 'Settlement'
+  | 'Cancelled';
 
 /** What the phase is derived from: the indexed outcome and the deadlines. */
 export type AuctionPhaseInputs = Pick<

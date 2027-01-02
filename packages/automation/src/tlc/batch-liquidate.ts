@@ -5,7 +5,7 @@ import {
   buildTempleTasksDiscordMessage,
   formatBigNumber,
 } from './utils';
-import { ABI as TLC_ABI } from '@/abi/ITempleLineOfCredit';
+import { iTempleLineOfCreditAbi } from '@temple/contracts/abis/ITempleLineOfCredit';
 import {
   TaskResult,
   TaskContext,
@@ -70,7 +70,7 @@ export async function batchLiquidate(
 
   const tlc = getContract({
     address: config.TLC_ADDRESS,
-    abi: TLC_ABI,
+    abi: iTempleLineOfCreditAbi,
     client: pclient,
   });
 
@@ -126,7 +126,7 @@ export async function batchLiquidate(
   const accListChunks = chunkify(accsToLiquidate, config.ACC_LIQ_MAX_CHUNK_NO);
   for (const accBatch of accListChunks) {
     const data = encodeFunctionData({
-      abi: TLC_ABI,
+      abi: iTempleLineOfCreditAbi,
       functionName: 'batchLiquidate',
       args: [accBatch],
     });
@@ -145,7 +145,7 @@ export async function batchLiquidate(
       )
       .forEach((log) => {
         const decodedLog = decodeEventLog({
-          abi: TLC_ABI,
+          abi: iTempleLineOfCreditAbi,
           data: log.data,
           topics: log.topics,
         });

@@ -4,7 +4,7 @@
 // Sepolia ComplianceCheck by impersonating the ComplianceCheck's executor (the Admin).
 //
 //   anvil --fork-url $SEPOLIA_RPC_URL
-//   yarn dev:local:compliance
+//   pnpm dev:local:compliance
 //
 // Then trigger, in order:
 //
@@ -60,8 +60,8 @@ import {
   publicActions,
   walletActions,
 } from 'viem';
-import { ABI as ComplianceCheckAbi } from '@/abi/IComplianceCheck';
-import { ABI as ElevatedAccessAbi } from '@/abi/ITempleElevatedAccess';
+import { iComplianceCheckAbi } from '@temple/contracts/abis/IComplianceCheck';
+import { iTempleElevatedAccessAbi } from '@temple/contracts/abis/ITempleElevatedAccess';
 import * as vars from '@/config/variables';
 import {
   COMPLIANCE_SEPOLIA,
@@ -156,7 +156,7 @@ async function fork(ctx: TaskContext) {
 /** Impersonates the ComplianceCheck's executor (the Admin) on the fork, with gas. */
 async function impersonateAdmin(tclient: Awaited<ReturnType<typeof fork>>) {
   const executor = await tclient.readContract({
-    abi: ElevatedAccessAbi,
+    abi: iTempleElevatedAccessAbi,
     address: DEPLOYMENT.complianceCheck,
     functionName: 'executor',
   });
@@ -171,14 +171,14 @@ async function grantFlaggerTask(ctx: TaskContext) {
   const admin = await impersonateAdmin(tclient);
   const hash = await tclient.writeContract({
     account: admin,
-    abi: ComplianceCheckAbi,
+    abi: iComplianceCheckAbi,
     address: DEPLOYMENT.complianceCheck,
     functionName: 'setFlagger',
     args: [bot, true],
   });
   await tclient.waitForTransactionReceipt({ hash });
   const isFlagger = await tclient.readContract({
-    abi: ComplianceCheckAbi,
+    abi: iComplianceCheckAbi,
     address: DEPLOYMENT.complianceCheck,
     functionName: 'isFlagger',
     args: [bot],
@@ -203,7 +203,7 @@ function adminSetFlaggedTask(value: boolean) {
     const admin = await impersonateAdmin(tclient);
     const hash = await tclient.writeContract({
       account: admin,
-      abi: ComplianceCheckAbi,
+      abi: iComplianceCheckAbi,
       address: DEPLOYMENT.complianceCheck,
       functionName: 'setFlagged',
       args: [[account], value],
@@ -269,4 +269,4 @@ async function main() {
   runner.main();
 }
 
-main();
+void main();

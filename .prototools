@@ -1,0 +1,4 @@
+foundry = "1.8.4" # keep equal to `version:` in the protocol CI workflows and nix/foundry.nix
+
+[plugins]
+foundry = "file://./.proto/foundry.toml"

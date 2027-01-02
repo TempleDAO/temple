@@ -5,7 +5,10 @@ import type { DepositorPosition } from './run';
 
 /** Machine 4: what one (Auction, account) needs. */
 export type DepositorState =
-  'ToExclude' | 'ReinstateAvailable' | 'MissedExclusion' | 'Clear';
+  | 'ToExclude'
+  | 'ReinstateAvailable'
+  | 'MissedExclusion'
+  | 'Clear';
 
 /**
  * The two Position reads of the Depositor index:

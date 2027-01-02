@@ -1,0 +1,59 @@
+packages:
+  - automation
+  - contracts
+  - dapp
+
+catalog:
+  '@mountainpath9/big-rational': ^0.6.4
+  '@types/node': ^26.0.0
+  date-fns: ^2.30.0
+  exponential-backoff: ^3.1.1
+  oxfmt: 0.59.0
+  oxlint: 1.74.0
+  oxlint-tsgolint: 0.25.0
+  typescript: 7.0.2
+  viem: ^2.58.14
+  vitest: 4.1.10
+  zod: ^4.4.3
+
+minimumReleaseAge: 10080 # 7 days, in minutes
+blockExoticSubdeps: true
+virtualStoreType: global
+
+# These packages import something they don't list as a dependency, which the
+# global virtual store does not let them find.
+packageExtensions:
+  '@cowprotocol/widget-react':
+    peerDependencies:
+      react: '*'
+  '@metamask/safe-event-emitter':
+    dependencies:
+      events: ^3.3.0
+  readable-stream:
+    dependencies:
+      buffer: ^6.0.3
+      events: ^3.3.0
+  safe-buffer:
+    dependencies:
+      buffer: ^6.0.3
+
+# Each of these packages has a parent that asks for a version with a known
+# vulnerability. Drop an entry once its parent asks for a fixed version.
+overrides:
+  '@remix-run/router': 1.23.3
+  '@vercel/python-analysis>minimatch': 10.2.3
+  lodash: 4.18.1
+  tar: 7.5.24
+  tinypool: 2.1.2
+  viem>ws: 8.23.0
+  # RainbowKit draws the WalletConnect QR code with cuer, which qr 0.6.0
+  # breaks: the connect view throws and the page goes blank. Drop this when
+  # RainbowKit takes a cuer that has the fix (wevm/cuer#12).
+  qr: 0.5.5
+
+allowBuilds:
+  esbuild: false
+  bufferutil: false
+  core-js: false
+  keccak: false
+  utf-8-validate: false
