@@ -1,0 +1,47 @@
+{
+  "name": "@temple/tasks",
+  "version": "0.0.1",
+  "description": "temple automation tasks using overlord framework",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "clean": "rm -rf dist",
+    "build": "pnpm clean && tsc --noEmit && esbuild --platform=node --bundle --outfile=dist/main.js src/main.ts",
+    "build:localtest:mainnet": "tsc --noEmit && esbuild --platform=node --bundle --outfile=dist/mainnet-localtest.js src/main-localtest/mainnet.ts",
+    "build:localtest:granary": "tsc --noEmit && esbuild --platform=node --bundle --outfile=dist/granary-localtest.js src/main-localtest/granary.ts",
+    "build:localtest:compliance": "tsc --noEmit && esbuild --platform=node --bundle --outfile=dist/compliance-localtest.js src/main-localtest/compliance.ts",
+    "build:image": "docker build --file Dockerfile --tag temple-tasks ..",
+    "dev": "pnpm build && node ./dist/main.js",
+    "dev:local:mainnet": "pnpm build:localtest:mainnet && node ./dist/mainnet-localtest.js",
+    "dev:local:granary": "pnpm build:localtest:granary && node ./dist/granary-localtest.js",
+    "dev:local:compliance": "pnpm build:localtest:compliance && node ./dist/compliance-localtest.js",
+    "test": "vitest run",
+    "check": "tsc --noEmit",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives .",
+    "lint:fix": "pnpm lint --fix",
+    "ci:fix": "pnpm check && pnpm lint:fix && pnpm format",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
+  },
+  "dependencies": {
+    "@mountainpath9/big-rational": "catalog:",
+    "@mountainpath9/overlord-core": "2.2.0",
+    "@mountainpath9/overlord-viem": "2.3.0",
+    "@temple/contracts": "workspace:*",
+    "axios": "1.5.1",
+    "date-fns": "catalog:",
+    "discord.js": "14.22.1",
+    "exponential-backoff": "catalog:",
+    "viem": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "esbuild": "0.19.4",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "private": true
+}

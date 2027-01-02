@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["../.oxlintrc.json"],
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/no-array-index-key": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "regex": "^wagmi(/actions)?$",
+            "importNames": [
+              "getWalletClient",
+              "useWalletClient",
+              "getConnectorClient",
+              "useConnectorClient",
+              "useSignTypedData",
+              "useSignMessage",
+              "useWriteContract",
+              "useSendTransaction",
+              "signTypedData",
+              "signMessage",
+              "writeContract",
+              "sendTransaction"
+            ],
+            "message": "These skip the signer's account, network and cancel checks. Use connectSigner."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/utils/wallet/connect-signer.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
+}

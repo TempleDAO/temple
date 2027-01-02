@@ -1,4 +1,3 @@
-/apps/*
-!/apps/dapp
+/packages/automation
 /shared
 /utils
