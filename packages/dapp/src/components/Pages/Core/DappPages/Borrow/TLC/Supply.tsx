@@ -113,7 +113,7 @@ export const Supply: React.FC<IProps> = ({
             min={0}
             max={100}
             value={sliderAt(supplyValue, balance)}
-            progress={sliderAt(supplyValue, balance)}
+            $progress={sliderAt(supplyValue, balance)}
           />
           <FlexBetween>
             <RangeLabel>0 TEMPLE</RangeLabel>

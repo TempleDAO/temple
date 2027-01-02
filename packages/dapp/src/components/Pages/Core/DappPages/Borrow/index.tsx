@@ -295,13 +295,13 @@ export const BorrowPage = () => {
         <TlcContainer>
           <TlcTabs>
             <TlcTab
-              isActive={activeScreen == 'supply'}
+              $isActive={activeScreen == 'supply'}
               onClick={() => setActiveScreen('supply')}
             >
               <p>SUPPLY</p>
             </TlcTab>
             <TlcTab
-              isActive={activeScreen == 'borrow'}
+              $isActive={activeScreen == 'borrow'}
               onClick={() => setActiveScreen('borrow')}
             >
               <p>BORROW</p>
@@ -329,7 +329,7 @@ export const BorrowPage = () => {
                 </NumContainer>
               </ValueContainer>
               <BiggerCopy>Supply TEMPLE as collateral to borrow DAI</BiggerCopy>
-              <FillSpace minHeight="110px" />
+              <FillSpace $minHeight="110px" />
               <RuleContainer>
                 <Rule />
               </RuleContainer>
@@ -341,14 +341,14 @@ export const BorrowPage = () => {
                       onClick={() => {
                         setModal('supply');
                       }}
-                      width="175px"
+                      $width="175px"
                     >
                       Supply
                     </TradeButton>
                     <TradeButton
                       onClick={() => setModal('withdraw')}
                       disabled={!isPositive(accountPosition?.collateral)}
-                      width="175px"
+                      $width="175px"
                     >
                       Withdraw
                     </TradeButton>
@@ -434,14 +434,14 @@ export const BorrowPage = () => {
                     <TradeButton
                       onClick={() => setModal('borrow')}
                       disabled={!isPositive(accountPosition?.collateral)}
-                      width="175px"
+                      $width="175px"
                     >
                       Borrow
                     </TradeButton>
                     <TradeButton
                       onClick={() => setModal('repay')}
                       disabled={!isPositive(accountPosition?.currentDebt)}
-                      width="175px"
+                      $width="175px"
                     >
                       Repay
                     </TradeButton>
@@ -485,7 +485,7 @@ export const BorrowPage = () => {
             users.`}
                   inline
                 >
-                  <InfoCircle inline>
+                  <InfoCircle $inline>
                     <p>i</p>
                   </InfoCircle>
                 </Tooltip>
@@ -573,11 +573,11 @@ export const BorrowPage = () => {
 };
 
 type FillSpaceProps = {
-  minHeight?: string;
+  $minHeight?: string;
 };
 
 const FillSpace = styled.div<FillSpaceProps>`
-  min-height: ${({ minHeight }) => minHeight || '70px'};
+  min-height: ${({ $minHeight }) => $minHeight || '70px'};
 `;
 
 const PageContainer = styled.div`
@@ -644,7 +644,7 @@ const TlcTabs = styled.div`
   }
 `;
 
-const TlcTab = styled.div<{ isActive: boolean }>`
+const TlcTab = styled.div<{ $isActive: boolean }>`
   width: 50%;
   height: 100%;
   display: flex;
@@ -654,8 +654,8 @@ const TlcTab = styled.div<{ isActive: boolean }>`
   cursor: pointer;
   font-weight: bold;
   letter-spacing: 1px;
-  background: ${({ isActive, theme }) =>
-    isActive ? theme.palette.gradients.dark : 'transparent'};
+  background: ${({ $isActive, theme }) =>
+    $isActive ? theme.palette.gradients.dark : 'transparent'};
 `;
 
 const ValueContainer = styled.div`
@@ -831,7 +831,7 @@ export const RangeLabel = styled.div`
 `;
 
 export const RangeSlider = styled.input.attrs({ type: 'range' })<{
-  progress: number;
+  $progress: number;
 }>`
   -webkit-appearance: none;
   width: 100%;
@@ -844,13 +844,14 @@ export const RangeSlider = styled.input.attrs({ type: 'range' })<{
   // Progress style with brand and brandLight
   background: linear-gradient(
     90deg,
-    ${({ theme }) => theme.palette.brand} ${({ progress }) => progress}%,
-      ${({ theme }) => theme.palette.brandLight} ${({ progress }) => progress}%
+    ${({ theme }) => theme.palette.brand} ${({ $progress }) => $progress}%,
+      ${({ theme }) => theme.palette.brandLight}
+      ${({ $progress }) => $progress}%
   );
   transition: background 0.2s ease-in-out;
 
   // Thumb styles
-  ::-webkit-slider-thumb {
+  &::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     width: 1rem;
@@ -859,7 +860,7 @@ export const RangeSlider = styled.input.attrs({ type: 'range' })<{
     background: ${({ theme }) => theme.palette.brand};
     cursor: pointer;
   }
-  ::-moz-range-thumb {
+  &::-moz-range-thumb {
     width: 1rem;
     height: 1rem;
     border-radius: 50%;
@@ -895,13 +896,13 @@ export const Warning = styled.div`
 `;
 
 type InfoCircleProps = {
-  inline?: boolean;
+  $inline?: boolean;
 };
 
 export const InfoCircle = styled.div<InfoCircleProps>`
   margin: 0.25rem;
   padding: 0.5rem;
-  display: ${({ inline }) => (inline ? 'inline-flex' : 'flex')};
+  display: ${({ $inline }) => ($inline ? 'inline-flex' : 'flex')};
   align-items: center;
   justify-content: center;
   width: 1.25rem;

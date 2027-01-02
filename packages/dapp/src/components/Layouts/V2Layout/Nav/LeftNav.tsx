@@ -15,11 +15,11 @@ const LeftNav = (props: LeftNavProps) => {
 
   return (
     <Nav
-      collapsed={isNavCollapsed}
+      $collapsed={isNavCollapsed}
       onMouseEnter={() => setNavCollapsed(false)}
       onMouseLeave={() => setNavCollapsed(true)}
     >
-      <NavContent collapsed={isNavCollapsed}>
+      <NavContent $collapsed={isNavCollapsed}>
         <NavLinks menuNavItems={menuNavItems} isNavCollapsed={isNavCollapsed} />
       </NavContent>
     </Nav>
@@ -29,19 +29,19 @@ const LeftNav = (props: LeftNavProps) => {
 export default LeftNav;
 
 type NavProps = {
-  collapsed: boolean;
+  $collapsed: boolean;
 };
 
 const Nav = styled.nav<NavProps>`
   background-image: url('${footerTexture}');
   transition: width 0.3s ease;
-  width: ${(props) => (props.collapsed ? '70px' : '200px')};
+  width: ${(props) => (props.$collapsed ? '70px' : '200px')};
   justify-content: center;
   display: flex;
 `;
 
 type NavContentProps = {
-  collapsed: boolean;
+  $collapsed: boolean;
 };
 
 const NavContent = styled.div<NavContentProps>`

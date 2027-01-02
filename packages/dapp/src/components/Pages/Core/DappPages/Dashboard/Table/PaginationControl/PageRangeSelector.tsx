@@ -32,7 +32,7 @@ export const PageRangeSelector = (props: Props) => {
           <PageLink
             key={pageNumber}
             onClick={() => setCurrentPage(pageNumber)}
-            selected={currentPage === pageNumber}
+            $selected={currentPage === pageNumber}
           >
             {pageNumber}
           </PageLink>
@@ -43,8 +43,6 @@ export const PageRangeSelector = (props: Props) => {
 };
 
 const DotsContainer = styled.div`
-   {
-    margin: 2px 5px;
-    color: ${({ theme }) => theme.palette.brand};
-  }
+  margin: 2px 5px;
+  color: ${({ theme }) => theme.palette.brand};
 `;

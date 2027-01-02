@@ -25,13 +25,13 @@ const NavLinks = (props: NavLinksProps) => {
       </TempleLink>
       <VertNavContainer>
         {menuNavItems.map((mi) => (
-          <NavLinkContainer key={mi.label} lightcolor={mi.selected}>
+          <NavLinkContainer key={mi.label} $lightcolor={mi.selected}>
             <NavLink
               to={mi.linkTo}
               aria-current={mi.selected ? 'page' : undefined}
               onClick={onClickHandler}
             >
-              <NavLinkCell lightcolor={mi.selected}>
+              <NavLinkCell $lightcolor={mi.selected}>
                 <mi.Logo
                   id={mi.label}
                   fill={
@@ -39,7 +39,9 @@ const NavLinks = (props: NavLinksProps) => {
                   }
                 />
                 {!isNavCollapsed && (
-                  <NavLinkText lightcolor={mi.selected}>{mi.label}</NavLinkText>
+                  <NavLinkText $lightcolor={mi.selected}>
+                    {mi.label}
+                  </NavLinkText>
                 )}
               </NavLinkCell>
             </NavLink>
@@ -77,11 +79,11 @@ const Separator = styled.hr`
   position: relative;
   border: 0;
   width: 100%;
-  border-top: 1px solid ${(props) => props.theme.palette.brand}};
+  border-top: 1px solid ${(props) => props.theme.palette.brand};
 `;
 
 type NavLinkProps = {
-  lightcolor?: boolean;
+  $lightcolor?: boolean;
 };
 
 const VertNavContainer = styled.div`
@@ -93,8 +95,8 @@ const VertNavContainer = styled.div`
 const NavLinkText = styled.span<NavLinkProps>`
   margin-left: 0.5rem;
   font-weight: 700;
-  color: ${({ theme, lightcolor }) =>
-    lightcolor ? theme.palette.brandLight : theme.palette.brand};
+  color: ${({ theme, $lightcolor }) =>
+    $lightcolor ? theme.palette.brandLight : theme.palette.brand};
   vertical-align: middle;
   &:hover {
     text-decoration: underline;
@@ -108,15 +110,15 @@ const NavLinkCell = styled.div<NavLinkProps>`
   cursor: pointer;
   white-space: nowrap;
   border-radius: 5px;
-  fill: ${({ lightcolor, theme }) =>
-    lightcolor ? theme.palette.brandLight : 'current'};
+  fill: ${({ $lightcolor, theme }) =>
+    $lightcolor ? theme.palette.brandLight : 'current'};
 `;
 
 const NavLinkContainer = styled.div<NavLinkProps>`
   height: 56px;
   padding: 16px 40px 16px 30px;
-  background: ${({ lightcolor, theme }) =>
-    lightcolor ? theme.palette.gradients.greyVertical : 'none'};
+  background: ${({ $lightcolor, theme }) =>
+    $lightcolor ? theme.palette.gradients.greyVertical : 'none'};
   &:hover {
     background-color: ${({ theme }) => theme.palette.brand25};
   }

@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import styled from 'styled-components';
 
 interface NavCellProps {
-  selected: boolean;
+  $selected: boolean;
 }
 
 type MenuNavItem = {
@@ -25,7 +25,7 @@ export const MobileTopNav = (props: TopNavProps) => {
         {menuNavItems.map((item) => (
           <NavCellWrapper key={item.label}>
             <NavCell
-              selected={item.selected}
+              $selected={item.selected}
               onClick={() => navigate(item.path)}
             >
               {item.label}
@@ -89,6 +89,6 @@ const NavCell = styled.div<NavCellProps>`
   line-height: 20px;
   font-weight: 700;
   cursor: pointer;
-  color: ${({ selected, theme }) =>
-    selected ? theme.palette.brandLight : theme.palette.brand};
+  color: ${({ $selected, theme }) =>
+    $selected ? theme.palette.brandLight : theme.palette.brand};
 `;

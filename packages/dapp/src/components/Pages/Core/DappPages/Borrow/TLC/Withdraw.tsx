@@ -115,7 +115,7 @@ export const Withdraw: React.FC<IProps> = ({
             min={0}
             max={100}
             value={sliderAt(ltv ?? ZERO, MAX_LTV)}
-            progress={sliderAt(ltv ?? ZERO, MAX_LTV)}
+            $progress={sliderAt(ltv ?? ZERO, MAX_LTV)}
           />
           <FlexBetween>
             <RangeLabel>0%</RangeLabel>

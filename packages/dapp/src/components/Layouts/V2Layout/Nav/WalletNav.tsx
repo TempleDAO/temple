@@ -63,7 +63,7 @@ export const WalletNav = (props: WalletNavProps) => {
           {isWalletDropdownOpen && (
             <WalletDropdownContainer>
               <DropdownLabel
-                borderBottom
+                $borderBottom
                 onClick={() =>
                   window.open(explorerUrl, '_blank', 'noreferrer noopener')
                 }
@@ -113,7 +113,7 @@ const WalletDropdownContainer = styled.div`
   margin-top: 16px;
 `;
 
-const DropdownLabel = styled.label<{ borderBottom?: boolean }>`
+const DropdownLabel = styled.label<{ $borderBottom?: boolean }>`
   display: flex;
   padding: 10px;
   justify-content: space-between;
@@ -121,8 +121,8 @@ const DropdownLabel = styled.label<{ borderBottom?: boolean }>`
   font-weight: 700;
   align-items: center;
   align-self: stretch;
-  ${({ theme, borderBottom }) =>
-    borderBottom && `border-bottom: 1px solid ${theme.palette.brand}`};
+  ${({ theme, $borderBottom }) =>
+    $borderBottom && `border-bottom: 1px solid ${theme.palette.brand}`};
   cursor: pointer;
   background: ${({ theme }) => theme.palette.black};
   &:hover {

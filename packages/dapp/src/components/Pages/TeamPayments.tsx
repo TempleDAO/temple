@@ -90,7 +90,7 @@ const TeamPayments = () => {
 
         <div ref={imageRef}>
           <EyeArea>
-            <Image src={eyeImage} fillContainer />
+            <Image src={eyeImage} $fillContainer />
             <Pupil style={pupilStyle} />
           </EyeArea>
         </div>

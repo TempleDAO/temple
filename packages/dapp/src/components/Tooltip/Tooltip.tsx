@@ -23,7 +23,7 @@ const Tooltip = ({
       duration={250}
       arrow={roundArrow}
     >
-      <ChildrenWrapper inline={inline}>{children}</ChildrenWrapper>
+      <ChildrenWrapper $inline={inline}>{children}</ChildrenWrapper>
     </TippyStyled>
   );
 };
@@ -41,8 +41,8 @@ const TippyStyled = styled(Tippy)`
   ${tippyStyles}
 `;
 
-const ChildrenWrapper = styled.div<{ inline?: boolean }>`
-  display: ${(props) => (props.inline ? 'inline-flex' : 'flex')};
+const ChildrenWrapper = styled.div<{ $inline?: boolean }>`
+  display: ${(props) => (props.$inline ? 'inline-flex' : 'flex')};
   cursor: pointer;
 `;
 

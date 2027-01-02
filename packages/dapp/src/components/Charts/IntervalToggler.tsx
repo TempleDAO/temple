@@ -23,7 +23,7 @@ const IntervalToggler: FC<IntervalTogglerProps> = ({
         <Toggle
           key={label}
           onClick={() => setSelectedInterval(label)}
-          selected={label === selectedInterval}
+          $selected={label === selectedInterval}
         >
           {label}
         </Toggle>
@@ -43,20 +43,21 @@ const TogglerContainer = styled.div`
 `;
 
 type ToggleProps = {
-  selected?: boolean;
+  $selected?: boolean;
   onClick: MouseEventHandler;
 };
 
 const Toggle = styled.span<ToggleProps>`
   display: inline-block;
+  -webkit-user-select: none;
   user-select: none;
   cursor: pointer;
-  color: ${({ selected, theme }) =>
-    selected ? theme.palette.brandLight : theme.palette.brand};
+  color: ${({ $selected, theme }) =>
+    $selected ? theme.palette.brandLight : theme.palette.brand};
   &:hover {
     color: white;
   }
   font-size: 1rem;
-  text-decoration: ${({ selected }) => (selected ? 'underline' : 'none')};
-  font-weight: ${({ selected }) => (selected ? 'bold' : '')};
+  text-decoration: ${({ $selected }) => ($selected ? 'underline' : 'none')};
+  font-weight: ${({ $selected }) => ($selected ? 'bold' : '')};
 `;

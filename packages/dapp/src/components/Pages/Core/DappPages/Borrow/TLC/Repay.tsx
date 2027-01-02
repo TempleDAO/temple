@@ -107,7 +107,7 @@ export const Repay: React.FC<IProps> = ({
         min={0}
         max={100}
         value={sliderAt(repayValue, debt)}
-        progress={sliderAt(repayValue, debt)}
+        $progress={sliderAt(repayValue, debt)}
       />
       <FlexBetween>
         <RangeLabel>{ltvAt(debt)}</RangeLabel>
