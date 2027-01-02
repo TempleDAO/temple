@@ -1,0 +1,45 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "target": "ES2022",
+    "incremental": true,
+    "sourceMap": true,
+    "noEmitOnError": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "types": [],
+    "noEmit": true,
+    "moduleResolution": "Bundler",
+    // The CoW widget packages only expose their types through "import"
+    "customConditions": ["import"],
+    "resolveJsonModule": true,
+    "useDefineForClassFields": true,
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "jsx": "react-jsx",
+    "paths": {
+      // Libraries import react without listing @types/react, so in pnpm's
+      // global store their props would silently become `any`.
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "components/*": ["./src/components/*"],
+      "providers/*": ["./src/providers/*"],
+      "assets/*": ["./src/assets/*"],
+      "styles/*": ["./src/styles/*"],
+      "utils/*": ["./src/utils/*"],
+      "hooks/*": ["./src/hooks/*"],
+      "services/*": ["./src/services/*"],
+      "enums/*": ["./src/enums/*"],
+      "types/*": ["./src/types/*"],
+      "constants/*": ["./src/constants/*"]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.json",
+    "api/ping.js",
+    "api/geoblock.js"
+  ],
+  "exclude": ["node_modules", "./dist/"]
+}

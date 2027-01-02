@@ -1,4 +1,4 @@
 dapp:
-  - apps/dapp/**/*
+  - packages/dapp/**/*
 protocol:
-  - apps/protocol/**/*
+  - protocol/**/*

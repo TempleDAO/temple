@@ -1,9 +1,0 @@
-{
-  "rewrites": [{ "source": "/(.*)", "destination": "/" }],
-  "github": {
-    "silent": false,
-    "enabled": false,
-    "autoJobCancelation": true
-  },
-  "buildCommand": "pnpm vite:build"
-}

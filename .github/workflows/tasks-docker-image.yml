@@ -41,9 +41,9 @@ jobs:
         env:
           VER: ${{ steps.version.outputs.VER }}
         run: |
-          cd apps/automation/automation-v2
-          docker build --file Dockerfile --build-arg "VERSION=$VER" --tag "temple-tasks:$VER" .
-          docker build --file Dockerfile --build-arg "VERSION=$VER" --tag temple-tasks:latest .
+          cd packages
+          docker build --file automation/Dockerfile --build-arg "VERSION=$VER" --tag "temple-tasks:$VER" .
+          docker build --file automation/Dockerfile --build-arg "VERSION=$VER" --tag temple-tasks:latest .
     
       - name: Push image to ghcr
         env:
