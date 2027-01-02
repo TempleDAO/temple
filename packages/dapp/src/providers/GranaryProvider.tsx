@@ -57,8 +57,8 @@ import {
 export type GranaryActions = {
   // Each resolves true once the transaction is mined, false if it failed or
   // needed a wallet first. Failures are shown as a notification. A deposit
-  // whose wait was stopped, or a stake that a newer one took over from,
-  // resolves false without one, unless contact with the Safe was lost.
+  // whose wait was stopped, or a stake that was left or that a newer one took
+  // over from, resolves false without one, unless contact with the Safe was lost.
   deposit: (
     auction: Auction,
     amount: Amount,
@@ -73,7 +73,7 @@ export type GranaryActions = {
   withdrawExcluded: (auction: Auction) => Promise<boolean>;
   setWish: (req: SetWishRequest) => Promise<boolean>;
   revokeWish: (wish: Wish) => Promise<boolean>;
-  stake: (amount: Amount) => Promise<boolean>;
+  stake: (amount: Amount, signal: AbortSignal) => Promise<boolean>;
   unstake: (amount: Amount, claimRewards: boolean) => Promise<boolean>;
   claimStakingRewards: () => Promise<boolean>;
   delegate: (delegatee: string) => Promise<boolean>;
@@ -153,9 +153,11 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
       },
       onApproved: (symbol, hash) =>
         openNotification({ title: `${symbol} allowance approved`, hash }),
-      onSafeWait: (safeTxOrTxHash) =>
+      onSafeWait: (safeTxOrTxHash, isDropped) =>
         openNotification({
-          title: 'Sent to your Safe. Waiting for it to execute.',
+          title: isDropped
+            ? 'Sent to your Safe. Check there for the result.'
+            : 'Sent to your Safe. Waiting for it to execute.',
           // not a bare hash: a proposal's has no page on the explorer, and an
           // executed one's is the key of the notification that follows
           hash: `safe-${safeTxOrTxHash}`,
@@ -370,13 +372,13 @@ export const GranaryProvider = ({ children }: PropsWithChildren) => {
           },
           (acc) => source.revokeWish(acc, w)
         ),
-      stake: (amount) =>
+      stake: (amount, signal) =>
         run(
           {
             ok: `Staked ${fmtAmount(amount)} TEMPLE`,
             fail: 'Error staking TEMPLE',
           },
-          (acc) => source.stake(acc, amount)
+          (acc) => source.stake(acc, amount, signal)
         ),
       unstake: (amount, claimRewards) =>
         run(

@@ -30,6 +30,9 @@ For a trade, check that the order appears in the widget's own order list instead
 
 Also reject one request in the wallet, and check that the dapp recovers.
 
+Close the Borrow form while a supply's approval confirms, and leave the Earn page
+while a stake's does. Check that the wallet isn't asked for the supply or stake.
+
 With the Safe, also:
 
 - for each Granary transaction (not the terms or past auction claims), check

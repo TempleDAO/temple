@@ -16,6 +16,8 @@ interface Request extends Transaction {
   explain?: (e: unknown) => string | undefined;
   /** A Safe's owners are being waited for. */
   onWaiting?: () => void;
+  /** Drops it as closing the page does. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -39,11 +41,20 @@ export function useTransaction(): (request: Request) => Promise<boolean> {
   }, []);
 
   return useCallback(
-    async ({ chainId, ok, fail, explain, onWaiting, ...transaction }) => {
+    async ({
+      chainId,
+      ok,
+      fail,
+      explain,
+      onWaiting,
+      signal,
+      ...transaction
+    }) => {
       // a caller that sends several goes on after the page closed
       if (!isOpen.current) return false;
       latest.current?.abort();
       const controller = (latest.current = new AbortController());
+      signal?.addEventListener('abort', () => controller.abort());
       try {
         const { transactionHash: hash } = await runTransaction(
           {
