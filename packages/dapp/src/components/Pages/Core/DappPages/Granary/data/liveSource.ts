@@ -11,8 +11,8 @@ import {
   type TransactionReceipt,
   zeroAddress,
 } from 'viem';
-import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
-import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
+import { fixedPriceAuctionAbi } from '@temple/contracts/abis/FixedPriceAuction';
+import { templeGoldStakingAbi } from '@temple/contracts/abis/TempleGoldStaking';
 import type { ProviderApi } from 'services/ProviderApi';
 import type { AppConfig, GranaryConfig } from 'constants/config/types';
 import type { SignerApi } from 'services/SignerApi';

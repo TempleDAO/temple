@@ -1,4 +1,5 @@
 import { mainnet } from 'viem/chains';
+import { CONTRACTS } from '@temple/contracts/addresses/mainnet';
 import { AppConfig, Chain, ContractConfig } from './types';
 import { newToken } from 'utils/token';
 
@@ -40,7 +41,7 @@ const S_ENA_TOKEN_ON_ETH_MAINNET = newToken({
 const TGLD_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'Temple Gold',
-  address: '0x0E7B53dDe30754A94D4B10C9CdCaCA1C749ECd1b',
+  address: CONTRACTS.TEMPLE_GOLD.TEMPLE_GOLD,
   decimals: 18,
   symbol: 'TGLD',
 });
@@ -88,7 +89,7 @@ const USDT_TOKEN_ON_ETH_MAINNET = newToken({
 const DAI_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'DAI',
-  address: '0x6b175474e89094c44da98b954eedeac495271d0f',
+  address: CONTRACTS.EXTERNAL.MAKER_DAO.DAI_TOKEN,
   decimals: 18,
   symbol: 'DAI',
 });
@@ -96,7 +97,7 @@ const DAI_TOKEN_ON_ETH_MAINNET = newToken({
 const USDS_TOKEN_ON_ETH_MAINNET = newToken({
   chainId: ETH_MAINNET.id,
   name: 'USDS',
-  address: '0xdC035D45d973E3EC169d2276DDab16f1e407384F',
+  address: CONTRACTS.EXTERNAL.SKY.USDS_TOKEN,
   decimals: 18,
   symbol: 'USDS',
 });
@@ -122,18 +123,18 @@ const OHM_TOKEN_ON_ETH_MAINNET = newToken({
 ////////////////////////////////////////////////////////////
 
 const TEMPLE_GOLD_STAKING_ON_ETH_MAINNET: ContractConfig = {
-  address: '0x64866d080CfEf0e45A3a64A558dA6eEAD7542657',
+  address: CONTRACTS.TEMPLE_GOLD.TEMPLE_GOLD_STAKING,
   chainId: ETH_MAINNET.id,
 };
 
 const DAIGOLD_AUCTION_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
-  address: '0x0bC14503c467CB675b6B30da05Dbed80C83d154e',
+  address: CONTRACTS.TEMPLE_GOLD.AUCTIONS.BID_FOR_TGLD,
 };
 
 const TEMPLE_GOLD_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
-  address: '0x0E7B53dDe30754A94D4B10C9CdCaCA1C749ECd1b',
+  address: CONTRACTS.TEMPLE_GOLD.TEMPLE_GOLD,
 };
 
 const TLC_ON_ETH_MAINNET: ContractConfig = {
@@ -143,7 +144,7 @@ const TLC_ON_ETH_MAINNET: ContractConfig = {
 
 const TRV_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
-  address: '0xf359Bae7b6AD295724e798A3Ef6Fa5109919F399',
+  address: CONTRACTS.TREASURY_RESERVES_VAULT.ADDRESS,
 };
 
 const DAICIRCUITBREAKER_ON_ETH_MAINNET: ContractConfig = {
@@ -158,12 +159,12 @@ const TEMPLECIRCUITBREAKER_ON_ETH_MAINNET: ContractConfig = {
 
 const TGLD_S_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
-  address: '0x9c6badfda8854135d316344f196487583f0974c7',
+  address: CONTRACTS.TEMPLE_GOLD.AUCTIONS.BID_FOR_SPICE.SENA,
 };
 
 const TGLD_ENA_AUCTION_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
-  address: '0x644c3e00c3062EDCB2f92BF51e935C5ead17213d',
+  address: CONTRACTS.TEMPLE_GOLD.AUCTIONS.BID_FOR_SPICE.ENA,
 };
 
 // The first ENA auction, from December 2025. Bidders still have ENA to claim.
@@ -190,17 +191,17 @@ const VAULT_EARLY_EXIT_ON_ETH_MAINNET: ContractConfig = {
 // Temple Granary. The factory was deployed at block 26618253.
 const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
-  address: '0xe6327BEa2966CeE72b24C79Cd90FFBf01A61e8Cc',
+  address: CONTRACTS.GRANARY.FIXED_PRICE_AUCTION_FACTORY,
 };
 
 const WISHING_WELL_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
-  address: '0x4b410e5Dc4823B24301038E1bAe9b7B1204F6608',
+  address: CONTRACTS.GRANARY.WISHING_WELL,
 };
 
 const COMPLIANCE_CHECK_ON_ETH_MAINNET: ContractConfig = {
   chainId: ETH_MAINNET.id,
-  address: '0x61cbFb1ADEdb092abd26042f3762D664aba1490d',
+  address: CONTRACTS.GRANARY.COMPLIANCE_CHECK,
 };
 
 // The Granary indexer: the Spice Bazaar subgraph.

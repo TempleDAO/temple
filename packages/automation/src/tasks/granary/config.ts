@@ -1,6 +1,6 @@
-import { CONTRACTS as MAINNET_CONTRACTS } from '@/config/contract_addresses/mainnet';
-import { CONTRACTS as SEPOLIA_CONTRACTS } from '@/config/contract_addresses/sepolia';
-import type { GranaryContracts } from '@/config/contract_addresses/types';
+import { CONTRACTS as MAINNET_CONTRACTS } from '@temple/contracts/addresses/mainnet';
+import { CONTRACTS as SEPOLIA_CONTRACTS } from '@temple/contracts/addresses/sepolia';
+import type { GranaryContracts } from '@temple/contracts/addresses/types';
 import { StringVariable } from '@mountainpath9/overlord-core';
 import type { Chain } from 'viem';
 import { mainnet, sepolia } from 'viem/chains';

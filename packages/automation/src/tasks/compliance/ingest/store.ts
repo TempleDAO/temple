@@ -40,8 +40,9 @@ const failedVersionSchema = z.object({
   atMs: z.number(),
 });
 
-const sourceStateSchema: z.ZodType<SourceState, z.ZodTypeDef, unknown> =
-  z.discriminatedUnion('status', [
+const sourceStateSchema: z.ZodType<SourceState> = z.discriminatedUnion(
+  'status',
+  [
     z.object({
       status: z.literal('absent'),
       absentSinceMs: z.number(),
@@ -70,4 +71,5 @@ const sourceStateSchema: z.ZodType<SourceState, z.ZodTypeDef, unknown> =
       rejectedVersion: z.string().optional(),
       failedVersion: failedVersionSchema.optional(),
     }),
-  ]);
+  ]
+);

@@ -1,5 +1,6 @@
 export type SearchResult =
-  { result: 'found'; at: number } | { result: 'insert'; at: number };
+  | { result: 'found'; at: number }
+  | { result: 'insert'; at: number };
 
 export type Ordering = 'LT' | 'GT' | 'EQ';
 

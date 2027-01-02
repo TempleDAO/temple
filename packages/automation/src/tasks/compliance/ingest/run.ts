@@ -89,6 +89,7 @@ export async function runIngest(
 function withCauses(e: unknown): string {
   const parts: string[] = [];
   for (let at = e; at !== undefined && parts.length < 5;) {
+    // oxlint-disable-next-line typescript/no-base-to-string -- anything can be thrown
     parts.push(String(at));
     at = at instanceof Error ? at.cause : undefined;
   }

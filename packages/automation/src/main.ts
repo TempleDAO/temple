@@ -128,4 +128,4 @@ async function main() {
   runner.main();
 }
 
-main();
+void main();

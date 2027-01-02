@@ -13,7 +13,7 @@ import { chainFromId, getMainnetSubmissionParams } from '@/config';
 import { delayUntilNextCheckTime } from '@/utils/task-checks';
 import { getPublicClient, getWalletClient } from '@mountainpath9/overlord-viem';
 import { Address, encodeFunctionData, getContract } from 'viem';
-import * as TempleGoldStaking from '@/abi/ITempleGoldStaking';
+import { templeGoldStakingAbi } from '@temple/contracts/abis/TempleGoldStaking';
 
 export const taskIdPrefix = 'tlgdstaking-a-';
 
@@ -41,7 +41,7 @@ export async function stakingDistributeRewards(
 
   const staking = getContract({
     address: params.contracts.staking,
-    abi: TempleGoldStaking.ABI,
+    abi: templeGoldStakingAbi,
     client: pclient,
   });
 
@@ -86,7 +86,7 @@ export async function stakingDistributeRewards(
   }
 
   const data = encodeFunctionData({
-    abi: TempleGoldStaking.ABI,
+    abi: templeGoldStakingAbi,
     functionName: 'distributeRewards',
   });
   const tx = { data, to: params.contracts.staking };

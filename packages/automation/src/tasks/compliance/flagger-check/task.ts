@@ -1,6 +1,6 @@
 import type { TaskContext } from '@mountainpath9/overlord-core';
 import { getAccount, getPublicClient } from '@mountainpath9/overlord-viem';
-import { ABI as ComplianceCheckAbi } from '@/abi/IComplianceCheck';
+import { iComplianceCheckAbi } from '@temple/contracts/abis/IComplianceCheck';
 import { assertNever } from '@/utils/assert-never';
 import { runTask } from '../attention';
 import type { ComplianceDeployment } from '../config';
@@ -43,7 +43,7 @@ async function productionFlaggerCheckContext(
     isFlagger: (bot) =>
       pclient.readContract({
         address: deployment.complianceCheck,
-        abi: ComplianceCheckAbi,
+        abi: iComplianceCheckAbi,
         functionName: 'isFlagger',
         args: [bot],
       }),

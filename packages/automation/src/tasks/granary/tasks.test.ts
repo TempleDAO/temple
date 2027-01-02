@@ -286,11 +286,11 @@ test('retries every auction digest chunk after a later send fails and redacts we
 
   const delivered = allEmbeds()
     .slice(20)
-    .map((e) => e.url)
-    .sort();
-  expect(delivered).toEqual(
-    Array.from({ length: 20 }, (_, n) => auctionLink(n + 1)).sort()
+    .map((e) => e.url);
+  expect(new Set(delivered)).toEqual(
+    new Set(Array.from({ length: 20 }, (_, n) => auctionLink(n + 1)))
   );
+  expect(delivered).toHaveLength(20);
 
   block++;
   timestamp = 1060;
@@ -375,6 +375,15 @@ test('batches latest wishes and retries the whole digest before advancing its cu
   expect(postMessage).toHaveBeenCalledTimes(2);
 });
 
+test('reports GraphQL errors when the subgraph sends no data', async () => {
+  vi.mocked(axios.post).mockResolvedValue({
+    data: { errors: [{ message: 'bad query' }] },
+  });
+  await expect(run('auction')).rejects.toThrow(
+    'Granary subgraph returned GraphQL errors'
+  );
+});
+
 test('rejects indexing errors without baselining either task', async () => {
   vi.mocked(axios.post).mockResolvedValue({
     data: {
@@ -386,7 +395,7 @@ test('rejects indexing errors without baselining either task', async () => {
       },
     },
   });
-  const indexingError = /invalid_literal[\s\S]*hasIndexingErrors/;
+  const indexingError = /invalid_value[\s\S]*hasIndexingErrors/;
   await expect(run('auction')).rejects.toThrow(indexingError);
   await expect(run('wish')).rejects.toThrow(indexingError);
   expect(state.size).toBe(0);

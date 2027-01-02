@@ -5,6 +5,7 @@ on:
       - 'stage'
     paths:
       - "packages/dapp/**"
+      - "packages/contracts/**"
       - "packages/package.json"
       - "packages/pnpm-workspace.yaml"
       - "packages/pnpm-lock.yaml"

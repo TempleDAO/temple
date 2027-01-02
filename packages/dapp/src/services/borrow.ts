@@ -1,8 +1,8 @@
 import { BigRational } from '@mountainpath9/big-rational';
 import type { Address, TransactionReceipt } from 'viem';
-import { templeCircuitBreakerAllUsersPerPeriodAbi } from 'constants/abis/TempleCircuitBreakerAllUsersPerPeriod';
-import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
-import { treasuryReservesVaultAbi } from 'constants/abis/TreasuryReservesVault';
+import { templeCircuitBreakerAllUsersPerPeriodAbi } from '@temple/contracts/abis/TempleCircuitBreakerAllUsersPerPeriod';
+import { templeLineOfCreditAbi } from '@temple/contracts/abis/TempleLineOfCredit';
+import { treasuryReservesVaultAbi } from '@temple/contracts/abis/TreasuryReservesVault';
 import type { AppConfig, ChainId } from 'constants/config/types';
 import { type Amount, brFromWei } from 'utils/amount';
 import { baseUnits, type Token } from 'utils/token';

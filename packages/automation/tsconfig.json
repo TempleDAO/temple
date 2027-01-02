@@ -1,15 +1,13 @@
 {
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "target": "es2022",
     "module": "es2022",
-    "outDir": "dist",
-    "noImplicitAny": true,
-    "allowJs": true,
     "moduleResolution": "bundler",
-    "strict": true,
+    "types": ["node"],
+    "allowJs": true,
     "resolveJsonModule": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
     "paths": {
       "@/*": ["./src/*"]
     }
