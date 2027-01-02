@@ -1,7 +1,7 @@
 import { type Address, getAddress } from 'viem';
-import { complianceCheckAbi } from 'constants/abis/ComplianceCheck';
-import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
-import { wishingWellAbi } from 'constants/abis/WishingWell';
+import { iComplianceCheckAbi } from '@temple/contracts/abis/IComplianceCheck';
+import { fixedPriceAuctionAbi } from '@temple/contracts/abis/FixedPriceAuction';
+import { wishingWellAbi } from '@temple/contracts/abis/WishingWell';
 import type { AppConfig, ChainId } from 'constants/config/types';
 import type { Amount } from 'utils/amount';
 import { baseUnits, type Token } from 'utils/token';
@@ -75,7 +75,7 @@ export const createGranaryProviderApi = (
     try {
       return await getClient(granary.chainId).readContract({
         address: list as Address,
-        abi: complianceCheckAbi,
+        abi: iComplianceCheckAbi,
         functionName: 'isFlagged',
         args: [account as Address],
       });

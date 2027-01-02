@@ -406,7 +406,7 @@ async function ask<T, E extends SafeApiError>(
 async function body<T>(
   resp: Response,
   call: string,
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>
+  schema: z.ZodType<T>
 ): Promise<Result<T, SafeUnavailable>> {
   if (!resp.ok) {
     const text = await resp.text();
