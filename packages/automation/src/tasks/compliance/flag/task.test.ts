@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { decodeFunctionData, getAddress } from 'viem';
-import { ABI as ComplianceCheckAbi } from '@/abi/IComplianceCheck';
+import { iComplianceCheckAbi } from '@temple/contracts/abis/IComplianceCheck';
 import { lcAddress } from '../shared';
 import { setFlaggedData } from './task';
 
@@ -10,7 +10,7 @@ test('setFlagged calldata only ever flags: its second argument is true', () => {
     lcAddress('0x00000000000000000000000000000000000000bb'),
   ];
   const { functionName, args } = decodeFunctionData({
-    abi: ComplianceCheckAbi,
+    abi: iComplianceCheckAbi,
     data: setFlaggedData(batch),
   });
   expect(functionName).toBe('setFlagged');

@@ -5,6 +5,7 @@ WORKDIR /build
 COPY --from=ghcr.io/pnpm/pnpm:12.16.1-alpine /opt/pnpm /opt/pnpm
 RUN ln -s /opt/pnpm/pnpm /usr/local/bin/pnpm
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
+COPY contracts ./contracts
 COPY automation ./automation
 
 RUN pnpm install --frozen-lockfile

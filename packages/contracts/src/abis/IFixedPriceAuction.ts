@@ -1,4 +1,4 @@
-export const ABI = [
+export const iFixedPriceAuctionAbi = [
   {
     "type": "function",
     "name": "CLAIM_PAUSE_EXPIRY",

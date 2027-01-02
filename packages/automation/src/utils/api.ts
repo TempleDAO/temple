@@ -2,7 +2,7 @@ import { BigRational } from '@mountainpath9/big-rational';
 import { VMap } from './vmap';
 import { binarySearchBy } from './binsearch';
 import { Address, getContract } from 'viem';
-import * as ERC20Metadata from '@/abi/IERC20Metadata';
+import { iERC20MetadataAbi } from '@temple/contracts/abis/IERC20Metadata';
 import { PublicClient } from '@mountainpath9/overlord-viem';
 
 export interface BaseApi {
@@ -26,7 +26,7 @@ export async function createBaseApi(client: PublicClient): Promise<BaseApi> {
   async function _getToken(address: Address): Promise<Token> {
     const erc20 = getContract({
       address: address,
-      abi: ERC20Metadata.ABI,
+      abi: iERC20MetadataAbi,
       client: client,
     });
     const [symbol, decimals] = await Promise.all([

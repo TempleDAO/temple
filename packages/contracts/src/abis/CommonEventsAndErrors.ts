@@ -1,4 +1,4 @@
-export const ABI = [
+export const commonEventsAndErrorsAbi = [
   {
     "type": "event",
     "name": "TokenRecovered",

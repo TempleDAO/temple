@@ -1,6 +1,6 @@
 import { type Address, getAddress } from 'viem';
-import { daiGoldAuctionAbi } from 'constants/abis/DaiGoldAuction';
-import { spiceAuctionAbi } from 'constants/abis/SpiceAuction';
+import { daiGoldAuctionAbi } from '@temple/contracts/abis/DaiGoldAuction';
+import { spiceAuctionAbi } from '@temple/contracts/abis/SpiceAuction';
 import type { AppConfig, ChainId } from 'constants/config/types';
 import type { Amount } from 'utils/amount';
 import type { Token } from 'utils/token';

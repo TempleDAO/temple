@@ -8,9 +8,9 @@ import {
 } from 'viem';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { refusalText } from 'components/Pages/Core/DappPages/Borrow/errors';
-import { templeCircuitBreakerAllUsersPerPeriodAbi } from 'constants/abis/TempleCircuitBreakerAllUsersPerPeriod';
-import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
-import { treasuryReservesVaultAbi } from 'constants/abis/TreasuryReservesVault';
+import { templeCircuitBreakerAllUsersPerPeriodAbi } from '@temple/contracts/abis/TempleCircuitBreakerAllUsersPerPeriod';
+import { templeLineOfCreditAbi } from '@temple/contracts/abis/TempleLineOfCredit';
+import { treasuryReservesVaultAbi } from '@temple/contracts/abis/TreasuryReservesVault';
 import { getAppConfig } from 'constants/config';
 import { createProviderApi } from 'services/ProviderApi';
 import type { ConnectSigner } from 'services/SignerApi';

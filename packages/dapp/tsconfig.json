@@ -18,6 +18,10 @@
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
     "jsx": "react-jsx",
     "paths": {
+      // Libraries import react without listing @types/react, so in pnpm's
+      // global store their props would silently become `any`.
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
       "components/*": ["./src/components/*"],
       "providers/*": ["./src/providers/*"],
       "assets/*": ["./src/assets/*"],

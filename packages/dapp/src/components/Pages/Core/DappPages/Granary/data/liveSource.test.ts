@@ -9,9 +9,9 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import app from 'constants/config/preview';
 import { createProviderApi } from 'services/ProviderApi';
-import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
-import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
-import { wishingWellAbi } from 'constants/abis/WishingWell';
+import { fixedPriceAuctionAbi } from '@temple/contracts/abis/FixedPriceAuction';
+import { templeGoldStakingAbi } from '@temple/contracts/abis/TempleGoldStaking';
+import { wishingWellAbi } from '@temple/contracts/abis/WishingWell';
 import type { ConnectSigner } from 'services/SignerApi';
 import { fromDecimal, plain } from 'utils/amount';
 import { newToken } from 'utils/token';

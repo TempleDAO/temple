@@ -13,17 +13,17 @@ import {
 } from 'viem';
 import { sepolia } from 'viem/chains';
 import { describe, expect, it } from 'vitest';
-import { complianceCheckAbi } from 'constants/abis/ComplianceCheck';
-import { daiGoldAuctionAbi } from 'constants/abis/DaiGoldAuction';
-import { fixedPriceAuctionAbi } from 'constants/abis/FixedPriceAuction';
-import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
-import { templeGoldAbi } from 'constants/abis/TempleGold';
-import { templeCircuitBreakerAllUsersPerPeriodAbi } from 'constants/abis/TempleCircuitBreakerAllUsersPerPeriod';
-import { templeLineOfCreditAbi } from 'constants/abis/TempleLineOfCredit';
-import { treasuryReservesVaultAbi } from 'constants/abis/TreasuryReservesVault';
-import { lockedOGTempleAbi } from 'constants/abis/LockedOGTemple';
-import { spiceAuctionAbi } from 'constants/abis/SpiceAuction';
-import { templeTeamPaymentsAbi } from 'constants/abis/TempleTeamPayments';
+import { iComplianceCheckAbi } from '@temple/contracts/abis/IComplianceCheck';
+import { daiGoldAuctionAbi } from '@temple/contracts/abis/DaiGoldAuction';
+import { fixedPriceAuctionAbi } from '@temple/contracts/abis/FixedPriceAuction';
+import { templeGoldStakingAbi } from '@temple/contracts/abis/TempleGoldStaking';
+import { templeGoldAbi } from '@temple/contracts/abis/TempleGold';
+import { templeCircuitBreakerAllUsersPerPeriodAbi } from '@temple/contracts/abis/TempleCircuitBreakerAllUsersPerPeriod';
+import { templeLineOfCreditAbi } from '@temple/contracts/abis/TempleLineOfCredit';
+import { treasuryReservesVaultAbi } from '@temple/contracts/abis/TreasuryReservesVault';
+import { lockedOGTempleAbi } from '@temple/contracts/abis/LockedOGTemple';
+import { spiceAuctionAbi } from '@temple/contracts/abis/SpiceAuction';
+import { templeTeamPaymentsAbi } from '@temple/contracts/abis/TempleTeamPayments';
 import { getAppConfig } from 'constants/config';
 import { newToken } from 'utils/token';
 import { createProviderApi } from './ProviderApi';
@@ -131,7 +131,7 @@ describe('what a deposit can claim', () => {
 
 describe('a compliance list', () => {
   const isFlagged = (result: boolean) =>
-    scriptedApi(complianceCheckAbi, {
+    scriptedApi(iComplianceCheckAbi, {
       isFlagged: result,
     }).papi.granary.fetchIsFlagged(CONTRACT, ACCOUNT);
   // the node's answer to the call itself, or the multicall's to one inside it

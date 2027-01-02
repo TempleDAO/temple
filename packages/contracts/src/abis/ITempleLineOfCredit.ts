@@ -1,4 +1,4 @@
-export const ABI = [
+export const iTempleLineOfCreditAbi = [
   {
     "type": "function",
     "name": "accountData",

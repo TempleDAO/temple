@@ -15,7 +15,7 @@ import { Client } from 'discord.js';
 import { updateTemplePriceSidebarBot } from './discord-bots/temple-price';
 import { burnAndUpdateCirculatingSupply as burnTempleGold } from './spice-auction-burn-and-notify';
 import { getPublicClient } from '@mountainpath9/overlord-viem';
-import { ContractAddresses } from '@/config/contract_addresses/types';
+import { ContractAddresses } from '@temple/contracts/addresses/types';
 import { Address, isAddress } from 'viem';
 
 ////////////////////////////

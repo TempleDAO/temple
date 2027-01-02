@@ -1,4 +1,4 @@
-export const ABI = [
+export const iSpiceAuctionAbi = [
   {
     "type": "function",
     "name": "MAXIMUM_AUCTION_DURATION",

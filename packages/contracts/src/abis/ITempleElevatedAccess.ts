@@ -1,20 +1,14 @@
-export const ABI = [
-  {
-    "type": "function",
-    "name": "EXECUTOR_HANDOVER_DELAY",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
+export const iTempleElevatedAccessAbi = [
   {
     "type": "function",
     "name": "acceptExecutor",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "acceptRescuer",
     "inputs": [],
     "outputs": [],
     "stateMutability": "nonpayable"
@@ -30,16 +24,21 @@ export const ABI = [
         "internalType": "address"
       }
     ],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
-    "name": "isFlagged",
+    "name": "explicitFunctionAccess",
     "inputs": [
       {
-        "name": "account",
+        "name": "contractAddr",
         "type": "address",
         "internalType": "address"
+      },
+      {
+        "name": "functionSelector",
+        "type": "bytes4",
+        "internalType": "bytes4"
       }
     ],
     "outputs": [
@@ -49,18 +48,12 @@ export const ABI = [
         "internalType": "bool"
       }
     ],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
-    "name": "isFlagger",
-    "inputs": [
-      {
-        "name": "account",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
+    "name": "inRescueMode",
+    "inputs": [],
     "outputs": [
       {
         "name": "",
@@ -68,7 +61,7 @@ export const ABI = [
         "internalType": "bool"
       }
     ],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -85,43 +78,12 @@ export const ABI = [
   },
   {
     "type": "function",
-    "name": "proposedExecutor",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "proposedExecutorAt",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint40",
-        "internalType": "uint40"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "setFlagged",
+    "name": "proposeNewRescuer",
     "inputs": [
       {
-        "name": "accounts",
-        "type": "address[]",
-        "internalType": "address[]"
-      },
-      {
-        "name": "value",
-        "type": "bool",
-        "internalType": "bool"
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "outputs": [],
@@ -129,13 +91,51 @@ export const ABI = [
   },
   {
     "type": "function",
-    "name": "setFlagger",
+    "name": "rescuer",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setExplicitAccess",
     "inputs": [
       {
-        "name": "account",
+        "name": "allowedCaller",
         "type": "address",
         "internalType": "address"
       },
+      {
+        "name": "access",
+        "type": "tuple[]",
+        "internalType": "struct ITempleElevatedAccess.ExplicitAccess[]",
+        "components": [
+          {
+            "name": "fnSelector",
+            "type": "bytes4",
+            "internalType": "bytes4"
+          },
+          {
+            "name": "allowed",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ]
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setRescueMode",
+    "inputs": [
       {
         "name": "value",
         "type": "bool",
@@ -147,7 +147,7 @@ export const ABI = [
   },
   {
     "type": "event",
-    "name": "FlaggedSet",
+    "name": "ExplicitAccessSet",
     "inputs": [
       {
         "name": "account",
@@ -156,28 +156,15 @@ export const ABI = [
         "internalType": "address"
       },
       {
-        "name": "flagged",
-        "type": "bool",
-        "indexed": false,
-        "internalType": "bool"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "FlaggerSet",
-    "inputs": [
-      {
-        "name": "account",
-        "type": "address",
+        "name": "fnSelector",
+        "type": "bytes4",
         "indexed": true,
-        "internalType": "address"
+        "internalType": "bytes4"
       },
       {
-        "name": "flagger",
+        "name": "value",
         "type": "bool",
-        "indexed": false,
+        "indexed": true,
         "internalType": "bool"
       }
     ],
@@ -228,14 +215,60 @@ export const ABI = [
     "anonymous": false
   },
   {
-    "type": "error",
-    "name": "ExecutorHandoverNotReady",
+    "type": "event",
+    "name": "NewRescuerAccepted",
     "inputs": [
       {
-        "name": "readyAt",
-        "type": "uint256",
-        "internalType": "uint256"
+        "name": "oldRescuer",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "newRescuer",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
       }
-    ]
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "NewRescuerProposed",
+    "inputs": [
+      {
+        "name": "oldRescuer",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "oldProposedRescuer",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "newProposedRescuer",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RescueModeSet",
+    "inputs": [
+      {
+        "name": "value",
+        "type": "bool",
+        "indexed": true,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
   }
 ] as const;

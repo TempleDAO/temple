@@ -1,7 +1,7 @@
-import { ContractAddresses } from './contract_addresses/types';
-import { CONTRACTS as TESTNET_CONTRACTS } from './contract_addresses/anvil';
-import { CONTRACTS as SEPOLIA_CONTRACTS } from './contract_addresses/sepolia';
-import { CONTRACTS as MAINNET_CONTRACTS } from './contract_addresses/mainnet';
+import { ContractAddresses } from '@temple/contracts/addresses/types';
+import { CONTRACTS as TESTNET_CONTRACTS } from '@temple/contracts/addresses/anvil';
+import { CONTRACTS as SEPOLIA_CONTRACTS } from '@temple/contracts/addresses/sepolia';
+import { CONTRACTS as MAINNET_CONTRACTS } from '@temple/contracts/addresses/mainnet';
 import { TxSubmissionParams } from '@mountainpath9/overlord-viem';
 import { Chain } from 'viem';
 import { mainnet, berachain, sepolia } from 'viem/chains';
