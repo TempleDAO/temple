@@ -28,6 +28,7 @@ type ReducerState = {
 
 type TeamPaymentsState = ReducerState & {
   allocationFixed: Amount;
+  hasFailedToLoad: boolean;
   claimableFixed: Amount;
   remainingAllocationFixed: Amount;
   setSelectedEpoch: React.Dispatch<SetStateAction<number>>;
@@ -52,6 +53,7 @@ const TeamPayments = () => {
     collectingFixed,
     labelFixed,
     allocationFixed,
+    hasFailedToLoad,
     claimableFixed,
     remainingAllocationFixed,
     setSelectedEpoch,
@@ -95,28 +97,36 @@ const TeamPayments = () => {
           </EyeArea>
         </div>
 
-        <TotalAllocation
-          title={`Total epoch allocation: ${plain(allocationFixed)} ${PAYMENT_TOKEN}`}
-        >
-          Total epoch allocation: {toNumber(allocationFixed).toLocaleString()}{' '}
-          {PAYMENT_TOKEN}
-        </TotalAllocation>
+        {hasFailedToLoad ? (
+          <TotalAllocation>
+            Your allocation could not be loaded. Refresh the page to try again.
+          </TotalAllocation>
+        ) : (
+          <TotalAllocation
+            title={`Total epoch allocation: ${plain(allocationFixed)} ${PAYMENT_TOKEN}`}
+          >
+            Total epoch allocation: {toNumber(allocationFixed).toLocaleString()}{' '}
+            {PAYMENT_TOKEN}
+          </TotalAllocation>
+        )}
 
         <ButtonArea>
-          <CollectionValues>
-            <label
-              title={`Collectable: ${plain(claimableFixed)} ${PAYMENT_TOKEN}`}
-            >
-              Collectable: {toNumber(claimableFixed).toLocaleString()}{' '}
-              {PAYMENT_TOKEN}
-            </label>
-            <label
-              title={`Vested: ${plain(remainingAllocationFixed)} ${PAYMENT_TOKEN}`}
-            >
-              Vested: {toNumber(remainingAllocationFixed).toLocaleString()}{' '}
-              {PAYMENT_TOKEN}
-            </label>
-          </CollectionValues>
+          {!hasFailedToLoad && (
+            <CollectionValues>
+              <label
+                title={`Collectable: ${plain(claimableFixed)} ${PAYMENT_TOKEN}`}
+              >
+                Collectable: {toNumber(claimableFixed).toLocaleString()}{' '}
+                {PAYMENT_TOKEN}
+              </label>
+              <label
+                title={`Vested: ${plain(remainingAllocationFixed)} ${PAYMENT_TOKEN}`}
+              >
+                Vested: {toNumber(remainingAllocationFixed).toLocaleString()}{' '}
+                {PAYMENT_TOKEN}
+              </label>
+            </CollectionValues>
+          )}
           <Button
             label={labelFixed}
             isUppercase
@@ -155,6 +165,8 @@ function useTempleTeamPayments(): TeamPaymentsState {
   const [claimableFixed, setClaimableFixed] = useState(ZERO);
 
   const [allocationFixed, setAllocationFixed] = useState(ZERO);
+
+  const [hasFailedToLoad, setHasFailedToLoad] = useState(false);
 
   const [remainingAllocationFixed, setRemainingAllocationFixed] =
     useState(ZERO);
@@ -210,7 +222,11 @@ function useTempleTeamPayments(): TeamPaymentsState {
     setAllocationFixed(ZERO);
     setRemainingAllocationFixed(ZERO);
     setClaimableFixed(ZERO);
-    void getAllocationAndClaimableAmounts();
+    setHasFailedToLoad(false);
+    getAllocationAndClaimableAmounts().catch((e) => {
+      console.error('Failed to load the team payment', e);
+      if (!stale) setHasFailedToLoad(true);
+    });
 
     return () => {
       stale = true;
@@ -248,6 +264,7 @@ function useTempleTeamPayments(): TeamPaymentsState {
     claimableFixed,
     remainingAllocationFixed,
     allocationFixed,
+    hasFailedToLoad,
     setSelectedEpoch,
     onCollectTeamFixedPayment,
   };

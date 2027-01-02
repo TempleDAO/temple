@@ -293,6 +293,64 @@ describe('an ordinary wallet', () => {
     expect(promptsAtSend).toEqual([0, 0]);
   });
 
+  describe('a token that only approves from zero, as USDT does', () => {
+    const usdt = newToken({ ...token, approvesOnlyFromZero: true });
+    const depositUsdt = (amount = '1') =>
+      source('', [usdt, app.granary.wishTokens[1]]).deposit(
+        OWNER,
+        auction,
+        fromDecimal(amount),
+        { signal: new AbortController().signal, onStep: () => undefined }
+      );
+    const REVOKE = encodeFunctionData({
+      abi: erc20Abi,
+      functionName: 'approve',
+      args: [AUCTION, 0n],
+    });
+    beforeEach(() => {
+      const mine = chain.onSend;
+      chain.onSend = () => {
+        const { data } = chain.sent[chain.sent.length - 1];
+        if (data === REVOKE) chain.allowance = 0n;
+        return mine();
+      };
+      const send = chain.send.bind(chain);
+      chain.send = (method, params) => {
+        const { data } = (params?.[0] ?? {}) as { data?: Hex };
+        chain.callReverts =
+          method === 'eth_estimateGas' &&
+          data === APPROVE &&
+          chain.allowance > 0n;
+        return send(method, params);
+      };
+    });
+
+    it('sets a leftover allowance to zero before the approval', async () => {
+      chain.allowance = 1n;
+      await depositUsdt();
+      expect(chain.sent.map((tx) => tx.data)).toEqual([
+        REVOKE,
+        APPROVE,
+        DEPOSIT,
+      ]);
+      // one notification, for the approval that counts
+      expect(approved).toEqual([token.symbol]);
+    });
+
+    it('keeps the allowance when the amount is too fine to approve', async () => {
+      chain.allowance = 1n;
+      await expect(depositUsdt('1.0000000000000000001')).rejects.toThrow(
+        'InvalidAmount'
+      );
+      expect(chain.sent).toEqual([]);
+    });
+
+    it('approves at once when there is none', async () => {
+      await depositUsdt();
+      expect(chain.sent.map((tx) => tx.data)).toEqual([APPROVE, DEPOSIT]);
+    });
+  });
+
   it('sends both of two quick stakes', async () => {
     chain.allowance = ONE;
     const live = source();

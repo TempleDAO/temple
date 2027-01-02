@@ -1,48 +1,37 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   userTransactionsDAIGoldAuctions,
   cachedSubgraphQuery,
 } from 'utils/subgraph';
 import type { Transaction } from '../DataTables/TransactionsDataTable';
 import { useWallet } from 'providers/WalletProvider';
+import { pastAuctionKeys } from 'utils/react-query-helpers';
 import { getAppConfig } from 'constants/config';
 
 const { subgraphs } = getAppConfig();
 
-type UseMyActivityTxnHistoryReturn = {
-  data: Transaction[] | null;
-  loading: boolean;
+const shortenTxnHash = (hash: string) => {
+  if (!hash || hash.length < 16) return hash;
+  return `${hash.slice(0, 16)}...${hash.slice(-8)}`;
 };
 
-export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
-  const [data, setData] = useState<Transaction[] | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-
+export const useMyActivityTxnHistory = () => {
   const { wallet } = useWallet();
 
-  const shortenTxnHash = (hash: string) => {
-    if (!hash || hash.length < 16) return hash;
-    return `${hash.slice(0, 16)}...${hash.slice(-8)}`;
-  };
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-
-    try {
-      if (!wallet) {
-        setData([]);
-        setLoading(false);
-        return;
-      }
+  // Keyed by wallet, so a slow read never shows another wallet's transactions.
+  const { data, isFetching } = useQuery({
+    queryKey: pastAuctionKeys.tgldTransactions(wallet),
+    queryFn: async (): Promise<Transaction[]> => {
+      if (!wallet) return [];
 
       const response = await cachedSubgraphQuery(
         subgraphs.spiceBazaar, // stable/gold auctions only on eth network
         userTransactionsDAIGoldAuctions(wallet)
       );
 
-      const parsedData = response?.user?.positions
-        ?.flatMap((position) => position.transactions)
-        ?.map((transaction) => {
+      return (response.user?.positions ?? [])
+        .flatMap((position) => position.transactions)
+        .map((transaction) => {
           const isBid = 'bidAmount' in transaction;
           const isClaim = 'auctionAmount' in transaction;
 
@@ -54,21 +43,9 @@ export const useMyActivityTxnHistory = (): UseMyActivityTxnHistoryReturn => {
             transactionHash: transaction.hash,
           };
         });
+    },
+    refetchOnWindowFocus: false,
+  });
 
-      setData(parsedData);
-      setLoading(false);
-    } catch (err) {
-      console.error('Error fetching data:', err);
-      setLoading(false);
-    }
-  }, [wallet]);
-
-  useEffect(() => {
-    void fetchData();
-  }, [wallet, fetchData]);
-
-  return {
-    data,
-    loading,
-  };
+  return { data, loading: isFetching };
 };

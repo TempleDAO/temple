@@ -21,10 +21,21 @@
               "useSignMessage",
               "useWriteContract",
               "useSendTransaction",
+              "useSendTransactionSync",
+              "useSendCalls",
+              "useSendCallsSync",
+              "useWriteContractSync",
+              "useContractWrite",
+              "useDeployContract",
               "signTypedData",
               "signMessage",
               "writeContract",
-              "sendTransaction"
+              "writeContractSync",
+              "sendTransaction",
+              "sendTransactionSync",
+              "sendCalls",
+              "sendCallsSync",
+              "deployContract"
             ],
             "message": "These skip the signer's account, network and cancel checks. Use connectSigner."
           }

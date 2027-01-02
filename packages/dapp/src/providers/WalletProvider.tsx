@@ -32,6 +32,7 @@ const INITIAL_STATE: WalletState = {
     OGTEMPLE: ZERO,
     TGLD: ZERO,
   },
+  isBalanceUnknown: false,
   wallet: undefined,
   walletAddress: undefined,
   isConnected: false,
@@ -126,17 +127,20 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
 
   const TTL_IN_SECONDS = 30;
 
-  const { data: balanceData = INITIAL_STATE.balance, refetch: refetchBalance } =
-    useQuery({
-      queryKey: getQueryKey.walletBalance(walletAddress),
-      queryFn: () =>
-        walletAddress
-          ? fetchBalances(papi, walletAddress)
-          : INITIAL_STATE.balance,
-      staleTime: TTL_IN_SECONDS * 1000, // 30 seconds
-      refetchOnWindowFocus: false,
-      enabled: !!walletAddress,
-    });
+  const {
+    data: balanceData = INITIAL_STATE.balance,
+    isLoadingError: isBalanceUnknown,
+    refetch: refetchBalance,
+  } = useQuery({
+    queryKey: getQueryKey.walletBalance(walletAddress),
+    queryFn: () =>
+      walletAddress
+        ? fetchBalances(papi, walletAddress)
+        : INITIAL_STATE.balance,
+    staleTime: TTL_IN_SECONDS * 1000, // 30 seconds
+    refetchOnWindowFocus: false,
+    enabled: !!walletAddress,
+  });
 
   const updateBalance = useCallback(async () => {
     await refetchBalance();
@@ -145,6 +149,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
   const contextValue = useMemo(
     () => ({
       balance: balanceData,
+      isBalanceUnknown,
       wallet: walletAddress,
       walletAddress,
       isConnected: !!walletAddress,
@@ -159,6 +164,7 @@ export const WalletProvider = (props: PropsWithChildren<object>) => {
     }),
     [
       balanceData,
+      isBalanceUnknown,
       walletAddress,
       isReconnecting,
       chainId,

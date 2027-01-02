@@ -25,7 +25,12 @@ import {
   roundDown,
   ZERO,
 } from 'utils/amount';
-import { AmountError, newToken, type Token as TokenMeta } from 'utils/token';
+import {
+  AmountError,
+  baseUnits,
+  newToken,
+  type Token as TokenMeta,
+} from 'utils/token';
 import { pairIdOf, refundFor, whole } from './derive';
 import {
   createIndexer,
@@ -404,11 +409,27 @@ export const createLiveSource = ({
       papi.tokens.fetchAllowance(account, spender, token),
     ]);
     if (allowance.lt(amount)) {
+      const options = {
+        indexed: false,
+        signal,
+        onSafeWait: waitAs('approval'),
+      };
+      if (token.approvesOnlyFromZero && isPositive(allowance)) {
+        await send(
+          account,
+          (sapi, onSafeWait) => {
+            // throws for an amount the approval would refuse after this is paid
+            baseUnits(token, amount);
+            return sapi.tokens.revokeApproval({ token, spender }, onSafeWait);
+          },
+          options
+        );
+      }
       const { hash } = await send(
         account,
         (sapi, onSafeWait) =>
           sapi.tokens.approve({ token, spender, amount }, onSafeWait),
-        { indexed: false, signal, onSafeWait: waitAs('approval') }
+        options
       );
       if (!isSafe) getWallet().onApproved(token.symbol, hash);
     }

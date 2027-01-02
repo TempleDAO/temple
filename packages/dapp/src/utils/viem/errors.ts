@@ -73,10 +73,20 @@ export function isRevert(e: unknown): boolean {
   );
 }
 
+// How MetaMask and Ledger's own library name a locked device: by its status
+// code, or in words.
+const LOCKED_DEVICE =
+  /\b0x(5515|6b0c)\b|\bdevice (is )?locked\b|\blocked device\b|\bledger is locked\b/i;
+
 /** What to tell the user about a failed wallet request. */
 export function txErrorMessage(e: unknown): string {
   if (isUserRejection(e)) return 'Request rejected in your wallet.';
-  if (e instanceof BaseError) return e.shortMessage;
+  if (e instanceof BaseError) {
+    // details is the wallet's own text, without the request
+    return LOCKED_DEVICE.test(e.details)
+      ? 'Your hardware wallet is locked. Unlock it and try again.'
+      : e.shortMessage;
+  }
   return e instanceof Error ? e.message : 'Something went wrong';
 }
 

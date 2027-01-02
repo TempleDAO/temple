@@ -15,12 +15,18 @@ const { contracts, tokens } = getAppConfig();
 const { lockedOgTemple, templeStaking } = contracts;
 
 export const UnstakeOGT = () => {
-  const { wallet, balance, updateBalance, connect } = useWallet();
+  const { wallet, balance, isBalanceUnknown, updateBalance, connect } =
+    useWallet();
   const { papi } = useApiManager();
   const sendTransaction = useTransaction();
   const [isSending, setIsSending] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
 
-  const { data: locks = [], refetch: refetchLocks } = useQuery({
+  const {
+    data: locks = [],
+    isLoadingError: isLocksUnknown,
+    refetch: refetchLocks,
+  } = useQuery({
     queryKey: getQueryKey.ogTempleLocks(wallet),
     queryFn: () => (wallet ? papi.legacy.fetchOgTempleLocks(wallet) : []),
     enabled: !!wallet,
@@ -28,6 +34,9 @@ export const UnstakeOGT = () => {
   useEffect(() => {
     if (wallet) void updateBalance();
   }, [wallet, updateBalance]);
+
+  const hasFailedToLoad =
+    isRetrying || isLocksUnknown || (isBalanceUnknown && locks.length === 0);
 
   const unlocked = locks.filter((lock) => Date.now() > lock.unlocksAt);
 
@@ -42,6 +51,14 @@ export const UnstakeOGT = () => {
     } finally {
       setIsSending(false);
     }
+  };
+
+  // Keeps the failure on show while it reads again: until then the page would
+  // say there is nothing to unstake.
+  const retry = async () => {
+    setIsRetrying(true);
+    await Promise.all([refetchLocks(), updateBalance()]);
+    setIsRetrying(false);
   };
 
   const unlock = (account: string) =>
@@ -86,7 +103,19 @@ export const UnstakeOGT = () => {
     <UnstakeContainer>
       <Title>Unstake OGTemple</Title>
       {/* Display Unlock if they have lockedOGT, then display Unstake */}
-      {wallet && locks.length > 0 ? (
+      {wallet && hasFailedToLoad ? (
+        <>
+          <TopSubtitle>
+            Your OGTemple could not be read. Check your connection and try
+            again.
+          </TopSubtitle>
+          <ButtonContainer>
+            <TradeButton disabled={isRetrying} onClick={retry}>
+              Try again
+            </TradeButton>
+          </ButtonContainer>
+        </>
+      ) : wallet && locks.length > 0 ? (
         <>
           <TopSubtitle>
             You can claim locked OGTemple from the Opening Ceremony:

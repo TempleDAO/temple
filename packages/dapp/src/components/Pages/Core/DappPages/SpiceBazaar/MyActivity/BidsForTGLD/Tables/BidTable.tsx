@@ -32,7 +32,7 @@ export const BidHistory = () => {
 
   const handleClaim = async (epoch: number) => {
     await claim(daiGoldAuction, epoch, 'Claimed your TGLD');
-    refetch();
+    void refetch();
   };
 
   return (

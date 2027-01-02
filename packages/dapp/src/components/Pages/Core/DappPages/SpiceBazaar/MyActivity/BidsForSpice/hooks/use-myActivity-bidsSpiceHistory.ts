@@ -1,35 +1,25 @@
-import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { user, cachedSubgraphQuery } from 'utils/subgraph';
 import { useWallet } from 'providers/WalletProvider';
 import type { Transaction } from '../DataTables/BidDataTable';
 import { Auction } from 'components/Pages/Core/DappPages/SpiceBazaar/MyActivity/BidsForTGLD/hooks/use-myActivity-bidsTGLDHistory';
 import { useApiManager } from 'hooks/use-api-manager';
+import { pastAuctionKeys } from 'utils/react-query-helpers';
 import { type Amount, fromDecimal, isPositive } from 'utils/amount';
 import { getAppConfig } from 'constants/config';
 import { getAllSpiceBazaarSubgraphEndpoints } from 'constants/config/getSpiceBazaarEndpoints';
 
 const { spiceAuctions } = getAppConfig().spiceBazaar;
 
-export const useMyActivityBidsSpiceHistory = (): {
-  data: Transaction[] | null;
-  loading: boolean;
-  refetch: () => void;
-} => {
-  const [data, setData] = useState<Transaction[] | null>([]);
-  const [loading, setLoading] = useState<boolean>(false);
-
+export const useMyActivityBidsSpiceHistory = () => {
   const { wallet } = useWallet();
   const { papi } = useApiManager();
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-
-    try {
-      if (!wallet) {
-        setData([]);
-        setLoading(false);
-        return;
-      }
+  // Keyed by wallet, so a slow read never shows another wallet's bids.
+  const { data, isFetching, refetch } = useQuery({
+    queryKey: pastAuctionKeys.spiceBids(wallet),
+    queryFn: async () => {
+      if (!wallet) return [];
 
       const responses = await Promise.all(
         getAllSpiceBazaarSubgraphEndpoints().map((entry) =>
@@ -101,24 +91,10 @@ export const useMyActivityBidsSpiceHistory = (): {
         })
       );
 
-      setData(positions as Transaction[]);
-    } catch (err) {
-      console.error('Error fetching data:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [wallet, papi]);
+      return positions as Transaction[];
+    },
+    refetchOnWindowFocus: false,
+  });
 
-  // Refetches for the wallet of that moment: a Safe's claim can end after the
-  // user moved to another one.
-  const [refreshes, refetch] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    void fetchData();
-  }, [fetchData, refreshes]);
-
-  return {
-    data,
-    loading,
-    refetch,
-  };
+  return { data, loading: isFetching, refetch };
 };
