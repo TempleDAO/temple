@@ -1,41 +1,15 @@
-import { connectorsForWallets, type Wallet } from '@rainbow-me/rainbowkit';
+import { connectorsForWallets } from '@rainbow-me/rainbowkit';
 import {
   coinbaseWallet,
   metaMaskWallet,
   rabbyWallet,
-  safeWallet,
   walletConnectWallet,
 } from '@rainbow-me/rainbowkit/wallets';
-import {
-  createConfig,
-  createConnector,
-  type CreateConnectorFn,
-  http,
-} from 'wagmi';
-import { safe } from 'wagmi/connectors';
+import { createConfig, type CreateConnectorFn, http } from 'wagmi';
 import { getAppConfig } from 'constants/config';
 import { VIEW_AS, viewAsConnector } from './view-as';
 
 const WC_PROJECT_ID = 'b7ff3533ae86dc9fd727429a32572d08';
-
-// RainbowKit's own Safe entry gives the Safe app 10 ms to answer, and lets any
-// site that frames the dapp answer as one.
-const safeAppWallet = (): Wallet => ({
-  ...safeWallet(),
-  createConnector: (walletDetails) =>
-    createConnector((config) => ({
-      ...safe({
-        allowedDomains: [
-          /^https:\/\/app\.safe\.global$/,
-          /^https:\/\/safe\.global$/,
-          /^https:\/\/.*\.blockscout\.com$/,
-          /^https:\/\/pilot\.gnosisguild\.org$/,
-        ],
-        unstable_getInfoTimeout: 200,
-      })(config),
-      ...walletDetails,
-    })),
-});
 
 // Which extension loads first decides whether MetaMask's connects through this
 // entry or the one it announces (EIP-6963), so both get the announced id. With a
@@ -67,8 +41,8 @@ export const wagmiConfig = createConfig({
   multiInjectedProviderDiscovery: VIEW_AS === undefined,
   chains: [firstChain, ...otherChains],
   // Browser wallets announce themselves (EIP-6963). The named ones add what
-  // that cannot: install prompts, mobile links, and Safe, which has no
-  // window.ethereum when it opens the dapp inside its own app.
+  // that cannot: install prompts and mobile links. A Safe connects through
+  // WalletConnect.
   connectors: VIEW_AS
     ? [viewAsConnector(VIEW_AS)]
     : connectorsForWallets(
@@ -76,8 +50,6 @@ export const wagmiConfig = createConfig({
           {
             groupName: 'Wallets',
             wallets: [
-              // The picker hides it outside the Safe app.
-              safeAppWallet,
               rabbyWallet,
               metaMask,
               coinbaseWallet,

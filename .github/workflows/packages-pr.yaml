@@ -64,3 +64,12 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
       - name: Test
         run: pnpm -r test
+      # On a pull request, the failed check is already in front of its author.
+      - name: Tell Discord that stage is broken
+        if: failure() && github.event_name == 'push'
+        uses: rjstone/discord-webhook-notify@1399c1b2d57cc05894d506d2cfdc33c5f012b993
+        with:
+          severity: error
+          description: (Packages) The checks failed on STAGE!
+          details: "[View the run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          webhookUrl: ${{ secrets.DISCORD_WEBHOOK_URL }}
