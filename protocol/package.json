@@ -81,7 +81,7 @@
     "hh-run": "scripts/run-hardhat.sh"
   },
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=26"
   },
   "resolutions": {
     "elliptic": ">=6.6.1",

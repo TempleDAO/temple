@@ -16,7 +16,7 @@ import { postDefconNotification } from '@/utils/discord';
 import { etherscanTransactionUrl } from '@/utils/etherscan';
 import { getMsSinceLastDistribution } from '@/utils/distribute';
 import { Address, encodeFunctionData, getContract } from 'viem';
-import * as TempleGold from '@/abi/ITempleGold';
+import { iTempleGoldAbi } from '@temple/contracts/abis/ITempleGold';
 
 export const taskIdPrefix = 'tlgddaigoldauction-distribute-gold-a-';
 
@@ -43,7 +43,7 @@ export async function distributeGold(
 
   const templeGold = getContract({
     address: params.contracts.templeGold,
-    abi: TempleGold.ABI,
+    abi: iTempleGoldAbi,
     client: pclient,
   });
 
@@ -74,7 +74,7 @@ export async function distributeGold(
   ctx.logger.info(`Mint amount: ${mintAmount}`);
 
   const data = encodeFunctionData({
-    abi: TempleGold.ABI,
+    abi: iTempleGoldAbi,
     functionName: 'mint',
   });
   const tx = { data, to: params.contracts.templeGold };

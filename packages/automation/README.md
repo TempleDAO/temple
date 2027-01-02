@@ -2,7 +2,7 @@
 
 ## Formatting
 
-Run `pnpm format` to format this package or `pnpm format:check` to check it. The rules are in `packages/.oxfmtrc.json`, which every package shares. This package's `.prettierignore` leaves out generated ABIs and Markdown.
+Run `pnpm format` to format this package or `pnpm format:check` to check it. The rules are in `packages/.oxfmtrc.json`, which every package shares. This package's `.prettierignore` leaves out Markdown.
 
 ## Local testing against a local anvil fork
 

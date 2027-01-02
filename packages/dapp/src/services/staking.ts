@@ -5,8 +5,8 @@ import {
   type TransactionReceipt,
   zeroAddress,
 } from 'viem';
-import { templeGoldAbi } from 'constants/abis/TempleGold';
-import { templeGoldStakingAbi } from 'constants/abis/TempleGoldStaking';
+import { templeGoldAbi } from '@temple/contracts/abis/TempleGold';
+import { templeGoldStakingAbi } from '@temple/contracts/abis/TempleGoldStaking';
 import type { AppConfig, ChainId } from 'constants/config/types';
 import type { Amount } from 'utils/amount';
 import { baseUnits } from 'utils/token';

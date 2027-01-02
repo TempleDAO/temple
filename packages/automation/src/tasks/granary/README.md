@@ -12,7 +12,7 @@ Set these **Overlord variables** per deployment, replacing `<network>` with its 
 | `granary_<network>_moonwatcher_role_id`       | String        | Role mentioned on auction messages; unset sends without a mention       |
 | `granary_<network>_wisher_role_id`            | String        | Role mentioned on wish messages; unset sends without a mention          |
 
-The chain, subgraph, app URL and contract addresses stay fixed for a deployment, so they live in code. Copy the factory and Wishing Well from the protocol's `GRANARY` block in `protocol/scripts/deploys/<network>/templegold/contract-addresses/<network>.ts` into the `GRANARY` block of `src/config/contract_addresses/<network>.ts`. `config.ts` pins the subgraph URL to a version that has the fields the tasks read.
+The chain, subgraph, app URL and contract addresses stay fixed for a deployment, so they live in code. Copy the factory and Wishing Well from the protocol's `GRANARY` block in `protocol/scripts/deploys/<network>/templegold/contract-addresses/<network>.ts` into the `GRANARY` block of `packages/contracts/src/addresses/<network>.ts`. `config.ts` pins the subgraph URL to a version that has the fields the tasks read.
 
 To add a network, define its deployment with `defineGranaryDeployment` like `GRANARY_SEPOLIA`, add it to `GRANARY_DEPLOYMENTS`, and set its `granary_<network>_*` variables. The runner needs an RPC provider for each deployment's chain.
 

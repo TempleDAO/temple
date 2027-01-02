@@ -196,7 +196,7 @@ const aggregate = (errors: unknown[]) =>
 const findingsKey = (owner: FindingOwner) => `compliance/findings/${owner}`;
 
 /** Parsed loosely first, so one bad entry doesn't fail the others. */
-const storedSchema = z.record(z.unknown());
+const storedSchema = z.record(z.string(), z.unknown());
 
 const openFindingSchema = z.object({
   kind: z.enum(Object.keys(FINDING_KINDS) as [FindingKind, ...FindingKind[]]),

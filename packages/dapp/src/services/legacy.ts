@@ -1,9 +1,9 @@
 import { type Address, getAddress } from 'viem';
-import { lockedOGTempleAbi } from 'constants/abis/LockedOGTemple';
-import { templeStakingAbi } from 'constants/abis/TempleStaking';
-import { templeTeamPaymentsAbi } from 'constants/abis/TempleTeamPayments';
-import { vaultAbi } from 'constants/abis/Vault';
-import { vaultEarlyWithdrawAbi } from 'constants/abis/VaultEarlyWithdraw';
+import { lockedOGTempleAbi } from '@temple/contracts/abis/LockedOGTemple';
+import { templeStakingAbi } from '@temple/contracts/abis/TempleStaking';
+import { templeTeamPaymentsAbi } from '@temple/contracts/abis/TempleTeamPayments';
+import { vaultAbi } from '@temple/contracts/abis/Vault';
+import { vaultEarlyWithdrawAbi } from '@temple/contracts/abis/VaultEarlyWithdraw';
 import type { AppConfig, ChainId } from 'constants/config/types';
 import { type Amount, ZERO } from 'utils/amount';
 import { baseUnits } from 'utils/token';

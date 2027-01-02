@@ -40,12 +40,12 @@ import {
 } from 'viem';
 import { getAccount } from '@mountainpath9/overlord-viem';
 import { mainnet } from 'viem/chains';
-import * as ITreasuryPriceIndexOracle from '@/abi/ITreasuryPriceIndexOracle';
-import * as ITempleElevatedAccess from '@/abi/ITempleElevatedAccess';
-import * as IStableGoldAuction from '@/abi/IStableGoldAuction';
-import * as ISpiceAuction from '@/abi/ISpiceAuction';
-import * as ITempleGoldStaking from '@/abi/ITempleGoldStaking';
-import * as ITempleGold from '@/abi/ITempleGold';
+import { iTreasuryPriceIndexOracleAbi } from '@temple/contracts/abis/ITreasuryPriceIndexOracle';
+import { iTempleElevatedAccessAbi } from '@temple/contracts/abis/ITempleElevatedAccess';
+import { iStableGoldAuctionAbi } from '@temple/contracts/abis/IStableGoldAuction';
+import { iSpiceAuctionAbi } from '@temple/contracts/abis/ISpiceAuction';
+import { templeGoldStakingAbi } from '@temple/contracts/abis/TempleGoldStaking';
+import { iTempleGoldAbi } from '@temple/contracts/abis/ITempleGold';
 
 const ANVIL_URL = 'http://127.0.0.1:8545';
 const ANVIL_PRIVATE_KEY_0 =
@@ -201,7 +201,7 @@ async function stableAuctionTestSetup(config: Config, ctx: TaskContext) {
     .extend(walletActions);
 
   const executorAddress = await tclient.readContract({
-    abi: ITempleElevatedAccess.ABI,
+    abi: iTempleElevatedAccessAbi,
     address: config.contracts.TEMPLE_GOLD.AUCTIONS.BID_FOR_TGLD as Address,
     functionName: 'executor',
   });
@@ -210,7 +210,7 @@ async function stableAuctionTestSetup(config: Config, ctx: TaskContext) {
   // Set auction starter
   const auction = getContract({
     address: config.contracts.TEMPLE_GOLD.AUCTIONS.BID_FOR_TGLD as Address,
-    abi: IStableGoldAuction.ABI,
+    abi: iStableGoldAuctionAbi,
     client: tclient,
   });
 
@@ -236,7 +236,7 @@ async function stableAuctionTestSetup(config: Config, ctx: TaskContext) {
   ctx.logger.info(`Setting auction starter to: ${tclient.account.address}`);
 
   const hash = await tclient.writeContract({
-    abi: IStableGoldAuction.ABI,
+    abi: iStableGoldAuctionAbi,
     address: config.contracts.TEMPLE_GOLD.AUCTIONS.BID_FOR_TGLD,
     functionName: 'setAuctionStarter',
     args: [tclient.account.address],
@@ -260,7 +260,7 @@ async function stakingTestSetup(config: Config, ctx: TaskContext) {
     .extend(walletActions);
 
   const executorAddress = await tclient.readContract({
-    abi: ITempleElevatedAccess.ABI,
+    abi: iTempleElevatedAccessAbi,
     address: config.contracts.TEMPLE_GOLD.TEMPLE_GOLD_STAKING as Address,
     functionName: 'executor',
   });
@@ -271,7 +271,7 @@ async function stakingTestSetup(config: Config, ctx: TaskContext) {
   );
   // Set staking distribution starter
   const hash = await tclient.writeContract({
-    abi: ITempleGoldStaking.ABI,
+    abi: templeGoldStakingAbi,
     address: config.contracts.TEMPLE_GOLD.TEMPLE_GOLD_STAKING,
     functionName: 'setDistributionStarter',
     args: [tclient.account.address],
@@ -299,7 +299,7 @@ async function spiceAuctionTestSetup(config: Config, ctx: TaskContext) {
     // Ensure recipient has given (new) auction enough allowance to spend
     // Impersonate TGLD recipient and approve
     const recipient = await tclient.readContract({
-      abi: ISpiceAuction.ABI,
+      abi: iSpiceAuctionAbi,
       address: auctionAddress,
       functionName: 'operator',
     });
@@ -308,7 +308,7 @@ async function spiceAuctionTestSetup(config: Config, ctx: TaskContext) {
     });
 
     const hash = await tclient.writeContract({
-      abi: ITempleGold.ABI,
+      abi: iTempleGoldAbi,
       address: config.contracts.TEMPLE_GOLD.TEMPLE_GOLD,
       functionName: 'approve',
       args: [auctionAddress, maxUint256],
@@ -347,7 +347,7 @@ async function tlcSetupLiquidations(config: Config, ctx: TaskContext) {
     .extend(walletActions);
 
   const executorAddress = await tclient.readContract({
-    abi: ITempleElevatedAccess.ABI,
+    abi: iTempleElevatedAccessAbi,
     address: config.contracts.TREASURY_RESERVES_VAULT.TPI_ORACLE as Address,
     functionName: 'executor',
   });
@@ -363,7 +363,7 @@ async function tlcSetupLiquidations(config: Config, ctx: TaskContext) {
 
   const tpiOracle = getContract({
     address: config.contracts.TREASURY_RESERVES_VAULT.TPI_ORACLE as Address,
-    abi: ITreasuryPriceIndexOracle.ABI,
+    abi: iTreasuryPriceIndexOracleAbi,
     client: tclient,
   });
   const tpiBefore = await tpiOracle.read.treasuryPriceIndex();

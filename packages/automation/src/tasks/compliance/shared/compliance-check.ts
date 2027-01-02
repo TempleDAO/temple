@@ -1,6 +1,6 @@
 import type { getPublicClient } from '@mountainpath9/overlord-viem';
 import type { Address } from 'viem';
-import { ABI as ComplianceCheckAbi } from '@/abi/IComplianceCheck';
+import { iComplianceCheckAbi } from '@temple/contracts/abis/IComplianceCheck';
 import type { LCAddress } from './address';
 
 /** Overlord's viem public client for one chain. */
@@ -21,7 +21,7 @@ export async function readIsFlagged(
       (a) =>
         ({
           address: complianceCheck,
-          abi: ComplianceCheckAbi,
+          abi: iComplianceCheckAbi,
           functionName: 'isFlagged',
           args: [a],
         }) as const

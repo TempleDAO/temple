@@ -1,4 +1,5 @@
 import { sepolia } from 'viem/chains';
+import { CONTRACTS } from '@temple/contracts/addresses/sepolia';
 import { AppConfig, Chain, ContractConfig } from './types';
 import { newToken } from 'utils/token';
 
@@ -24,7 +25,7 @@ const ETH_SEPOLIA: Chain = {
 const TGLD_TOKEN_ON_ETH_SEPOLIA = newToken({
   chainId: ETH_SEPOLIA.id,
   name: 'Temple Gold',
-  address: '0x2ae6318e34bb97ae3755AFcE75559452aA223A5D',
+  address: CONTRACTS.TEMPLE_GOLD.TEMPLE_GOLD,
   decimals: 18,
   symbol: 'TGLD',
 });
@@ -115,17 +116,17 @@ const SPICE_TOKEN_ON_ETH_SEPOLIA = newToken({
 
 const DAI_GOLD_AUCTION_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
-  address: '0x8d3671d794d511Bb0E3D28e260F8E2233C0653aB',
+  address: CONTRACTS.TEMPLE_GOLD.AUCTIONS.BID_FOR_TGLD,
 };
 
 const TEMPLE_GOLD_STAKING_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
-  address: '0x36061ce3Ac2F5d69667F0c7B98Ec6021ef33b8cB',
+  address: CONTRACTS.TEMPLE_GOLD.TEMPLE_GOLD_STAKING,
 };
 
 const TEMPLE_GOLD_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
-  address: '0x2ae6318e34bb97ae3755afce75559452aa223a5d',
+  address: CONTRACTS.TEMPLE_GOLD.TEMPLE_GOLD,
 };
 
 const TEMPLE_LINE_OF_CREDIT_ON_ETH_SEPOLIA: ContractConfig = {
@@ -135,7 +136,7 @@ const TEMPLE_LINE_OF_CREDIT_ON_ETH_SEPOLIA: ContractConfig = {
 
 const TREASURY_RESERVES_VAULT_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
-  address: '0x7f19419488274bcC363d93F70809cDd53C788aF7',
+  address: CONTRACTS.TREASURY_RESERVES_VAULT.ADDRESS,
 };
 
 const DAI_CIRCUIT_BREAKER_CONTRACT_ON_ETH_SEPOLIA: ContractConfig = {
@@ -172,17 +173,17 @@ const VAULT_EARLY_EXIT_ON_ETH_SEPOLIA: ContractConfig = {
 // creates, found through the subgraph.
 const FIXED_PRICE_AUCTION_FACTORY_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
-  address: '0x3DF8314F17bfC2B1141210f3D18e2524a958A745',
+  address: CONTRACTS.GRANARY.FIXED_PRICE_AUCTION_FACTORY,
 };
 
 const WISHING_WELL_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
-  address: '0x3136A2Dd08dB68aB4Ce425A44a7F63084eB9668e',
+  address: CONTRACTS.GRANARY.WISHING_WELL,
 };
 
 const COMPLIANCE_CHECK_ON_ETH_SEPOLIA: ContractConfig = {
   chainId: ETH_SEPOLIA.id,
-  address: '0x3248B388A5BB67f1D56b2557427b38B415805B13',
+  address: CONTRACTS.GRANARY.COMPLIANCE_CHECK,
 };
 
 // The Granary indexer: the Spice Bazaar subgraph from v0.6.1.

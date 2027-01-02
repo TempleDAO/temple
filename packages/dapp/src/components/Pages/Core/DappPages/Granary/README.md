@@ -64,7 +64,7 @@ Actions are disabled, with a note, when the wallet is on the auction's complianc
 
 Staking uses `contracts.templeGoldStaking` and `contracts.templeGold`, and only when they're on the Granary chain.
 
-The Granary contracts' ABIs are in `src/constants/abis/`, from the PR #1312 interfaces compiled with `solc --abi`. `fixedPriceAuctionAbi` also carries `CommonEventsAndErrors`' errors so reverts decode. Regenerate them if the interfaces change before merge.
+The Granary contracts' ABIs are in `packages/contracts/src/abis/`. `fixedPriceAuctionAbi` also carries `CommonEventsAndErrors`' errors so reverts decode.
 
 ## Indexer gaps
 

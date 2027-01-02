@@ -18,20 +18,21 @@
     "check": "tsc --noEmit",
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives .",
     "lint:fix": "pnpm lint --fix",
+    "ci:fix": "pnpm check && pnpm lint:fix && pnpm format",
     "format": "oxfmt .",
-    "format:check": "oxfmt --check .",
-    "install-abis": "./src/scripts/install-abis.sh"
+    "format:check": "oxfmt --check ."
   },
   "dependencies": {
-    "@mountainpath9/big-rational": "0.4.0",
+    "@mountainpath9/big-rational": "catalog:",
     "@mountainpath9/overlord-core": "2.2.0",
-    "@mountainpath9/overlord-viem": "2.2.0",
+    "@mountainpath9/overlord-viem": "2.3.0",
+    "@temple/contracts": "workspace:*",
     "axios": "1.5.1",
-    "date-fns": "2.30.0",
+    "date-fns": "catalog:",
     "discord.js": "14.22.1",
-    "exponential-backoff": "3.1.1",
-    "viem": "2.36.0",
-    "zod": "3.25.76"
+    "exponential-backoff": "catalog:",
+    "viem": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

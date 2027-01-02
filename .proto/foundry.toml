@@ -1,0 +1,39 @@
+# Installs Foundry's release binaries: forge, cast, anvil and chisel.
+name = "Foundry"
+type = "cli"
+
+[platform.macos]
+download-file = "foundry_v{version}_darwin_{arch}.tar.gz"
+checksum-file = "foundry_v{version}_darwin_{arch}.sha256"
+
+[platform.linux]
+download-file = "foundry_v{version}_linux_{arch}.tar.gz"
+checksum-file = "foundry_v{version}_linux_{arch}.sha256"
+
+[install]
+download-url = "https://github.com/foundry-rs/foundry/releases/download/v{version}/{download_file}"
+checksum-url = "https://github.com/foundry-rs/foundry/releases/download/v{version}/{checksum_file}"
+
+[install.arch]
+aarch64 = "arm64"
+x86_64 = "amd64"
+
+# The primary shim takes the plugin name, so forge also gets its own.
+[install.primary]
+exe-path = "forge"
+
+[install.secondary.forge]
+exe-path = "forge"
+
+[install.secondary.cast]
+exe-path = "cast"
+
+[install.secondary.anvil]
+exe-path = "anvil"
+
+[install.secondary.chisel]
+exe-path = "chisel"
+
+[resolve]
+git-url = "https://github.com/foundry-rs/foundry"
+version-pattern = "^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
