@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import Image from '../../../Image/Image';
 import temple_dao_logo from 'assets/images/sun-art.svg';
 
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { tabletAndAbove } from 'styles/breakpoints';
 import { theme } from 'styles/theme';
 import { MenuNavItem, MenuNavItems } from '..';

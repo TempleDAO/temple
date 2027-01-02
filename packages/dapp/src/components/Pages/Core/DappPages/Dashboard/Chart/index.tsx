@@ -10,7 +10,7 @@ import {
 import { useState } from 'react';
 import { ChartSupportedTimeInterval } from 'utils/time-intervals';
 import { IntervalToggler } from 'components/Charts';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 import { useMediaQuery } from 'react-responsive';
 
 type DashboardChartProps = {

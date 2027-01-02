@@ -5,7 +5,7 @@ import {
   useNavigate,
   useParams,
   useSearchParams,
-} from 'react-router-dom';
+} from 'react-router';
 import styled, { css, keyframes } from 'styled-components';
 import { phone } from 'styles/breakpoints';
 import type { Token } from '../data/types';

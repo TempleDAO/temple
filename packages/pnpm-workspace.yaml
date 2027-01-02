@@ -40,7 +40,6 @@ packageExtensions:
 # Each of these packages has a parent that asks for a version with a known
 # vulnerability. Drop an entry once its parent asks for a fixed version.
 overrides:
-  '@remix-run/router': 1.23.3
   '@vercel/python-analysis>minimatch': 10.2.3
   lodash: 4.18.1
   tar: 7.5.24

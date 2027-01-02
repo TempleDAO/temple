@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import styled, { css } from 'styled-components';
 import { phone } from 'styles/breakpoints';
 import type { Auction } from '../data/types';

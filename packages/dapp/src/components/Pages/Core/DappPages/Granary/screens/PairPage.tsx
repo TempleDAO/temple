@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import styled from 'styled-components';
 import type { DepositStep } from '../data/source';
 import type { Amount, Auction, Phase } from '../data/types';

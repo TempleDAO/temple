@@ -1,7 +1,7 @@
 import { FunctionComponent, SVGProps, useEffect, useState } from 'react';
 import * as breakpoints from 'styles/breakpoints';
 import { useMediaQuery } from 'react-responsive';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 
 import styled from 'styled-components';
 import { queryMinTablet } from 'styles/breakpoints';
@@ -82,7 +82,9 @@ const V2Layout = () => {
     if (loading || (!loading && !isBlocked)) return;
     // Force redirect to permitted path
     if (!permittedPaths.find((path) => path === loc.pathname)) {
-      navigate(permittedPaths[0]);
+      // This can run twice before the location changes, so don't add an entry
+      // to the browser's history each time.
+      void navigate(permittedPaths[0], { replace: true });
     }
     // Remove nav items that are not permitted
     if (menuNavItems.length > permittedPaths.length) {

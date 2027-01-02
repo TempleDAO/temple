@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import * as breakpoints from 'styles/breakpoints';
 import { Account } from 'components/Layouts/CoreLayout/Account';
 

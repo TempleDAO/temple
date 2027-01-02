@@ -2,7 +2,7 @@ import styled from 'styled-components';
 import Image from '../../../Image/Image';
 import buildings from './assets/Buildings.svg';
 import hero from './assets/Hero.svg';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Button } from 'components/Button/Button';
 import { useEffect, useState } from 'react';
 import { queryProtocolData, queryTrvData, subgraphQuery } from 'utils/subgraph';
