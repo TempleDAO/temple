@@ -1,7 +1,7 @@
 import type { TaskContext } from '@mountainpath9/overlord-core';
 import { getPublicClient } from '@mountainpath9/overlord-viem';
 import { encodeFunctionData, type Hex } from 'viem';
-import { ABI as ComplianceCheckAbi } from '@/abi/IComplianceCheck';
+import { iComplianceCheckAbi } from '@temple/contracts/abis/IComplianceCheck';
 import { assertNever } from '@/utils/assert-never';
 import { runTask } from '../attention';
 import type { ComplianceDeployment } from '../config';
@@ -101,7 +101,7 @@ async function productionFlagContext(
 /** Calldata for `setFlagged(batch, true)`. Add-only: the Bot never unflags. */
 export function setFlaggedData(batch: readonly LCAddress[]): Hex {
   return encodeFunctionData({
-    abi: ComplianceCheckAbi,
+    abi: iComplianceCheckAbi,
     functionName: 'setFlagged',
     args: [batch, true],
   });

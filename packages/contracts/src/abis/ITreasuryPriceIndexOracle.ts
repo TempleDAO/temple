@@ -1,4 +1,4 @@
-export const ABI = [
+export const iTreasuryPriceIndexOracleAbi = [
   {
     "type": "function",
     "name": "TPI_DECIMALS",

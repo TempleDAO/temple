@@ -1,7 +1,7 @@
 import { TaskContext } from '@mountainpath9/overlord-core';
 import { getAbiItem } from 'viem';
 import { z } from 'zod';
-import { ABI as ComplianceCheckAbi } from '@/abi/IComplianceCheck';
+import { iComplianceCheckAbi } from '@temple/contracts/abis/IComplianceCheck';
 import { uintSchema } from '@/tasks/granary/subgraph';
 import type { ComplianceDeployment } from '../config';
 import {
@@ -76,7 +76,10 @@ export function productionFlaggedAddressesIndexContext(
 const indexKey = (deployment: ComplianceDeployment) =>
   `compliance/flagged-addresses-index/${chainAddressKey(deployment.chain.id, deployment.complianceCheck)}`;
 
-const FLAGGED_SET = getAbiItem({ abi: ComplianceCheckAbi, name: 'FlaggedSet' });
+const FLAGGED_SET = getAbiItem({
+  abi: iComplianceCheckAbi,
+  name: 'FlaggedSet',
+});
 
 const stateSchema = z.object({
   watermark: uintSchema,

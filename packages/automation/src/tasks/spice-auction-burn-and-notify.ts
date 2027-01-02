@@ -25,8 +25,8 @@ import {
   GetContractReturnType,
   maxUint256,
 } from 'viem';
-import * as Spice from '@/abi/ISpiceAuction';
-import * as TempleGold from '@/abi/ITempleGold';
+import { iSpiceAuctionAbi } from '@temple/contracts/abis/ISpiceAuction';
+import { iTempleGoldAbi } from '@temple/contracts/abis/ITempleGold';
 
 const EMPTY_BYTES32 =
   '0x0000000000000000000000000000000000000000000000000000000000000000';
@@ -34,18 +34,18 @@ const EMPTY_BYTES32 =
 const MAX_BACKCHECK_LENGTH = 10;
 
 type EpochInfo = ContractFunctionReturnType<
-  typeof Spice.ABI,
+  typeof iSpiceAuctionAbi,
   'view',
   'getEpochInfo'
 >;
 
 type SendParamOptions = ContractFunctionArgs<
-  typeof TempleGold.ABI,
+  typeof iTempleGoldAbi,
   'view',
   'quoteSend'
 >[0];
 
-type Auction = GetContractReturnType<typeof Spice.ABI, PublicClient>;
+type Auction = GetContractReturnType<typeof iSpiceAuctionAbi, PublicClient>;
 
 export const taskIdPrefix = 'tgldspiceauction-a-';
 
@@ -74,7 +74,7 @@ export async function burnAndUpdateCirculatingSupply(
 
   const templeGold = getContract({
     address: params.contracts.templeGold,
-    abi: TempleGold.ABI,
+    abi: iTempleGoldAbi,
     client: pclient,
   });
 
@@ -86,7 +86,7 @@ export async function burnAndUpdateCirculatingSupply(
     ]);
     if (currentApproval == 0n) {
       const data = encodeFunctionData({
-        abi: TempleGold.ABI,
+        abi: iTempleGoldAbi,
         functionName: 'approve',
         args: [auction.address, maxUint256],
       });
@@ -157,7 +157,7 @@ export async function burnAndUpdateCirculatingSupply(
   for (const auctionAddress of params.contracts.auctions) {
     const auction = getContract({
       address: auctionAddress,
-      abi: Spice.ABI,
+      abi: iSpiceAuctionAbi,
       client: pclient,
     });
 
@@ -201,7 +201,7 @@ export async function burnAndUpdateCirculatingSupply(
         overrides.value = fee.nativeFee;
       }
       const data = encodeFunctionData({
-        abi: Spice.ABI,
+        abi: iSpiceAuctionAbi,
         functionName: 'burnAndNotify',
         args: [epochId, false],
       });

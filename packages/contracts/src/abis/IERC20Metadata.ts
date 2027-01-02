@@ -1,4 +1,4 @@
-export const ABI = [
+export const iERC20MetadataAbi = [
   {
     "type": "function",
     "name": "allowance",

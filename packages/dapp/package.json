@@ -4,6 +4,7 @@
   "scripts": {
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives .",
     "lint:fix": "pnpm lint --fix",
+    "ci:fix": "pnpm check && pnpm lint:fix && pnpm format",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "vitest run",
@@ -21,6 +22,7 @@
     "@mountainpath9/big-rational": "catalog:",
     "@rainbow-me/rainbowkit": "^2.2.11",
     "@tanstack/react-query": "^5.108.8",
+    "@temple/contracts": "workspace:*",
     "@tippyjs/react": "^4.2.6",
     "buffer": "^6.0.3",
     "date-fns": "catalog:",
