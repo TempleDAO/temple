@@ -1,0 +1,791 @@
+import { BigRational } from '@mountainpath9/big-rational';
+import {
+  type Abi,
+  type Address,
+  BaseError,
+  ContractFunctionRevertedError,
+  decodeErrorResult,
+  getAddress,
+  isAddress,
+  parseAbi,
+  type TransactionReceipt,
+  zeroAddress,
+} from 'viem';
+import { fixedPriceAuctionAbi } from '@temple/contracts/abis/FixedPriceAuction';
+import { templeGoldStakingAbi } from '@temple/contracts/abis/TempleGoldStaking';
+import type { ProviderApi } from 'services/ProviderApi';
+import type { AppConfig, GranaryConfig } from 'constants/config/types';
+import type { SignerApi } from 'services/SignerApi';
+import { isUserRejection, SafeLostContactError } from 'utils/viem/errors';
+import { sleep } from 'utils/viem/sleep';
+import {
+  brFromWei,
+  fromDecimal,
+  isPositive,
+  roundDown,
+  ZERO,
+} from 'utils/amount';
+import { AmountError, newToken, type Token as TokenMeta } from 'utils/token';
+import { pairIdOf, refundFor, whole } from './derive';
+import {
+  createIndexer,
+  RawAuction,
+  RawMeta,
+  RawPosition,
+  RawWish,
+} from './indexer';
+import {
+  DepositFlow,
+  GranaryDataSource,
+  GranaryError,
+  GranaryErrorCode,
+} from './source';
+import type {
+  Amount,
+  Auction,
+  Balances,
+  IndexerStatus,
+  Pair,
+  Position,
+  StakingSummary,
+  Token,
+  TxReceipt,
+  Wish,
+} from './types';
+
+// GranaryDataSource for getAppConfig().granary. Auctions, pairs, positions and
+// wishes come from the Granary indexer, each read pinned to its latest block.
+// Wallet balances, claimable(), staking and compliance are contract reads,
+// as the indexer docs prescribe. Writes wait until the indexer has the block,
+// except staking writes, which the indexer doesn't track.
+
+// What the source needs from the connected wallet, supplied by GranaryProvider.
+export type GranaryWallet = {
+  // A signer for the account on the Granary chain. Switches the wallet's
+  // network first.
+  connectSigner: (account: Address, signal: AbortSignal) => Promise<SignerApi>;
+  onApproved: (symbol: string, hash: string) => void;
+  // a write is waiting for the account's Safe to execute it
+  onSafeWait: (safeTxOrTxHash: string) => void;
+};
+
+export type LiveSourceDeps = {
+  papi: ProviderApi;
+  config: GranaryConfig;
+  // every token configured for the app; the source keeps the ones on its chain
+  tokens: AppConfig['tokens'];
+  staking?: { address: string; chainId: number };
+  getWallet: () => GranaryWallet;
+};
+
+// How long one _meta read pins every read that follows it.
+const META_TTL_MS = 5_000;
+// After a transaction: how often and how long to wait for the indexer.
+const INDEX_POLL_MS = 2_000;
+const INDEX_TIMEOUT_MS = 90_000;
+
+export const isDeployed = (c?: { address?: string }) =>
+  !!c?.address && c.address !== zeroAddress;
+
+// The indexer's whole-token decimal strings, at the token's precision.
+const fromIndexer = (text: string, decimals: number) =>
+  roundDown(fromDecimal(text), decimals);
+const toDate = (secs: number | string) => new Date(Number(secs) * 1000);
+const optDate = (secs: string) => (secs === '0' ? undefined : toDate(secs));
+
+/* ---------- revert decoding ---------- */
+
+// Every custom error a Granary write can revert with: the auction's own, the
+// staking contract's, and OpenZeppelin ERC20's.
+const ERRORS: Abi = [
+  ...fixedPriceAuctionAbi,
+  ...templeGoldStakingAbi,
+  ...parseAbi([
+    'error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)',
+    'error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)',
+  ]),
+].filter((f) => f.type === 'error');
+
+const ERROR_CODES: Record<string, GranaryErrorCode> = {
+  InvalidPhase: 'InvalidPhase',
+  IsPaused: 'IsPaused',
+  FlaggedAccount: 'FlaggedAccount',
+  DepositBelowMinimum: 'DepositBelowMinimum',
+  InsufficientBalance: 'InsufficientBalance',
+  ERC20InsufficientBalance: 'InsufficientBalance',
+  AlreadyClaimed: 'AlreadyClaimed',
+  NothingToClaim: 'NothingToClaim',
+  ExpectedNonZero: 'ExpectedNonZero',
+  InvalidAmount: 'InvalidAmount',
+  InvalidAddress: 'InvalidAddress',
+  EnforcedPause: 'StakingPaused',
+  UnstakeCooldown: 'UnstakeLocked',
+};
+
+const toGranaryError = (err: unknown): unknown => {
+  if (err instanceof SafeLostContactError)
+    return new GranaryError('SafeLostContact');
+  if (isUserRejection(err)) return new GranaryError('UserRejected');
+  if (err instanceof AmountError) return new GranaryError(err.code);
+  if (!(err instanceof BaseError)) return err;
+  const revert = err.walk((e) => e instanceof ContractFunctionRevertedError);
+  if (!(revert instanceof ContractFunctionRevertedError)) return err;
+  if (/exceeds balance/i.test(revert.reason ?? ''))
+    return new GranaryError('InsufficientBalance');
+  if (!revert.raw) return err;
+  try {
+    const { errorName } = decodeErrorResult({ abi: ERRORS, data: revert.raw });
+    const code = ERROR_CODES[errorName];
+    return code ? new GranaryError(code) : err;
+  } catch {
+    // none of the errors above
+    return err;
+  }
+};
+
+/* ---------- amounts ---------- */
+
+const amountsOf = (r: RawAuction, bid: TokenMeta, fill: TokenMeta) => ({
+  // fill tokens per whole bid token, scaled by 1e18
+  price: brFromWei(BigInt(r.fixedPrice)),
+  totalDeposits: bid.brFromBi(BigInt(r.totalDeposits)),
+  funding: fill.brFromBi(BigInt(r.funding)),
+  // the indexer sends 0 until the settlement is emitted
+  filledBids: r.settlementEmitted
+    ? bid.brFromBi(BigInt(r.filledBids))
+    : undefined,
+});
+
+/* ---------- wish demand (indexer docs, "Demand") ---------- */
+
+// Demand for one pair at time T: per account, its unexpired wish less what it
+// has bought in the pair's auctions settled since it set the wish. No balance
+// cap. Buckets (e.g. USDS + USDC as one "stables" side) aren't configured yet,
+// so each pair stands alone.
+const demandByPair = (
+  wishes: RawWish[],
+  positions: RawPosition[],
+  T: number,
+  tokenOf: (address: string) => TokenMeta | undefined
+) => {
+  const out = new Map<string, Amount>(); // pair id (addresses) → bid tokens
+  const pairKey = (from: string, to: string) =>
+    `${from}${to.slice(2)}`.toLowerCase();
+  for (const w of wishes) {
+    const from = tokenOf(w.fromToken);
+    const to = tokenOf(w.toToken);
+    if (!from || !to) continue;
+    const active = w.fromAmount !== '0' && Number(w.expiresAt) > T;
+    if (!active) continue;
+    const wished = from.brFromBi(BigInt(w.fromAmount));
+    const key = pairKey(w.fromToken, w.toToken);
+    // the wish's setAt is its pair's reset point: only later fills count
+    const R = Number(w.setAt);
+    let filled = ZERO;
+    for (const p of positions) {
+      const a = p.auctionInstance as RawAuction;
+      if (!a.id || p.user.id.toLowerCase() !== w.account.toLowerCase())
+        continue;
+      if (pairKey(a.bidToken.id, a.auctionToken.id) !== key) continue;
+      const final =
+        a.outcome === 'Settled' ||
+        (a.outcome === 'None' && T >= Number(a.fulfillmentEnd));
+      if (!final) continue;
+      const settleTime = a.settlementEmitted
+        ? Number(a.settledAt)
+        : Number(a.fulfillmentEnd);
+      if (settleTime <= R) continue;
+      const deposit = fromIndexer(p.totalBidAmount, from.decimals);
+      if (!isPositive(deposit)) continue;
+      const refund = p.hasClaimed
+        ? fromIndexer(p.claimedRefundAmount, from.decimals)
+        : refundFor(amountsOf(a, from, to), deposit, from.decimals);
+      filled = filled.add(deposit.sub(refund));
+    }
+    const left = wished.sub(filled);
+    out.set(key, (out.get(key) ?? ZERO).add(BigRational.max(left, ZERO)));
+  }
+  return out;
+};
+
+/* ---------- the source ---------- */
+
+export const createLiveSource = ({
+  papi,
+  config,
+  tokens,
+  staking,
+  getWallet,
+}: LiveSourceDeps): GranaryDataSource => {
+  const { templeToken } = tokens;
+  const indexer = config.subgraphUrl ? createIndexer(config.subgraphUrl) : null;
+  const wellDeployed = isDeployed(config.wishingWell);
+
+  /* ----- tokens ----- */
+
+  const onChain = (ts: TokenMeta[]) =>
+    ts.filter((t) => t.chainId === config.chainId && isDeployed(t));
+  const wishTokens = onChain(config.wishTokens);
+
+  // Only tokens in the app's config are shown, with the config's symbol: the
+  // indexer reads symbols from the token contracts, and Sepolia's USDS calls
+  // itself DAI. Auctions and wishes in other tokens are left out.
+  const known = new Map<string, TokenMeta>();
+  for (const t of [...wishTokens, ...onChain(Object.values(tokens))]) {
+    const key = t.address.toLowerCase();
+    if (!known.has(key)) known.set(key, t);
+  }
+  const tokenOf = (address: string) => known.get(address.toLowerCase());
+  const tokenBySymbol = (symbol: Token) =>
+    Array.from(known.values()).find((t) => t.symbol === symbol);
+
+  /* ----- the pinned block ----- */
+
+  let meta: { at: number; value: Promise<RawMeta> } | undefined;
+  const pinned = (fresh = false) => {
+    if (!indexer) throw new Error('No Granary indexer configured');
+    if (fresh || !meta || Date.now() - meta.at > META_TTL_MS) {
+      const value = indexer.meta();
+      // a failed read clears its own pin, not a newer one
+      value.catch(() => {
+        if (meta?.value === value) meta = undefined;
+      });
+      meta = { at: Date.now(), value };
+    }
+    return meta.value;
+  };
+
+  // After a write: wait for the indexer to reach the transaction's block.
+  const waitForIndexed = async (block: number) => {
+    if (!indexer) return;
+    const until = Date.now() + INDEX_TIMEOUT_MS;
+    while (Date.now() < until) {
+      try {
+        if ((await pinned(true)).block.number >= block) return;
+      } catch (err) {
+        // the transaction is mined either way; keep polling until the timeout
+        console.warn('Granary: indexer status read failed', err);
+      }
+      await sleep(INDEX_POLL_MS);
+    }
+    console.warn(`Granary indexer hasn't reached block ${block} yet`);
+  };
+
+  /* ----- auctions ----- */
+
+  // Tokens worth a balance read: the wish tokens and every shown auction's.
+  // (The app's token config also lists addresses with no contract on testnets.)
+  const inUse = new Map<string, TokenMeta>(
+    wishTokens.map((t) => [t.address.toLowerCase(), t])
+  );
+
+  const toAuction = (r: RawAuction): Auction | null => {
+    const bid = tokenOf(r.bidToken.id);
+    const fill = tokenOf(r.auctionToken.id);
+    if (!bid || !fill) return null;
+    // the config's decimals scale every amount sent: skip the auction if they
+    // disagree with the token contract's, as the indexer read them
+    for (const [t, raw] of [
+      [bid, r.bidToken],
+      [fill, r.auctionToken],
+    ] as const) {
+      if (Number(raw.decimals) !== t.decimals) {
+        console.warn(
+          `Granary: ${t.symbol} has ${raw.decimals} decimals, config says ${t.decimals}`
+        );
+        return null;
+      }
+    }
+    inUse.set(bid.address.toLowerCase(), bid);
+    inUse.set(fill.address.toLowerCase(), fill);
+    return {
+      id: r.fixedPriceAuction.id,
+      bidToken: bid.symbol,
+      fillToken: fill.symbol,
+      bidDecimals: bid.decimals,
+      number: r.number,
+      ...amountsOf(r, bid, fill),
+      createdAt: toDate(r.createdAt),
+      depositStart: toDate(r.depositStart),
+      depositEnd: toDate(r.depositEnd),
+      fulfillmentEnd: toDate(r.fulfillmentEnd),
+      claimPauseEndsAt: toDate(r.claimPauseEndsAt),
+      outcome: r.outcome,
+      settledAt: r.settlementEmitted ? optDate(r.settledAt) : undefined,
+      cancelledAt:
+        r.outcome === 'Cancelled' ? optDate(r.cancelledAt) : undefined,
+      paused: r.paused,
+      minDeposit: bid.brFromBi(BigInt(r.minDeposit)),
+      complianceCheck: r.complianceDisabled
+        ? undefined
+        : r.complianceCheck.toLowerCase(),
+      tgldAuthorized: r.tgldAuthorized,
+    };
+  };
+
+  // The auction's tokens, for amounts sent to the contract.
+  const termsOf = (a: Auction) => {
+    const bid = tokenBySymbol(a.bidToken);
+    const fill = tokenBySymbol(a.fillToken);
+    if (!bid || !fill) throw new Error(`Unknown tokens for ${a.id}`);
+    return { bid, fill };
+  };
+
+  const toPosition = (p: RawPosition): Position | null => {
+    const a = p.auctionInstance as RawAuction;
+    const bid = a.id ? tokenOf(a.bidToken.id) : undefined;
+    const fill = a.id ? tokenOf(a.auctionToken.id) : undefined;
+    if (!bid || !fill) return null;
+    return {
+      auction: a.fixedPriceAuction.id,
+      deposit: fromIndexer(p.totalBidAmount, bid.decimals),
+      claimed: p.hasClaimed,
+      excluded: fromIndexer(p.excludedAmount, bid.decimals),
+      claimedFill: p.hasClaimed
+        ? fromIndexer(p.claimedAmount, fill.decimals)
+        : undefined,
+      claimedRefund: p.hasClaimed
+        ? fromIndexer(p.claimedRefundAmount, bid.decimals)
+        : undefined,
+    };
+  };
+
+  /* ----- wallet ----- */
+
+  // Asks the wallet for one write as the account. A Safe's wait shows a
+  // notification, unless the caller shows it itself.
+  const send = async (
+    account: string,
+    write: (
+      sapi: SignerApi,
+      onSafeWait: (hash: string) => void
+    ) => Promise<TransactionReceipt>,
+    {
+      indexed = true,
+      signal = new AbortController().signal,
+      onSafeWait = getWallet().onSafeWait,
+    }: {
+      indexed?: boolean;
+      // stops the write before the wallet is asked, and a Safe's wait after
+      signal?: AbortSignal;
+      onSafeWait?: (hash: string) => void;
+    } = {}
+  ): Promise<TxReceipt> => {
+    let receipt;
+    try {
+      signal.throwIfAborted();
+      const sapi = await getWallet().connectSigner(getAddress(account), signal);
+      signal.throwIfAborted();
+      receipt = await write(sapi, onSafeWait);
+    } catch (err) {
+      throw toGranaryError(err);
+    }
+    const blockNumber = Number(receipt.blockNumber);
+    if (indexed) await waitForIndexed(blockNumber);
+    return { hash: receipt.transactionHash, blockNumber };
+  };
+
+  // Sends a write that spends `amount` of a token, once mined without waiting
+  // for the indexer. Any approval is mined before the write is asked for, with
+  // a signer of its own: the wallet can change while the approval mines.
+  const sendSpending = async (
+    account: string,
+    token: TokenMeta,
+    spender: string,
+    amount: Amount,
+    write: Parameters<typeof send>[1],
+    { signal, onStep }: Partial<DepositFlow> = {}
+  ) => {
+    const waitAs = (step: 'approval' | 'deposit') =>
+      onStep && (() => onStep(step));
+    signal?.throwIfAborted();
+    const [isSafe, allowance] = await Promise.all([
+      papi.granary.fetchIsSafe(account),
+      papi.tokens.fetchAllowance(account, spender, token),
+    ]);
+    if (allowance.lt(amount)) {
+      const { hash } = await send(
+        account,
+        (sapi, onSafeWait) =>
+          sapi.tokens.approve({ token, spender, amount }, onSafeWait),
+        { indexed: false, signal, onSafeWait: waitAs('approval') }
+      );
+      if (!isSafe) getWallet().onApproved(token.symbol, hash);
+    }
+    return send(
+      account,
+      (sapi, onSafeWait) => {
+        if (isSafe) onStep?.('confirm');
+        return write(sapi, onSafeWait);
+      },
+      { indexed: false, signal, onSafeWait: waitAs('deposit') }
+    );
+  };
+
+  /* ----- staking ----- */
+
+  // TempleGoldStaking's address, when configured on the Granary's chain
+  const stakingAddress =
+    isDeployed(staking) && staking?.chainId === config.chainId
+      ? staking.address
+      : undefined;
+  const requireStaking = () => {
+    if (!stakingAddress) throw new GranaryError('NotDeployed');
+    return stakingAddress;
+  };
+
+  // a Safe's stake that hasn't asked the wallet to stake yet
+  let unsentStake: AbortController | undefined;
+  // stakes are numbered as they start: their Safe checks can end out of order
+  let stakesStarted = 0;
+  let latestSafeStake = 0;
+
+  // Wishes made this session, for the "new" chip.
+  const madeThisSession = new Set<string>();
+  const wishKey = (account: string, give: Token, get: Token) =>
+    `${account}:${pairIdOf(give, get)}`.toLowerCase();
+
+  const wishToken = (symbol: Token) =>
+    wishTokens.find((t) => t.symbol === symbol);
+
+  return {
+    async getIndexerStatus(): Promise<IndexerStatus> {
+      if (!indexer)
+        return {
+          blockNumber: 0,
+          blockTime: new Date(),
+          hasIndexingErrors: false,
+        };
+      const m = await pinned();
+      return {
+        blockNumber: m.block.number,
+        blockTime: toDate(m.block.timestamp),
+        hasIndexingErrors: m.hasIndexingErrors,
+      };
+    },
+
+    async getAuctions() {
+      if (!indexer) return [];
+      const N = (await pinned()).block.number;
+      return (await indexer.auctions(N))
+        .map(toAuction)
+        .filter((a): a is Auction => !!a);
+    },
+
+    // Every pair with an auction or a wish, with its wish demand.
+    async getPairs() {
+      if (!indexer) return [];
+      const m = await pinned();
+      const N = m.block.number;
+      const [pairs, wishes, positions] = await Promise.all([
+        indexer.pairs(N),
+        indexer.wishes(N),
+        indexer.demandPositions(N),
+      ]);
+      const demand = demandByPair(
+        wishes,
+        positions,
+        m.block.timestamp,
+        tokenOf
+      );
+      const out = new Map<string, Pair>();
+      const add = (bidAddr: string, fillAddr: string) => {
+        const bid = tokenOf(bidAddr);
+        const fill = tokenOf(fillAddr);
+        if (!bid || !fill) return;
+        const id = pairIdOf(bid.symbol, fill.symbol);
+        if (out.has(id)) return;
+        out.set(id, {
+          id,
+          bidToken: bid.symbol,
+          fillToken: fill.symbol,
+          // hidden while the indexer reports errors (docs: suppress demand)
+          wishedFor: m.hasIndexingErrors
+            ? undefined
+            : (demand.get(`${bidAddr}${fillAddr.slice(2)}`.toLowerCase()) ??
+              ZERO),
+        });
+      };
+      pairs.forEach((p) => add(p.bidToken.id, p.fillToken.id));
+      wishes.forEach((w) => add(w.fromToken, w.toToken));
+      return Array.from(out.values());
+    },
+
+    async getWishTokens() {
+      return wellDeployed
+        ? wishTokens.map(({ symbol, decimals }) => ({ symbol, decimals }))
+        : [];
+    },
+
+    async getPositions(account) {
+      if (!indexer) return [];
+      const N = (await pinned()).block.number;
+      return (await indexer.myPositions(N, account.toLowerCase()))
+        .map(toPosition)
+        .filter(
+          (p): p is Position =>
+            !!p &&
+            (isPositive(p.deposit) || isPositive(p.excluded) || p.claimed)
+        );
+    },
+
+    async getWishes(account) {
+      if (!indexer || !wellDeployed) return [];
+      const m = await pinned();
+      const N = m.block.number;
+      const me = account.toLowerCase();
+      // your positions: the fills counted against each wish, as in getPairs
+      // a failed positions read leaves `counted` unknown, but the wishes still
+      // show: without them the form would treat an existing wish as new
+      const [rows, positions] = await Promise.all([
+        indexer.myWishes(N, me),
+        indexer.myPositions(N, me).catch((err) => {
+          console.warn('Granary: positions read failed', err);
+          return null;
+        }),
+      ]);
+      return rows.flatMap((w): Wish[] => {
+        const give = tokenOf(w.fromToken);
+        const get = tokenOf(w.toToken);
+        if (!give || !get) return [];
+        const counted =
+          m.hasIndexingErrors || !positions
+            ? undefined
+            : (demandByPair([w], positions, m.block.timestamp, tokenOf).get(
+                `${w.fromToken}${w.toToken.slice(2)}`.toLowerCase()
+              ) ?? ZERO);
+        return [
+          {
+            give: give.symbol,
+            get: get.symbol,
+            amount: give.brFromBi(BigInt(w.fromAmount)),
+            counted,
+            expiresAt: toDate(w.expiresAt),
+            isNew: madeThisSession.has(
+              wishKey(account, give.symbol, get.symbol)
+            ),
+          },
+        ];
+      });
+    },
+
+    /* ----- contract reads ----- */
+
+    async getClaimable(account, a) {
+      return papi.granary.fetchClaimable(a.id, account, termsOf(a));
+    },
+
+    async getBalances(account, symbols = []) {
+      // the caller's auction tokens too: its cached auctions may have been
+      // read by an earlier source, so this one hasn't seen their tokens
+      const tokens = new Map(inUse);
+      for (const s of symbols) {
+        const t = Array.from(known.values()).find((k) => k.symbol === s);
+        if (t) tokens.set(t.address.toLowerCase(), t);
+      }
+      const out: Balances = {};
+      await Promise.all(
+        Array.from(tokens.values()).map(async (t) => {
+          try {
+            out[t.symbol] = await papi.tokens.fetchBalance(account, t);
+          } catch (err) {
+            console.warn(`Granary: balanceOf failed for ${t.symbol}`, err);
+          }
+        })
+      );
+      return out;
+    },
+
+    async getStaking(account): Promise<StakingSummary> {
+      const empty: StakingSummary = {
+        totalStaked: ZERO,
+        circulatingTgld: ZERO,
+        weeklyRewards: ZERO,
+        cooldownDays: 0,
+        paused: false,
+        staked: ZERO,
+        available: ZERO,
+        rewards: ZERO,
+        dailyReward: ZERO,
+      };
+      if (!stakingAddress) return empty;
+      const p = await papi.staking.fetchPool();
+      const live = p.periodFinish > Date.now() / 1000;
+      const perSecond = live ? p.rewardPerSecond : ZERO;
+      const pool = {
+        ...empty,
+        totalStaked: p.totalStaked,
+        circulatingTgld: p.circulatingTgld,
+        weeklyRewards: perSecond.mul(whole(7 * 86_400)),
+        cooldownDays: p.cooldown / 86_400,
+        paused: p.paused,
+      };
+      if (!account) return pool;
+      const mine = await papi.staking.fetchAccount(account);
+      return {
+        ...pool,
+        staked: mine.staked,
+        available: mine.available,
+        rewards: mine.rewards,
+        dailyReward: isPositive(p.totalStaked)
+          ? perSecond.mul(whole(86_400)).mul(mine.staked).div(p.totalStaked)
+          : ZERO,
+        unstakeAt:
+          mine.unstakeAt === undefined ? undefined : toDate(mine.unstakeAt),
+        delegate: mine.delegate,
+      };
+    },
+
+    async getFlaggedLists(account, lists) {
+      const flagged = await Promise.all(
+        lists.map(async (list) =>
+          (await papi.granary.fetchIsFlagged(list, account)) ? list : null
+        )
+      );
+      return flagged.filter((l): l is string => !!l);
+    },
+
+    /* ----- writes ----- */
+
+    async deposit(account, a, amount, flow) {
+      const { bid } = termsOf(a);
+      const receipt = await sendSpending(
+        account,
+        bid,
+        a.id,
+        amount,
+        (sapi, onSafeWait) =>
+          sapi.granary.deposit(
+            { auction: a.id, token: bid, amount },
+            onSafeWait
+          ),
+        flow
+      );
+      flow.onStep('updating');
+      await waitForIndexed(receipt.blockNumber);
+      return receipt;
+    },
+
+    async withdrawDeposit(account, a, wanted) {
+      const { bid } = termsOf(a);
+      const amount =
+        wanted === 'all'
+          ? await papi.granary.fetchDeposit(a.id, account, bid)
+          : wanted;
+      if (wanted === 'all' && !isPositive(amount))
+        throw new GranaryError('NothingToClaim');
+      return send(account, (sapi, onSafeWait) =>
+        sapi.granary.withdrawDeposit(
+          { auction: a.id, token: bid, amount },
+          onSafeWait
+        )
+      );
+    },
+
+    async claim(account, a) {
+      return send(account, (sapi, onSafeWait) =>
+        sapi.granary.claim({ auction: a.id }, onSafeWait)
+      );
+    },
+
+    async withdrawExcluded(account, a) {
+      return send(account, (sapi, onSafeWait) =>
+        sapi.granary.withdrawExcluded({ auction: a.id }, onSafeWait)
+      );
+    },
+
+    async setWish(account, { give, get, amount, durationDays }) {
+      if (!wellDeployed) throw new GranaryError('NotDeployed');
+      const g = wishToken(give);
+      const r = wishToken(get);
+      if (!g || !r || g === r) throw new GranaryError('InvalidAmount');
+      // the expiry is set from the wall clock (indexer docs, render rules)
+      const expiresAt = Math.floor(Date.now() / 1000 + durationDays * 86_400);
+      const receipt = await send(account, (sapi, onSafeWait) =>
+        sapi.granary.wish(
+          {
+            give: g,
+            get: r,
+            amount,
+            expiresAt,
+          },
+          onSafeWait
+        )
+      );
+      madeThisSession.add(wishKey(account, give, get));
+      return receipt;
+    },
+
+    async revokeWish(account, w) {
+      if (!wellDeployed) throw new GranaryError('NotDeployed');
+      const g = tokenBySymbol(w.give);
+      const r = tokenBySymbol(w.get);
+      if (!g || !r) throw new GranaryError('InvalidAmount');
+      const receipt = await send(account, (sapi, onSafeWait) =>
+        sapi.granary.revokeWish({ give: g, get: r }, onSafeWait)
+      );
+      madeThisSession.delete(wishKey(account, w.give, w.get));
+      return receipt;
+    },
+
+    async stake(account, amount) {
+      const order = ++stakesStarted;
+      const spender = requireStaking();
+      const temple = await papi.staking.fetchToken();
+      // A Safe's approval can wait for days, past leaving the page: a new stake
+      // takes over from one still waiting, so the wallet is asked to stake once.
+      let abort: AbortController | undefined;
+      if (await papi.granary.fetchIsSafe(account)) {
+        abort = new AbortController();
+        if (order < latestSafeStake) abort.abort();
+        else {
+          latestSafeStake = order;
+          unsentStake?.abort();
+          unsentStake = abort;
+        }
+      }
+      return sendSpending(
+        account,
+        newToken({ ...templeToken, address: temple }),
+        spender,
+        amount,
+        (sapi, onSafeWait) => {
+          // about to ask for this stake: a later one mustn't stop its wait
+          if (unsentStake === abort) unsentStake = undefined;
+          return sapi.staking.stake({ amount }, onSafeWait);
+        },
+        { signal: abort?.signal }
+      );
+    },
+
+    async unstake(account, amount, claimRewards) {
+      requireStaking();
+      return send(
+        account,
+        (sapi, onSafeWait) =>
+          sapi.staking.unstake({ amount, claimRewards }, onSafeWait),
+        { indexed: false }
+      );
+    },
+
+    async claimStakingRewards(account) {
+      requireStaking();
+      return send(
+        account,
+        (sapi, onSafeWait) => sapi.staking.claimRewards(onSafeWait),
+        { indexed: false }
+      );
+    },
+
+    async delegate(account, delegatee) {
+      requireStaking();
+      const to = delegatee.trim();
+      if (!isAddress(to)) throw new GranaryError('InvalidAddress');
+      return send(
+        account,
+        (sapi, onSafeWait) => sapi.staking.delegate({ to }, onSafeWait),
+        { indexed: false }
+      );
+    },
+  };
+};

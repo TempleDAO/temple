@@ -4,7 +4,12 @@ on:
     branches:
       - 'stage'
     paths:
-      - "apps/dapp/**"
+      - "packages/dapp/**"
+      - "packages/contracts/**"
+      - "packages/package.json"
+      - "packages/pnpm-workspace.yaml"
+      - "packages/pnpm-lock.yaml"
+      - ".github/scripts/vercel-deploy.sh"
       - ".github/workflows/dapp-stage.yaml"
 
 jobs:
@@ -22,13 +27,13 @@ jobs:
           persist-credentials: false
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320
         with:
-          package_json_file: apps/dapp/package.json
+          package_json_file: packages/package.json
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
-          node-version-file: apps/dapp/package.json
+          node-version-file: packages/package.json
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
-        working-directory: apps/dapp
+        working-directory: packages
       - name: Deploy to Vercel
         id: deploy_step
         run: bash .github/scripts/vercel-deploy.sh preview stage.templedao.link
