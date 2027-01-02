@@ -10,7 +10,9 @@ A pnpm workspace. Run pnpm from this directory: `pnpm install`, then `pnpm --fil
 
 ## Before you finish
 
-Run `ci:fix` in each package you changed. It typechecks, then fixes lint and formatting. Then run its `build` and `test` scripts; `contracts` has neither. `.github/workflows/packages-pr.yaml` runs lint, the format check, the builds and the tests on every pull request that changes `packages/`.
+Run `ci:fix` in each package you changed. It typechecks, then fixes lint and formatting. Then run its `build` and `test` scripts; `contracts` has neither. `.github/workflows/packages-pr.yaml` runs lint, the format check, the typecheck, the builds and the tests. On a pull request it covers the changed packages and those that depend on them, which `scripts/select-packages.mts` picks. A shared file, such as the lockfile, picks every package.
+
+`scripts/` is not a workspace package, so keep it out of `pnpm-workspace.yaml`. Node runs its `.mts` files directly, so they import only from `node:`.
 
 ## Dependencies
 
