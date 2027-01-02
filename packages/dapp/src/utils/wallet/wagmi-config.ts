@@ -5,8 +5,9 @@ import {
   rabbyWallet,
   walletConnectWallet,
 } from '@rainbow-me/rainbowkit/wallets';
-import { createConfig, type CreateConnectorFn, http } from 'wagmi';
+import { createConfig, type CreateConnectorFn } from 'wagmi';
 import { getAppConfig } from 'constants/config';
+import { rpcTransport } from 'utils/viem/transport';
 import { VIEW_AS, viewAsConnector } from './view-as';
 
 const WC_PROJECT_ID = 'b7ff3533ae86dc9fd727429a32572d08';
@@ -66,5 +67,7 @@ export const wagmiConfig = createConfig({
           projectId: WC_PROJECT_ID,
         }
       ).map(withWalletId),
-  transports: Object.fromEntries(chains.map((c) => [c.id, http(c.rpcUrl)])),
+  // Not ranked: wagmi and its connectors build a transport more than once, and
+  // each ranked one would ping for as long as the page is open.
+  transports: Object.fromEntries(chains.map((c) => [c.id, rpcTransport(c)])),
 });
